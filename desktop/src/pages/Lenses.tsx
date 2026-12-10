@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, openExternal } from "../api/client";
 import type { TopicStatus } from "../api/types";
-import { Badge, Empty, ErrorBox, Field, KeyValues, Loading, Modal, PageHeader, Tabs } from "../components/ui";
+import { Badge, Empty, ErrorBox, Field, KeyValues, Loading, Modal, PageHeader } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { ROLE_LABEL, TOPIC_STATUS, splitCodes } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
@@ -42,68 +42,135 @@ const SOURCE_ROLES: Record<string, string> = { supports_need: "Shows the need", 
 const FIELD_LABEL: Record<string, string> = { question_type: "Question type", design: "Design", measure: "Measure", unit: "Unit",
   exposure: "Exposure", population: "Population", outcome: "Outcome", setting: "Setting" };
 
+const STATUS_ORDER: ItemStatus[] = ["verified", "promising", "dropped", "to_verify"];
+
+/** A thin bar showing how many items are verified, promising, dropped and still to check. */
+function StatusBar({ counts }: { counts: Record<ItemStatus, number> }) {
+  return (
+    <div className="seg" aria-hidden="true">
+      {STATUS_ORDER.map((k) => counts[k] > 0 && <span key={k} className={k === "to_verify" ? "to-verify" : k} style={{ flex: counts[k] }} />)}
+    </div>
+  );
+}
+
 export function LensesPage() {
   const { data, isLoading, error } = useData<{ lenses: Lens[]; status_counts: Record<ItemStatus, number> }>(["lenses"], "/api/lenses");
-  const [tab, setTab] = useState<string>("causes");
+  const [tab, setTab] = useState<string>("");
   const [open, setOpen] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
+  const [text, setText] = useState("");
+  const [only, setOnly] = useState<ItemStatus | "">("");
   const [modal, setModal] = useState<null | "idea" | "add" | "source">(null);
   if (isLoading) return <div className="page"><Loading /></div>;
   if (error || !data) return <div className="page"><ErrorBox error={error} /></div>;
-  const lens = data.lenses.find((l) => l.key === tab);
+  const current = tab || data.lenses[0]?.key || "sources";
+  const lens = data.lenses.find((l) => l.key === current);
   const allItems = data.lenses.flatMap((l) => l.items);
   const toggle = (code: string) => setPicked(picked.includes(code) ? picked.filter((c) => c !== code) : [...picked, code]);
+  const choose = (key: string) => { setTab(key); setOpen(null); setText(""); setOnly(""); };
+  const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const items = (lens?.items ?? []).filter((it) => (!only || it.status === only)
+    && words.every((w) => [it.code, it.name, it.description].join(" ").toLowerCase().includes(w)));
+  const total = Object.values(data.status_counts).reduce((a, b) => a + b, 0);
+  const checked = total - data.status_counts.to_verify;
   return (
-    <div className="page">
+    <div className="page lenses-page">
       <PageHeader kicker="Research" title="Topic lenses"
-        subtitle="Other ways into a topic besides the topic map. Check each item like a cell; a topic can be built on any promising item, and the best ones often combine a cause, a group and a method."
+        subtitle="Seven more ways into a topic besides the topic map. Check each item as you would a cell. A topic can be built on any promising item, and the strongest often combine a cause, a group and a method."
         actions={<>
           <button className="btn" onClick={() => setModal("source")}><Icon name="plus" size={15} />Add a source</button>
-          {lens && <button className="btn" onClick={() => setModal("add")}><Icon name="plus" size={15} />Add item</button>}
+          {lens && <button className="btn btn-primary" onClick={() => setModal("add")}><Icon name="plus" size={15} />Add item</button>}
         </>} />
-      <div className="row wrap small" style={{ gap: 8, marginBottom: 14 }}>
-        {(Object.keys(ITEM_STATUS) as ItemStatus[]).map((s) => <Badge key={s} tone={ITEM_STATUS[s].tone}>{data.status_counts[s]} {ITEM_STATUS[s].label.toLowerCase()}</Badge>)}
+
+      <div className="lens-overview card">
+        <div className="lens-overview-text">
+          <span className="stat-value">{checked}<span className="muted" style={{ fontSize: 18 }}> / {total}</span></span>
+          <span className="small muted">items checked across all lenses</span>
+        </div>
+        <div style={{ flex: 1 }}>
+          <StatusBar counts={data.status_counts} />
+          <div className="seg-legend lens-legend">
+            {STATUS_ORDER.map((k) => <span key={k}><i className={k === "to_verify" ? "to-verify" : k} />{ITEM_STATUS[k].label} <strong>{data.status_counts[k]}</strong></span>)}
+          </div>
+        </div>
       </div>
-      <Tabs value={tab} onChange={(v) => { setTab(v); setOpen(null); }} tabs={[
-        ...data.lenses.map((l) => ({ id: l.key, label: l.label, count: l.status_counts.promising || undefined })),
-        { id: "sources", label: "Other sources" },
-      ]} />
-      {tab === "sources" ? <SourcesTab /> : lens && (
-        <div className="split">
-          <div>
-            <div className="callout small" style={{ marginBottom: 12 }}><strong>{lens.question}</strong> {lens.description}</div>
-            <div className="table-wrap">
-              <table className="table">
-                <thead><tr><th style={{ width: 36 }} title="Pick items to combine into a topic idea">Idea</th><th>Item</th><th>Status</th><th className="num">Papers</th><th className="num">Topics</th></tr></thead>
-                <tbody>
-                  {lens.items.map((it) => (
-                    <tr key={it.code} className="clickable" onClick={() => setOpen(it.code)} style={open === it.code ? { background: "var(--accent-soft)" } : undefined}>
-                      <td onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={picked.includes(it.code)} onChange={() => toggle(it.code)} title="Use in a topic idea" /></td>
-                      <td><div><span className="mono muted">{it.code}</span> {it.name}</div>{it.origin === "added" && <div className="tiny muted">added</div>}</td>
-                      <td className="nowrap"><Badge tone={ITEM_STATUS[it.status].tone} dot>{ITEM_STATUS[it.status].label}</Badge></td>
-                      <td className="num">{it.paper_count + it.source_count || "—"}</td>
-                      <td className="num">{it.topic_count || "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+
+      <div className="lens-picker" role="tablist" aria-label="Lenses">
+        {data.lenses.map((l) => {
+          const n = l.items.length; const done = n - l.status_counts.to_verify;
+          return (
+            <button key={l.key} role="tab" aria-selected={current === l.key} className={`lens-tile ${current === l.key ? "active" : ""}`} onClick={() => choose(l.key)}>
+              <span className="row between"><span className="lens-tile-name">{l.label}</span><span className="mono tiny muted">{l.prefix}</span></span>
+              <StatusBar counts={l.status_counts} />
+              <span className="tiny muted">{done} of {n} checked{l.status_counts.promising ? ` · ${l.status_counts.promising} promising` : ""}</span>
+            </button>
+          );
+        })}
+        <button role="tab" aria-selected={current === "sources"} className={`lens-tile ${current === "sources" ? "active" : ""}`} onClick={() => choose("sources")}>
+          <span className="lens-tile-name">Other sources</span>
+          <span className="tiny muted">Plans, priority lists, datasets and reports that are not papers</span>
+        </button>
+      </div>
+
+      {current === "sources" ? <SourcesTab /> : lens && (
+        <div className="lens-split">
+          <div className="stack">
+            <div className="callout small"><strong>{lens.question}</strong> {lens.description}</div>
+            <div className="toolbar" style={{ marginBottom: 0 }}>
+              <input type="search" className="search-input" placeholder={`Search ${lens.label.toLowerCase()}…`} value={text} onChange={(e) => setText(e.target.value)} />
+              <div className="chip-group" role="group" aria-label="Show only">
+                <button className={`chip ${only === "" ? "on" : ""}`} onClick={() => setOnly("")}>All {lens.items.length}</button>
+                {(Object.keys(ITEM_STATUS) as ItemStatus[]).map((k) => lens.status_counts[k] > 0 && (
+                  <button key={k} className={`chip ${only === k ? "on" : ""}`} onClick={() => setOnly(only === k ? "" : k)}>{ITEM_STATUS[k].label} {lens.status_counts[k]}</button>
+                ))}
+              </div>
+            </div>
+            <div className="tiny muted">Click an item to read it. Tick items in different lenses to combine them into a topic idea.</div>
+            <div className="lens-list card">
+              {items.length ? items.map((it) => (
+                <div key={it.code} className={`lens-row ${open === it.code ? "open" : ""}`} onClick={() => setOpen(it.code)}
+                  role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") setOpen(it.code); }}>
+                  <label className="lens-pick" onClick={(e) => e.stopPropagation()} title="Use in a topic idea">
+                    <input type="checkbox" checked={picked.includes(it.code)} onChange={() => toggle(it.code)} aria-label={`Use ${it.code} in a topic idea`} />
+                  </label>
+                  <div className="lens-row-main">
+                    <div><span className="mono muted tiny">{it.code}</span> <span className="lens-row-name">{it.name}</span>
+                      {it.origin === "added" && <span className="tiny muted"> · added</span>}</div>
+                    {it.description && <div className="small muted clamp-1">{it.description}</div>}
+                  </div>
+                  <div className="lens-row-side">
+                    {it.paper_count + it.source_count > 0 && <span className="tiny muted" title="Papers and sources linked"><Icon name="papers" size={12} /> {it.paper_count + it.source_count}</span>}
+                    {it.topic_count > 0 && <span className="tiny muted" title="Topics built on it"><Icon name="topics" size={12} /> {it.topic_count}</span>}
+                    <Badge tone={ITEM_STATUS[it.status].tone} dot>{ITEM_STATUS[it.status].label}</Badge>
+                  </div>
+                </div>
+              )) : <div className="small muted" style={{ padding: 16 }}>No item matches.</div>}
             </div>
           </div>
-          <div>{open ? <ItemPanel code={open} /> : <Empty title="Pick an item">Click an item to see what it is, why it could matter, and the evidence for it. Tick items to combine them into a topic idea.</Empty>}</div>
+          <div className="lens-detail">
+            {open ? <ItemPanel code={open} /> : (
+              <div className="card lens-empty">
+                <Icon name="lens" size={28} />
+                <div className="card-title">Pick an item</div>
+                <div className="small muted">See what it is, why it could matter, and the evidence for it. Change its status when the papers or
+                  sources say so.</div>
+              </div>
+            )}
+          </div>
         </div>
       )}
       {picked.length > 0 && (
-        <div className="card" style={{ position: "sticky", bottom: 12, marginTop: 16, boxShadow: "var(--shadow-lg)", background: "var(--surface-solid)" }}>
-          <div className="row wrap" style={{ gap: 6 }}>
-            <span className="strong">Topic idea from:</span>
+        <div className="idea-bar">
+          <span className="strong nowrap">Topic idea from {picked.length} {picked.length === 1 ? "item" : "items"}</span>
+          <div className="row wrap" style={{ gap: 6, flex: 1 }}>
             {picked.map((c) => {
               const it = allItems.find((i) => i.code === c);
-              return <Badge key={c} tone={it?.status === "promising" ? "tone-ok" : ""}>{c} {it?.name}<button className="btn btn-ghost btn-sm" style={{ padding: "0 4px" }} onClick={() => toggle(c)} title="Remove">×</button></Badge>;
+              return <span key={c} className={`idea-chip ${it?.status === "promising" ? "promising" : ""}`} title={it?.name}>
+                <span className="mono">{c}</span> {it?.name}<button onClick={() => toggle(c)} aria-label={`Remove ${c}`}>×</button></span>;
             })}
-            <span className="spacer" />
-            <button className="btn btn-ghost btn-sm" onClick={() => setPicked([])}>Clear</button>
-            <button className="btn btn-primary" onClick={() => setModal("idea")}>Build topic idea</button>
           </div>
+          <button className="btn btn-ghost btn-sm" onClick={() => setPicked([])}>Clear</button>
+          <button className="btn btn-primary" onClick={() => setModal("idea")}>Build topic idea</button>
         </div>
       )}
       {modal === "idea" && <IdeaModal items={picked} onClose={() => setModal(null)} />}
@@ -124,7 +191,7 @@ function ItemPanel({ code }: { code: string }) {
     <div className="stack">
       <div className="card">
         <div className="row"><span className="mono muted">{it.code}</span><span className="spacer" /><Badge tone={ITEM_STATUS[it.status].tone} dot>{ITEM_STATUS[it.status].label}</Badge></div>
-        <div className="serif" style={{ fontSize: 20, margin: "8px 0" }}>{it.name}</div>
+        <h3 className="card-title" style={{ fontSize: 20, margin: "8px 0 12px" }}>{it.name}</h3>
         <KeyValues rows={[
           ["What it is", it.description], ["Why it could matter", it.why_it_matters], ["Example topics", it.examples],
           ["In a research question", hint.length ? hint.map(([k, v]) => `${FIELD_LABEL[k] ?? k}: ${String(v).replace(/_/g, " ")}`).join(" · ") : it.framing_hint.role ? `Usually the ${it.framing_hint.role}` : null],
