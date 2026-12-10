@@ -1,14 +1,14 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { Change, CostItem, Criterion, GateCheckResult, GateResult, ScoreConfidence, ScoreRow, SettingsResponse, Status, TopicCard, TopicStatus } from "../api/types";
 import { ConfidenceBadge, GapMetricsCard, NoveltyCheckCard } from "../components/gaps";
-import { Badge, Dots, Empty, ErrorBox, Field, KeyValues, Loading, Meter, Modal, PageHeader, Section, Tabs } from "../components/ui";
+import { Badge, Dots, Empty, ErrorBox, Field, Loading, Meter, Modal, Section, Tabs } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { EvidenceList, LinkEvidenceModal } from "../components/evidence";
 import { LogSearchModal } from "../components/papers";
 import { FieldScanTab, FramingBadge, QuestionDesignTab, SampleSizeTab, type FramingResponse } from "../components/research";
-import { LensChips, LinkSourceModal } from "./Lenses";
+import { LinkSourceModal } from "./Lenses";
 import { OutputsFundingTab } from "../components/outputs";
 import { ChangeRow } from "../components/ChangeRow";
 import { GATE, GATE_RESULT, TOPIC_STATUS, currency, date, pkr, pkrRange, score, splitCodes, tierTone, titleCase } from "../lib/format";
@@ -27,50 +27,82 @@ export function TopicPage() {
   const s = t.scores;
   const scored = s.criteria.filter((c) => c.value !== null && c.weight > 0).length;
   const weighted = s.criteria.filter((c) => c.weight > 0).length;
+  const gateOpen = t.gate.checks.filter((c) => c.result !== "pass" && c.result !== "fail").length;
+  const gateFailed = t.gate.checks.filter((c) => c.result === "fail").length;
+  const todo: [string, Tab, string][] = [
+    ...(s.unreviewed.length + s.suggestions.length ? [[`${s.unreviewed.length + s.suggestions.length} scores to review`, "scores", "accent"] as [string, Tab, string]] : []),
+    ...(s.missing.length ? [[`${s.missing.length} criteria not scored`, "scores", ""] as [string, Tab, string]] : []),
+    ...(gateFailed ? [[`${gateFailed} feasibility ${gateFailed === 1 ? "check" : "checks"} failed`, "gate", "bad"] as [string, Tab, string]] : []),
+    ...(gateOpen ? [[`${gateOpen} feasibility ${gateOpen === 1 ? "check" : "checks"} still open`, "gate", ""] as [string, Tab, string]] : []),
+    ...(t.cost.basis !== "breakdown" ? [["No cost breakdown yet", "cost", ""] as [string, Tab, string]] : []),
+    ...(t.disconfirmation_searches === 0 ? [["No disconfirmation search yet", "evidence", ""] as [string, Tab, string]] : []),
+  ];
+  const go = (to: Tab) => { setTab(to); setTimeout(() => document.querySelector(".topic-tabs")?.scrollIntoView({ block: "start" }), 40); };
   return (
     <div className="page topic-page">
       <Link to="/topics" className="small row" style={{ gap: 4, marginBottom: 14 }}><Icon name="back" size={14} />Topics</Link>
-      <PageHeader
-        kicker={<>{t.code}{t.cell && <> · <Link to={`/map/${t.cell.code}`}>{t.cell.code}</Link> · {t.cell.system}</>}{t.lens_items.length > 0 && <> · {t.lens_items.map((i) => i.code).join(", ")}</>}</>}
-        title={t.title}
-        subtitle={t.research_question ?? undefined}
-        actions={<>
-          <button className="btn" onClick={() => setModal("status")}>Status: {TOPIC_STATUS[t.status]}</button>
-          <button className="btn" onClick={() => setModal("edit")}><Icon name="edit" size={15} />Edit</button>
-          <button className="btn btn-ghost" disabled={archive.busy} onClick={() => archive.run(!t.archived).catch(() => {})}
-            title={t.archived ? "Bring the topic back" : "Hide it from lists and the ranking; nothing is deleted"}>
-            {t.archived ? "Restore" : "Archive"}</button>
-        </>}
-      />
+      <header className="topic-hero">
+        <div className="row wrap between" style={{ gap: 12 }}>
+          <span className="kicker">{t.code} · Topic</span>
+          <div className="row wrap" style={{ gap: 8 }}>
+            <button className={`status-pill st-${t.status}`} onClick={() => setModal("status")} title="Change the status">{TOPIC_STATUS[t.status]}<Icon name="edit" size={12} /></button>
+            <button className="btn btn-sm" onClick={() => setModal("edit")}><Icon name="edit" size={14} />Edit</button>
+            <button className="btn btn-sm btn-ghost" disabled={archive.busy} onClick={() => archive.run(!t.archived).catch(() => {})}
+              title={t.archived ? "Bring the topic back" : "Hide it from lists and the ranking; nothing is deleted"}>
+              {t.archived ? "Restore" : "Archive"}</button>
+          </div>
+        </div>
+        <h1 className="title">{t.title}</h1>
+        {(t.cell || t.lens_items.length > 0) && (
+          <div className="topic-builton">
+            <span className="tiny muted">Built on</span>
+            {t.cell && <Link to={`/map/${t.cell.code}`} className="builton-chip"><span className="mono">{t.cell.code}</span> {t.cell.system}
+              {t.cell.tier_label && <span className="muted"> · {t.cell.tier_label}</span>}</Link>}
+            {t.lens_items.map((i) => <Link key={i.code} to="/lenses" className={`builton-chip ${i.status === "promising" ? "ok" : ""}`} title={i.name}>
+              <span className="mono">{i.code}</span> {i.name}</Link>)}
+          </div>
+        )}
+        <div className="rq">
+          <span className="kicker">Research question</span>
+          {t.research_question ? <p>{t.research_question}</p>
+            : <p className="muted">Not framed yet. <button className="link-btn" onClick={() => go("design")}>Frame it on Question &amp; design</button></p>}
+        </div>
+      </header>
       {!!t.archived && <div className="callout warn small" style={{ marginBottom: 18 }}>This topic is archived: it is left out of the lists and the ranking. Nothing was deleted.</div>}
-      <div className="grid grid-4" style={{ marginBottom: 26 }}>
-        <div className="card">
-          <div className="kicker">Weighted score</div>
-          <div className="score-big" style={{ marginTop: 8 }}>{s.point_score !== null ? score(s.point_score) : "—"}<small> / 100</small></div>
-          <div style={{ margin: "10px 0 6px" }}><Meter value={s.point_score} /></div>
-          <div className="small muted row" style={{ gap: 6 }}>
-            <span>{s.point_score === null ? `${scored} of ${weighted} scored` : s.unreviewed.length ? `${s.unreviewed.length} unreviewed` : "All reviewed"}</span>
-            {Object.keys(t.confidence.by_criterion).length > 0 && <>· <ConfidenceBadge level={t.confidence.label} title="Confidence in the scores" /></>}
-          </div>
-        </div>
-        <div className="card">
-          <div className="kicker">Feasibility gate</div>
-          <div className="row wrap" style={{ marginTop: 10, gap: 6 }}><Badge tone={GATE[t.gate.overall].tone} dot>{GATE[t.gate.overall].label}</Badge><FramingBadge code={t.code} /></div>
-          <div className="small muted" style={{ marginTop: 10 }}>
-            {t.gate.checks.filter((c) => c.result === "pass").length} of {t.gate.checks.length} checks passed
-          </div>
-        </div>
-        <div className="card">
-          <div className="kicker">Estimated cost</div>
-          <div className="serif" style={{ fontSize: 22, marginTop: 10 }}>{pkrRange(t.cost.low_pkr, t.cost.high_pkr)}</div>
-          <div className="small muted" style={{ marginTop: 6 }}>{t.cost.band ? `${t.cost.band} band · ` : ""}{t.cost.basis === "breakdown" ? "from the breakdown" : t.cost.basis === "estimate" ? "rough estimate" : "add a breakdown"}</div>
-        </div>
-        <div className="card">
-          <div className="kicker">Evidence</div>
-          <div className="stat-value" style={{ fontSize: 30 }}>{new Set(t.evidence.map((e) => e.code)).size}</div>
-          <div className="small muted" style={{ marginTop: 6 }}>papers · {t.searches.length} searches · {t.disconfirmation_searches} disconfirmation</div>
-        </div>
+
+      <div className="topic-stats card">
+        <button onClick={() => go("scores")}>
+          <span className="kicker">Weighted score</span>
+          <span className="stat-value">{s.point_score !== null ? score(s.point_score) : "—"}<small className="muted"> / 100</small></span>
+          <Meter value={s.point_score} />
+          <span className="small muted row" style={{ gap: 6 }}>{s.point_score === null ? `${scored} of ${weighted} scored` : s.unreviewed.length ? `${s.unreviewed.length} unreviewed` : "All reviewed"}
+            {Object.keys(t.confidence.by_criterion).length > 0 && <ConfidenceBadge level={t.confidence.label} title="Confidence in the scores" />}</span>
+        </button>
+        <button onClick={() => go("gate")}>
+          <span className="kicker">Feasibility gate</span>
+          <span className="row wrap" style={{ gap: 6 }}><Badge tone={GATE[t.gate.overall].tone} dot>{GATE[t.gate.overall].label}</Badge><FramingBadge code={t.code} /></span>
+          <span className="gate-dots" aria-hidden="true">{t.gate.checks.map((c) => <i key={c.key} className={c.result ?? "none"} title={`${c.label}: ${c.result ?? "not set"}`} />)}</span>
+          <span className="small muted">{t.gate.checks.filter((c) => c.result === "pass").length} of {t.gate.checks.length} checks passed</span>
+        </button>
+        <button onClick={() => go("cost")}>
+          <span className="kicker">Estimated cost</span>
+          <span className="stat-value small-value">{pkrRange(t.cost.low_pkr, t.cost.high_pkr)}</span>
+          <span className="small muted">{t.cost.band ? `${t.cost.band} band · ` : ""}{t.cost.basis === "breakdown" ? "from the breakdown" : t.cost.basis === "estimate" ? "rough estimate" : "add a breakdown"}</span>
+        </button>
+        <button onClick={() => go("evidence")}>
+          <span className="kicker">Evidence</span>
+          <span className="stat-value">{new Set(t.evidence.map((e) => e.code)).size}<small className="muted"> papers</small></span>
+          <span className="small muted">{t.searches.length} searches · {t.disconfirmation_searches} disconfirmation</span>
+        </button>
       </div>
+
+      {todo.length > 0 && (
+        <div className="topic-todo">
+          <span className="small strong">Before it can be ranked</span>
+          {todo.map(([label, to, tone]) => <button key={label} className={`todo-chip ${tone}`} onClick={() => go(to)}>{label}<Icon name="expand" size={12} /></button>)}
+        </div>
+      )}
+      <div className="topic-tabs">
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: "overview", label: "Overview" },
         { id: "design", label: "Question & design" },
@@ -83,6 +115,7 @@ export function TopicPage() {
         { id: "field", label: "Who's working on it" },
         { id: "history", label: "History" },
       ]} />
+      </div>
       {tab === "overview" && <Overview t={t} />}
       {tab === "design" && <QuestionDesignTab code={t.code} />}
       {tab === "sample" && <SampleSizeTab code={t.code} />}
@@ -100,46 +133,58 @@ export function TopicPage() {
 }
 
 // ------------------------------------------------------------------ overview
+function Facts({ rows }: { rows: [string, ReactNode][] }) {
+  const shown = rows.filter(([, v]) => v !== null && v !== undefined && v !== "" && v !== false);
+  if (!shown.length) return <div className="small muted">Nothing recorded yet.</div>;
+  return <dl className="facts">{shown.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
+}
+
 function Overview({ t }: { t: TopicCard }) {
   const [linking, setLinking] = useState(false);
   return (
-    <div className="split">
-      <div className="card">
-        <KeyValues rows={[
-          ["Built on", <span className="stack tight">
-            {t.cell ? <span><Link className="mono" to={`/map/${t.cell.code}`}>{t.cell.code}</Link> {t.cell.system} <span className="muted">· topic map, {t.cell.status.replace("_", " ")}</span></span> : null}
-            <LensChips items={t.lens_items} />
-            {!t.cell && !t.lens_items.length && <span className="muted">—</span>}
-          </span>],
-          ["Tier", t.cell && <Badge tone={tierTone(t.cell.tier)}>{t.cell.tier_label}</Badge>],
-          ["Pathogen or disease", t.pathogen], ["Host species", t.host_species], ["Study design", t.study_design],
-          ["Route", t.route && titleCase(t.route)], ["Methods or skills component", t.ai_gis_component],
-          ["Objectives", t.objectives && <span className="prose">{t.objectives}</span>],
-          ["Methods", t.methods_summary && <span className="prose">{t.methods_summary}</span>],
-        ]} />
+    <div className="overview-grid">
+      <div className="stack">
+        <div className="card stack">
+          <h3 className="card-title">The study</h3>
+          <Facts rows={[
+            ["Pathogen or disease", t.pathogen], ["Host species", t.host_species], ["Study design", t.study_design],
+            ["Route", t.route && titleCase(t.route)], ["Methods or skills", t.ai_gis_component],
+            [t.cell ? (t.cell.tier_label ? "Map column" : "Tier") : "", t.cell && <Badge tone={tierTone(t.cell.tier)}>{t.cell.tier_label}</Badge>],
+          ]} />
+        </div>
+        {(t.objectives || t.methods_summary) && (
+          <div className="card stack">
+            {t.objectives && <div><h3 className="card-title">Objectives</h3><div className="prose reading">{t.objectives}</div></div>}
+            {t.methods_summary && <div><h3 className="card-title">Methods</h3><div className="prose reading">{t.methods_summary}</div></div>}
+          </div>
+        )}
+        {t.notes && <div className="card"><h3 className="card-title">Notes</h3><div className="prose reading small">{t.notes}</div></div>}
       </div>
       <div className="stack">
-        <div className="card">
-          <KeyValues rows={[
-            ["Samples", t.sample_availability && titleCase(t.sample_availability)], ["Sample source", t.sample_source],
+        <div className="card stack">
+          <h3 className="card-title">Samples and timing</h3>
+          <Facts rows={[
+            ["Samples", t.sample_availability && titleCase(t.sample_availability)], ["Source", t.sample_source],
             ["Cost per sample", t.sample_cost_pkr !== null ? pkr(t.sample_cost_pkr) : null],
-            ["Sample size needed", t.sample_size_needed], ["Duration", t.duration_months ? `${t.duration_months} months` : null],
+            ["Sample size", t.sample_size_needed], ["Duration", t.duration_months ? `${t.duration_months} months` : null],
             ["Depends on", t.external_dependency],
           ]} />
         </div>
-        <div className="card small">
-          <KeyValues rows={[
+        <div className="card stack">
+          <div className="row between"><h3 className="card-title">Other sources</h3>
+            <button className="btn btn-sm" onClick={() => setLinking(true)}><Icon name="link" size={13} />Link a source</button></div>
+          {t.sources.length ? t.sources.map((src) => <div key={src.code + src.role} className="small"><span className="mono">{src.code}</span> {src.title}
+            {src.issuer ? <span className="muted"> · {src.issuer}</span> : null}{!src.verified && <> <Badge tone="tone-warn">not checked</Badge></>}</div>)
+            : <div className="small muted">Plans, priority lists or datasets that support this topic.</div>}
+        </div>
+        <div className="card stack">
+          <h3 className="card-title">Record</h3>
+          <Facts rows={[
             ["Status", <>{TOPIC_STATUS[t.status]}{t.status_reason && <span className="muted"> · {t.status_reason}</span>}</>],
             ["Variant of", t.variant_of && <Link to={`/topics/${t.variant_of}`}>{t.variant_of}</Link>],
-            ["OpenAlex query", t.openalex_queries.core && <span className="mono">{t.openalex_queries.core}</span>],
+            ["OpenAlex query", t.openalex_queries.core && <span className="mono query">{t.openalex_queries.core}</span>],
             ["Created", date(t.created_at)],
           ]} />
-        </div>
-        {t.notes && <div className="card prose small">{t.notes}</div>}
-        <div className="card small">
-          <div className="row"><span className="kicker">Other sources</span><span className="spacer" /><button className="btn btn-sm" onClick={() => setLinking(true)}><Icon name="link" size={13} />Link a source</button></div>
-          {t.sources.length ? t.sources.map((s) => <div key={s.code + s.role} style={{ marginTop: 6 }}><span className="mono">{s.code}</span> {s.title}{s.issuer ? <span className="muted"> · {s.issuer}</span> : null}{!s.verified && <> <Badge tone="tone-warn">not checked</Badge></>}</div>)
-            : <div className="muted" style={{ marginTop: 6 }}>Plans, priority lists or datasets that support this topic.</div>}
         </div>
       </div>
       {linking && <LinkSourceModal target={{ topic: t.code }} onClose={() => setLinking(false)} />}
