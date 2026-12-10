@@ -492,3 +492,49 @@ a.need:hover { text-decoration: none; transform: translateY(-1px); background: v
 .nowrap { white-space: nowrap; }
 .topic-card .foot { flex-wrap: wrap; row-gap: 8px; }
 .topic-card .foot > span[title$="criteria scored"] { flex: 1 0 100% !important; }
+
+/* ------------------------------------------------------------ setup (first run) */
+.setup { height: 100vh; overflow-y: auto; }
+.setup-shell {
+  position: relative; z-index: 1; min-height: 100vh; max-width: 1180px; margin: 0 auto; padding: 56px 40px;
+  display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 48px; align-items: start;
+}
+.setup-intro { position: sticky; top: 56px; display: flex; flex-direction: column; gap: 14px; }
+.setup-intro .title { font-size: 36px; }
+.setup-intro .subtitle { font-size: 14px; margin: 0; }
+.setup-steps { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.setup-steps button {
+  font: inherit; color: var(--ink-2); background: transparent; border: 1px solid transparent; border-radius: 14px;
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 9px 12px; text-align: left; cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.setup-steps button > span:last-child { display: flex; flex-direction: column; }
+.setup-steps button:disabled { cursor: default; opacity: 0.55; }
+.setup-steps button:not(:disabled):hover { background: var(--surface); }
+.setup-steps li.current button { background: var(--glass-strong); border-color: var(--glass-line); color: var(--ink); box-shadow: var(--shadow); }
+.setup-step-mark {
+  width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; font-weight: 700;
+  border: 1.5px solid var(--line-strong); color: var(--muted); background: var(--surface);
+}
+.setup-steps li.current .setup-step-mark { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.setup-steps li.done .setup-step-mark { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.setup-card { padding: 30px 34px 24px; animation: surface 0.4s cubic-bezier(.2, .8, .2, 1); }
+.setup-heading { font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin: 6px 0 22px; }
+.setup-card .form-grid { align-items: start; }
+.setup-packs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pack-card { text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; }
+.pack-title { font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.pack-tick { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); flex: none; }
+.setup-summary { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 14px 18px; background: var(--surface-2); }
+.setup-summary dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 10px 0 0; font-size: 13.5px; }
+.setup-summary dt { color: var(--muted); }
+.setup-summary dd { margin: 0; color: var(--ink); }
+.setup-actions { display: flex; align-items: center; gap: 12px; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); }
+
+@media (max-width: 960px) {
+  .setup-shell { grid-template-columns: 1fr; gap: 24px; padding: 32px 22px; }
+  .setup-intro { position: static; }
+  .setup-steps { flex-direction: row; flex-wrap: wrap; }
+  .setup-steps li { flex: 1 1 200px; }
+  .setup-packs { grid-template-columns: 1fr; }
+}

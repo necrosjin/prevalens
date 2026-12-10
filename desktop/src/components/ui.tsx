@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useRef, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { ACTOR_LABEL } from "../lib/format";
@@ -104,11 +104,16 @@ export function Modal({ title, subtitle, onClose, children, actions, wide = fals
 }
 
 export function Field({ label, hint, children, full = false }: { label: ReactNode; hint?: ReactNode; children: ReactNode; full?: boolean }) {
+  // The label and hint are tied to the control, so screen readers and clicks on the label find it.
+  const auto = useId();
+  const one = isValidElement(children) ? (children as ReactElement<{ id?: string; "aria-describedby"?: string }>) : null;
+  const id = one?.props.id ?? auto;
+  const control = one ? cloneElement(one, { id, "aria-describedby": hint ? `${id}-hint` : one.props["aria-describedby"] }) : children;
   return (
     <div className={`field ${full ? "full" : ""}`}>
-      <label>{label}</label>
-      {children}
-      {hint && <div className="hint">{hint}</div>}
+      <label htmlFor={one ? id : undefined}>{label}</label>
+      {control}
+      {hint && <div className="hint" id={`${id}-hint`}>{hint}</div>}
     </div>
   );
 }
