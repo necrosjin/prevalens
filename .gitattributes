@@ -1,0 +1,9 @@
+# Normal text files use LF; Windows batch files need CRLF (cmd.exe misreads labels and goto in LF files).
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.sh text eol=lf
+*.db binary
+*.ico binary
+*.png binary
+*.pdf binary

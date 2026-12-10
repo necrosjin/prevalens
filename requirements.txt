@@ -1,0 +1,22 @@
+# Prevalens, Python 3.12. Install with:
+#   .venv\Scripts\python.exe -m pip install -r requirements.txt
+# Pinned so a global pip upgrade can never break the app or the MCP server.
+
+# Stage 1: data layer
+pydantic==2.13.4
+pytest==9.2.0
+
+# Desktop app backend (JSON API served to the Electron window)
+Flask==3.0.3
+Werkzeug==3.1.9
+
+# Stage 2: MCP server for the research chat
+mcp==2.3.0
+
+# Stage 3: ranking simulation (OpenAlex calls use the standard library)
+numpy==2.5.5
+
+# Literature sources (Europe PMC, PubMed, Crossref): certificates checked with the Windows verifier
+truststore==0.10.5
+
+# The desktop window itself is Electron; its packages are pinned in desktop/package.json.

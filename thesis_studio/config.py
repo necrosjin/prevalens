@@ -1,0 +1,110 @@
+"""File locations.
+
+A fresh install keeps its data in the operating system's user-data folder, never inside the app's folder:
+
+  Windows  %APPDATA%\\Prevalens
+  macOS    ~/Library/Application Support/Prevalens
+  Linux    $XDG_DATA_HOME/Prevalens   (~/.local/share/Prevalens when XDG_DATA_HOME is unset)
+
+Inside it: thesis_studio.db, backups/, logs/, cache/, exports/ and papers/ (PDFs you attach).
+
+Environment variables override each location:
+
+  THESIS_STUDIO_DATA      the data folder itself
+  THESIS_STUDIO_DB        the database file
+  THESIS_STUDIO_BACKUPS   the backups folder
+  THESIS_STUDIO_EXPORTS   where exports are written
+  THESIS_STUDIO_PAPERS    where attached PDFs are copied
+  THESIS_STUDIO_HUB       an old Thesis Hub file to import into an empty database (legacy, optional)
+  THESIS_STUDIO_OFFSITE_URL  a private git repo for off-site backup snapshots (optional)
+
+Legacy layout: an installation made before this (database at <app>/data/thesis_studio.db) keeps working
+where it is. Nothing is moved; its folders, its old Thesis Hub and its write guard (the folder above the
+app's parent) stay as they were.
+
+The app writes only inside its allowed folders: the data folder (and the papers, exports and backups
+folders, wherever they are), or for a legacy installation the folder that contains it.
+"""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+APP_NAME = "Prevalens"
+STUDIO_DIR = Path(__file__).resolve().parent.parent          # the app's folder (the repository)
+
+
+def user_data_dir() -> Path:
+    """The operating system's per-user data folder for the app."""
+    if sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+    return base / APP_NAME
+
+
+def _env_path(name: str) -> Path | None:
+    v = os.environ.get(name)
+    return Path(v).expanduser() if v else None
+
+
+LEGACY_DATA_DIR = STUDIO_DIR / "data"
+LEGACY = _env_path("THESIS_STUDIO_DATA") is None and (LEGACY_DATA_DIR / "thesis_studio.db").exists()
+THESIS_DIR = STUDIO_DIR.parent if LEGACY else None             # the legacy layout's project folder
+
+DATA_DIR = _env_path("THESIS_STUDIO_DATA") or (LEGACY_DATA_DIR if LEGACY else user_data_dir())
+DB_PATH = _env_path("THESIS_STUDIO_DB") or DATA_DIR / "thesis_studio.db"
+BACKUP_DIR = _env_path("THESIS_STUDIO_BACKUPS") or DATA_DIR / "backups"
+LOG_DIR = DATA_DIR / "logs"
+EXPORT_DIR = _env_path("THESIS_STUDIO_EXPORTS") or (STUDIO_DIR / "exports" if LEGACY else DATA_DIR / "exports")
+# Attached PDFs are stored relative to LIBRARY_DIR (paper.pdf_path), and copied into PAPERS_DIR.
+LIBRARY_DIR = THESIS_DIR if LEGACY else DATA_DIR
+PAPERS_DIR = _env_path("THESIS_STUDIO_PAPERS") or (THESIS_DIR / "03 Papers" if LEGACY else DATA_DIR / "papers")
+
+# The legacy Thesis Hub (a one-page HTML summary): imported into an empty database once, and rewritten on
+# close, only where that file exists. A fresh install has none unless THESIS_STUDIO_HUB names one.
+HUB_JSON = _env_path("THESIS_STUDIO_HUB") or ((THESIS_DIR / "data" / "hub_data.json") if LEGACY
+                                              else DATA_DIR / "hub" / "hub_data.json")
+HUB_DIR = HUB_JSON.parent.parent                                # export_hub writes <dir>/data/hub_data.json
+HUB_HTML = HUB_DIR / "Thesis Hub.html"
+
+AUTO_BACKUPS_TO_KEEP = 14
+
+# Off-site backups (optional): a local clone of a private git repository, inside the backups folder.
+OFFSITE_REPO = BACKUP_DIR / "offsite"
+OFFSITE_URL = os.environ.get("THESIS_STUDIO_OFFSITE_URL") or None
+BACKUP_TASK_NAME = "Thesis Studio daily backup"     # Windows task name; kept for existing installations
+BACKUP_TIME = "21:00"
+
+
+def contact_email(saved: str | None = None) -> str | None:
+    """The optional contact email sent to OpenAlex and Crossref (their faster "polite pool"): the one saved
+    in Settings, else PREVALENS_CONTACT_EMAIL. There is no built-in fallback: without one, none is sent."""
+    return (saved or "").strip() or os.environ.get("PREVALENS_CONTACT_EMAIL", "").strip() or None
+
+
+def allowed_roots() -> list[Path]:
+    if _env_path("THESIS_STUDIO_ALLOWED_ROOT"):
+        return [_env_path("THESIS_STUDIO_ALLOWED_ROOT")]
+    if LEGACY:
+        return [STUDIO_DIR.parent.parent]                       # the legacy installation's own rule
+    return [DATA_DIR, BACKUP_DIR, EXPORT_DIR, PAPERS_DIR, DB_PATH.parent, HUB_DIR]
+
+
+ALLOWED_ROOT = allowed_roots()[0]
+
+
+class OutsideAllowedFolder(RuntimeError):
+    pass
+
+
+def assert_writable(path: Path) -> Path:
+    """Refuse any write target outside the app's allowed folders."""
+    resolved = Path(path).resolve()
+    roots = [r.resolve() for r in allowed_roots()]
+    if not any(resolved == r or r in resolved.parents for r in roots):
+        raise OutsideAllowedFolder(f"Refusing to write outside {', '.join(map(str, roots))}: {resolved}")
+    return resolved

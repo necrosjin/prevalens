@@ -1,0 +1,52 @@
+# ---------------------------------------------------------------- your data: never commit it
+# The database, its backups and anything derived from it. A fresh install keeps these in the
+# user-data folder, but older installations and practice runs keep them here.
+data/
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+backups/
+*-backups/
+exports/
+papers/
+*.pdf
+logs/
+*.log
+cache/
+hub_data.json
+Thesis Hub.html
+claude_desktop_config*.json
+
+# Secrets, should any ever appear
+.env
+.env.*
+*.pem
+*.key
+
+# ---------------------------------------------------------------- Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+/build/
+/dist/
+
+# ---------------------------------------------------------------- desktop app
+desktop/node_modules/
+desktop/dist/
+desktop/out/
+*.lnk
+
+# ---------------------------------------------------------------- editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

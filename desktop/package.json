@@ -1,0 +1,30 @@
+{
+  "name": "prevalens-desktop",
+  "productName": "Prevalens",
+  "private": true,
+  "version": "0.10.0",
+  "description": "Prevalens desktop app: Electron window, React pages, Python backend",
+  "license": "MIT",
+  "author": "Prevalens contributors",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "start": "electron ."
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.107.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.5"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "electron": "45.2.3",
+    "typescript": "7.0.2",
+    "vite": "8.3.7"
+  }
+}

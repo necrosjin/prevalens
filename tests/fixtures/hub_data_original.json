@@ -1,0 +1,387 @@
+{
+  "meta": {
+    "title": "M.Phil thesis hub",
+    "student": "Example Student",
+    "programme": "M.Phil Epidemiology and Public Health, Example University",
+    "supervisor": "Dr. Example Supervisor, Department of Epidemiology, Example University",
+    "last_updated": "2026-11-27",
+    "current_phase": "Phase 1: Fill the framework",
+    "next_step": "Verify the severity × body-system disease map",
+    "timeline_note": "Thesis work formally starts in the third semester. Topic work starts now.",
+    "country": "PK",
+    "currency": "PKR",
+    "budget": 150000,
+    "skills": "GIS and statistics",
+    "goal": "A PhD abroad"
+  },
+  "phases": [
+    {
+      "name": "1. Fill the framework",
+      "when": "Dec 2026 – Jan 2027",
+      "status": "next",
+      "work": "Check every cell of the severity × body-system map: disease burden in Pakistan, how much research exists, where samples come from, what tests cost.",
+      "output": "Verified framework and the 4–6 most promising cells"
+    },
+    {
+      "name": "2. Topics inside chosen cells",
+      "when": "Feb – Apr 2027",
+      "status": "todo",
+      "work": "Build 100+ topic cards inside the chosen cells. Gap-check each across PubMed, Consensus, Elicit, OpenAlex, medRxiv and Wiley. Score each.",
+      "output": "Scored topic list"
+    },
+    {
+      "name": "3. Reality check",
+      "when": "May – Jul 2027",
+      "status": "todo",
+      "work": "Real lab price quotes, discussion with the supervisor, fit with PhD labs in the US and Europe.",
+      "output": "3–5 finalists"
+    },
+    {
+      "name": "4. Commit",
+      "when": "Aug – Oct 2027",
+      "status": "todo",
+      "work": "Choose one topic, write the synopsis, get ethics approval, run a small pilot.",
+      "output": "Approved topic and synopsis"
+    }
+  ],
+  "framework": {
+    "tiers": [
+      {
+        "id": "severe",
+        "label": "Severe",
+        "definition": "High death rate, outbreak potential, notifiable",
+        "cost_note": "Lab route: high cost, BSL-3, outbreak-only samples. Data route (records, mapping, modelling, surveys): low cost."
+      },
+      {
+        "id": "intermediate",
+        "label": "Intermediate",
+        "definition": "Common and endemic, real health and economic damage",
+        "cost_note": "Likely sweet spot. Samples from abattoirs, vet hospitals, markets."
+      },
+      {
+        "id": "low",
+        "label": "Low",
+        "definition": "Mild or self-limiting",
+        "cost_note": "Cheapest and easiest. Harder to publish well."
+      }
+    ],
+    "systems": [
+      {
+        "name": "Respiratory",
+        "cells": {
+          "severe": {
+            "examples": "Avian influenza H5N1, MERS (camels)",
+            "status": "to verify"
+          },
+          "intermediate": {
+            "examples": "Zoonotic TB (bovine TB)",
+            "status": "to verify"
+          },
+          "low": {
+            "examples": "Mild livestock respiratory infections",
+            "status": "to verify"
+          }
+        }
+      },
+      {
+        "name": "Gastrointestinal and foodborne",
+        "cells": {
+          "severe": {
+            "examples": "XDR typhoid",
+            "status": "to verify"
+          },
+          "intermediate": {
+            "examples": "Salmonella, Campylobacter",
+            "status": "to verify"
+          },
+          "low": {
+            "examples": "Giardia, mild parasites",
+            "status": "to verify"
+          }
+        }
+      },
+      {
+        "name": "Blood and vector-borne",
+        "cells": {
+          "severe": {
+            "examples": "CCHF, severe dengue",
+            "status": "to verify"
+          },
+          "intermediate": {
+            "examples": "Theileria, Babesia, Anaplasma",
+            "status": "to verify"
+          },
+          "low": {
+            "examples": "Silent tick-borne carriage",
+            "status": "to verify"
+          }
+        }
+      },
+      {
+        "name": "Neurological",
+        "cells": {
+          "severe": {
+            "examples": "Rabies",
+            "status": "to verify"
+          },
+          "intermediate": {
+            "examples": "Listeria, toxoplasmosis",
+            "status": "to verify"
+          },
+          "low": {
+            "examples": "Gid (Coenurus) in sheep",
+            "status": "to verify"
+          }
+        }
+      },
+      {
+        "name": "Reproductive",
+        "cells": {
+          "severe": {
+            "examples": "Few candidates",
+            "status": "to verify"
+          },
+          "intermediate": {
+            "examples": "Brucellosis, Q fever",
+            "status": "to verify"
+          },
+          "low": {
+            "examples": "Few candidates",
+            "status": "to verify"
+          }
+        }
+      },
+      {
+        "name": "Skin",
+        "cells": {
+          "severe": {
+            "examples": "Anthrax (skin form)",
+            "status": "to verify"
+          },
+          "intermediate": {
+            "examples": "Lumpy skin disease, cutaneous leishmaniasis",
+            "status": "to verify"
+          },
+          "low": {
+            "examples": "Ringworm, orf",
+            "status": "to verify"
+          }
+        }
+      },
+      {
+        "name": "AMR (cross-cutting)",
+        "cells": {
+          "severe": {
+            "examples": "Pan-resistant bacteria",
+            "status": "to verify"
+          },
+          "intermediate": {
+            "examples": "ESBL E. coli in poultry and milk",
+            "status": "to verify"
+          },
+          "low": {
+            "examples": "Antibiotic use patterns on farms",
+            "status": "to verify"
+          }
+        }
+      }
+    ]
+  },
+  "scoring": {
+    "status": "Proposed, waiting for your approval",
+    "gate": [
+      "Total cost fits the budget (budget still to be confirmed)",
+      "Samples or data can actually be obtained in Pakistan",
+      "Tests can be run at the university or an affordable nearby lab (no BSL-3 needed)",
+      "Ethics approval is realistic within the timeline",
+      "One student can finish it in the thesis period"
+    ],
+    "weights": [
+      {
+        "criterion": "Novelty",
+        "weight": 25
+      },
+      {
+        "criterion": "Publishability (indexed journal)",
+        "weight": 20
+      },
+      {
+        "criterion": "PhD-lab fit (US / Europe)",
+        "weight": 15
+      },
+      {
+        "criterion": "Uses your AI / GIS edge",
+        "weight": 15
+      },
+      {
+        "criterion": "Your interest",
+        "weight": 15
+      },
+      {
+        "criterion": "Vet-department appeal",
+        "weight": 10
+      }
+    ],
+    "rule": "A topic must pass every gate check before it is scored. Each criterion is scored 0–5; the weighted total is out of 100."
+  },
+  "cost_bands": [
+    {
+      "band": "Low",
+      "range": "Under PKR 150k"
+    },
+    {
+      "band": "Medium",
+      "range": "PKR 150k – 500k"
+    },
+    {
+      "band": "High",
+      "range": "Over PKR 500k"
+    }
+  ],
+  "topics": [],
+  "search_log": [],
+  "decisions": [
+    {
+      "date": "2026-11-26",
+      "decision": "One working folder for the thesis; course folders are read-only."
+    },
+    {
+      "date": "2026-11-27",
+      "decision": "Research tools: PubMed, Europe PMC, Crossref and OpenAlex."
+    },
+    {
+      "date": "2026-11-27",
+      "decision": "The thesis should be publishable in an indexed journal."
+    },
+    {
+      "date": "2026-11-27",
+      "decision": "Zoonoses or animal health preferred, with GIS built in. Avoid routine 'prevalence of X in district Y' topics."
+    },
+    {
+      "date": "2026-11-27",
+      "decision": "Feasibility for one student with a small budget is a hard requirement."
+    },
+    {
+      "date": "2026-11-27",
+      "decision": "Diseases are sorted by severity tier, then body system, before any topic is chosen."
+    },
+    {
+      "date": "2026-11-27",
+      "decision": "Every topic is shown as a card with estimated total cost and sample availability and cost."
+    },
+    {
+      "date": "2026-11-27",
+      "decision": "Severe-tier diseases: prefer the data route (records, mapping, modelling, surveys) because the lab route needs BSL-3."
+    },
+    {
+      "date": "2026-11-27",
+      "decision": "Supervisor: Dr. Example Supervisor, Department of Epidemiology."
+    },
+    {
+      "date": "2026-11-27",
+      "decision": "Work is tracked in a simple task list."
+    }
+  ],
+  "open_questions": [
+    {
+      "id": 6,
+      "question": "Synopsis deadline and format (is approval needed before the third semester?)",
+      "owner": "You",
+      "status": "Later"
+    },
+    {
+      "id": 7,
+      "question": "The supervisor's current projects, funding and lab work that a thesis could join",
+      "owner": "Claude (publications) + you (ask the supervisor)",
+      "status": "Open"
+    },
+    {
+      "id": 8,
+      "question": "List of past M.Phil thesis titles from the department",
+      "owner": "You",
+      "status": "Later"
+    },
+    {
+      "id": 9,
+      "question": "Which tests the university labs run (PCR, ELISA, culture, sequencing) and their prices",
+      "owner": "You",
+      "status": "Later"
+    },
+    {
+      "id": 10,
+      "question": "Realistic total budget for the thesis",
+      "owner": "You",
+      "status": "Open"
+    },
+    {
+      "id": 11,
+      "question": "Ethics committee process and how long approval takes",
+      "owner": "You",
+      "status": "Open"
+    },
+    {
+      "id": 12,
+      "question": "Install Zotero as reference manager",
+      "owner": "You",
+      "status": "Later"
+    },
+    {
+      "id": 13,
+      "question": "Add journal publication fees to topic cost estimates",
+      "owner": "Claude",
+      "status": "Later"
+    },
+    {
+      "id": 14,
+      "question": "Turn the topic literature work into an early systematic review paper",
+      "owner": "Both",
+      "status": "Later"
+    },
+    {
+      "id": 15,
+      "question": "Learn paper appraisal (study design, bias, STROBE) while choosing the topic",
+      "owner": "Both",
+      "status": "Later"
+    },
+    {
+      "id": 16,
+      "question": "Weekly hours available for thesis work",
+      "owner": "You",
+      "status": "Later"
+    }
+  ],
+  "folders": [
+    {
+      "name": "Thesis Hub.html",
+      "use": "This page. Updated as the work moves on."
+    },
+    {
+      "name": "data/",
+      "use": "The hub's data (hub_data.json) and spreadsheet copies of the topic list and search log (CSV)."
+    },
+    {
+      "name": "01 Framework/",
+      "use": "Evidence notes for each cell of the disease map."
+    },
+    {
+      "name": "02 Topic cards/",
+      "use": "Detailed notes for each candidate topic."
+    },
+    {
+      "name": "03 Papers/",
+      "use": "Key papers (PDFs) and reading notes."
+    },
+    {
+      "name": "04 Search logs/",
+      "use": "Raw exports from searches."
+    },
+    {
+      "name": "05 Synopsis and ethics/",
+      "use": "Synopsis drafts, ethics forms, approvals."
+    },
+    {
+      "name": "06 Supervisor/",
+      "use": "Meeting notes and the supervisor's publications."
+    }
+  ]
+}

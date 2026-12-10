@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prevalens"
+version = "0.10.0"
+description = "A desktop app that helps biology and health postgraduates choose, check and defend a thesis topic"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Prevalens contributors" }]
+requires-python = ">=3.12"
+keywords = ["thesis", "research", "epidemiology", "microbiology", "literature", "mcp"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+# The exact versions the app is tested with are pinned in requirements.txt.
+dependencies = [
+    "Flask>=3.0,<4",
+    "Werkzeug>=3.1,<4",
+    "pydantic>=2.13,<3",
+    "mcp>=2.3,<3",
+    "numpy>=2.5,<3",
+    "truststore>=0.10",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9"]
+
+[project.urls]
+Source = "https://github.com/necrosjin/prevalens"
+Issues = "https://github.com/necrosjin/prevalens/issues"
+
+[tool.setuptools.packages.find]
+include = ["thesis_studio*"]
+
+[tool.setuptools.package-data]
+thesis_studio = ["db/migrations/*.sql", "research/packs/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"

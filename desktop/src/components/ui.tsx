@@ -1,0 +1,139 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "./Icon";
+import { ACTOR_LABEL } from "../lib/format";
+import type { Who } from "../api/types";
+
+export function PageHeader({ kicker, title, subtitle, actions }: { kicker?: ReactNode; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
+  return (
+    <header className="page-header">
+      <div>
+        {kicker && <div className="kicker">{kicker}</div>}
+        <h1 className="title">{title}</h1>
+        {subtitle && <p className="subtitle">{subtitle}</p>}
+      </div>
+      {actions && <div className="row" style={{ justifyContent: "flex-end", flex: "none" }}>{actions}</div>}
+    </header>
+  );
+}
+
+export function Section({ title, aside, actions, children }: { title: ReactNode; aside?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+  return (
+    <section>
+      <div className="row between">
+        <h2 className="section-title">{title}{aside && <span className="aside">{aside}</span>}</h2>
+        {actions && <div className="row" style={{ marginTop: 26 }}>{actions}</div>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function Badge({ tone = "", dot = false, children, title }: { tone?: string; dot?: boolean; children: ReactNode; title?: string }) {
+  return <span className={`badge ${tone}`} title={title}>{dot && <span className="dot" />}{children}</span>;
+}
+
+export function Actor({ who }: { who: Who | string }) {
+  return <span className={`actor actor-${who}`}>{ACTOR_LABEL[who as Who] ?? who}</span>;
+}
+
+export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="empty">
+      <div className="serif">{title}</div>
+      {children && <div className="small">{children}</div>}
+      {action && <div style={{ marginTop: 14 }}>{action}</div>}
+    </div>
+  );
+}
+
+export function Loading({ what = "Loading" }: { what?: string }) {
+  return <div className="muted small" style={{ padding: "40px 0" }}>{what}…</div>;
+}
+
+export function ErrorBox({ error }: { error: unknown }) {
+  const message = error instanceof Error ? error.message : String(error);
+  return <div className="callout bad">{message}</div>;
+}
+
+export function Dots({ value, max = 5 }: { value: number | null; max?: number }) {
+  if (value === null || value === undefined) return <span className="muted">—</span>;
+  return (
+    <span className="dots" title={`${value} of ${max}`}>
+      {Array.from({ length: max }, (_, i) => {
+        const cls = value >= i + 1 ? "on" : value >= i + 0.5 ? "half" : "";
+        return <i key={i} className={cls} />;
+      })}
+    </span>
+  );
+}
+
+export function Meter({ value, max = 100 }: { value: number | null; max?: number }) {
+  const pct = value == null ? 0 : Math.max(0, Math.min(100, (value / max) * 100));
+  return <div className="meter"><span style={{ width: `${pct}%` }} /></div>;
+}
+
+export function Modal({ title, subtitle, onClose, children, actions, wide = false }: {
+  title: ReactNode; subtitle?: ReactNode; onClose: () => void; children: ReactNode; actions?: ReactNode; wide?: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    const first = ref.current?.querySelector<HTMLElement>("input, select, textarea");
+    first?.focus();
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return createPortal(
+    <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={`modal ${wide ? "wide" : ""}`} ref={ref} role="dialog" aria-modal="true">
+        <div className="row between top">
+          <div>
+            <h3 className="modal-title">{title}</h3>
+            {subtitle && <p className="modal-sub">{subtitle}</p>}
+          </div>
+          <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close"><Icon name="x" /></button>
+        </div>
+        {!subtitle && <div style={{ height: 12 }} />}
+        {children}
+        {actions && <div className="modal-actions">{actions}</div>}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+export function Field({ label, hint, children, full = false }: { label: ReactNode; hint?: ReactNode; children: ReactNode; full?: boolean }) {
+  return (
+    <div className={`field ${full ? "full" : ""}`}>
+      <label>{label}</label>
+      {children}
+      {hint && <div className="hint">{hint}</div>}
+    </div>
+  );
+}
+
+export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { id: T; label: ReactNode; count?: number }[] }) {
+  return (
+    <div className="tabs" role="tablist">
+      {tabs.map((t) => (
+        <button key={t.id} role="tab" className={`tab ${value === t.id ? "active" : ""}`} onClick={() => onChange(t.id)}>
+          {t.label}{t.count !== undefined && <span className="count">{t.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function KeyValues({ rows }: { rows: [ReactNode, ReactNode][] }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(140px, max-content) 1fr", gap: "8px 18px", fontSize: 13.5 }}>
+      {rows.map(([k, v], i) => (
+        <div key={i} style={{ display: "contents" }}>
+          <div className="muted">{k}</div>
+          <div>{v === null || v === undefined || v === "" ? <span className="muted">—</span> : v}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
