@@ -6,22 +6,26 @@ import { Badge, Field, Meter, Modal } from "./ui";
 import { GATE, TOPIC_STATUS, currency, kpkr, score, splitCodes, tierTone, titleCase } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
 
-export function TopicTile({ t }: { t: TopicRow }) {
+export function TopicTile({ t, tierLabel }: { t: TopicRow; tierLabel?: string }) {
   const nav = useNavigate();
+  const anchors = [t.cell, ...t.lens_items].filter(Boolean) as string[];
   return (
-    <div className="card clickable topic-card" onClick={() => nav(`/topics/${t.code}`)}>
-      <div className="row wrap">
+    <div className={`card clickable topic-card ${t.status === "dropped" ? "is-dropped" : ""}`} onClick={() => nav(`/topics/${t.code}`)}
+      role="link" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") nav(`/topics/${t.code}`); }}>
+      <div className="row wrap" style={{ gap: 6 }}>
         <span className="code">{t.code}</span>
         <span className="spacer" />
-        {t.tier && <Badge tone={tierTone(t.tier)}>{titleCase(t.tier)}</Badge>}
+        {t.tier && <Badge tone={tierTone(t.tier)}>{tierLabel || titleCase(t.tier)}</Badge>}
         <Badge tone={GATE[t.gate].tone} dot>{GATE[t.gate].label}</Badge>
       </div>
       <h3 className="card-title clamp-2">{t.title}</h3>
-      <div className="small muted">{[t.system, t.design].filter(Boolean).join(" · ")}</div>
+      <div className="small muted clamp-2">{[t.system, t.design].filter(Boolean).join(" · ")}</div>
+      {anchors.length > 0 && <div className="topic-anchors" title="What the topic is built on">
+        {anchors.slice(0, 5).map((a) => <span key={a} className="mono">{a}</span>)}{anchors.length > 5 && <span>+{anchors.length - 5}</span>}</div>}
       <div className="foot">
         {t.point_score !== null ? (
           <>
-            <span className="serif" style={{ fontSize: 22, color: "var(--ink)" }}>{score(t.point_score)}</span>
+            <span className="topic-score">{score(t.point_score)}</span>
             <div style={{ flex: 1 }}><Meter value={t.point_score} /></div>
           </>
         ) : (
@@ -30,9 +34,9 @@ export function TopicTile({ t }: { t: TopicRow }) {
             <span className="muted" style={{ marginLeft: 8 }}>{t.scored}/{t.criteria} scored</span>
           </span>
         )}
-        {t.cost_band && <span title={`${currency()} ${kpkr(t.cost_low_pkr)}–${kpkr(t.cost_high_pkr)}`.trim()}>{t.cost_band}</span>}
-        {t.awaiting_review > 0 && <Badge tone="tone-intermediate">{t.awaiting_review} to review</Badge>}
-        {t.status !== "idea" && <Badge>{TOPIC_STATUS[t.status]}</Badge>}
+        {t.cost_band && <span title={`${currency()} ${kpkr(t.cost_low_pkr)}–${kpkr(t.cost_high_pkr)}`.trim()}>{t.cost_band} cost</span>}
+        {t.awaiting_review > 0 && <Badge tone="tone-accent">{t.awaiting_review} to review</Badge>}
+        {t.status !== "idea" && <Badge tone={t.status === "dropped" ? "tone-bad" : ""}>{TOPIC_STATUS[t.status]}</Badge>}
       </div>
     </div>
   );

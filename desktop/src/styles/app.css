@@ -598,7 +598,7 @@ a.need:hover { text-decoration: none; transform: translateY(-1px); background: v
 .search-box { flex: 1 1 320px; max-width: 460px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-solid); color: var(--muted); transition: border-color 0.2s ease, box-shadow 0.2s ease; }
 .search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .search-box input { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 8px 0 !important; }
-.filter-label { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 600; align-self: center; width: 46px; }
+.filter-label { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 600; align-self: center; min-width: 46px; }
 .paper-list { padding: 4px; }
 .paper-line { display: flex; align-items: flex-start; gap: 16px; padding: 14px 14px; border-radius: 12px; color: var(--ink); transition: background 0.2s ease; }
 .paper-line + .paper-line { box-shadow: 0 -1px 0 var(--line); }
@@ -610,3 +610,28 @@ a.need:hover { text-decoration: none; transform: translateY(-1px); background: v
 .paper-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; max-width: 160px; text-align: right; padding-top: 2px; }
 .tag-btn { font: inherit; font-size: 11.5px; color: var(--accent); background: transparent; border: 0; padding: 0; cursor: pointer; }
 .tag-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ------------------------------------------------------------ topics */
+.review-banner { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 16px; border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.review-banner .need-n { background: var(--accent); color: var(--accent-ink); }
+.pipeline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 0.8fr); gap: 8px; margin-bottom: 16px; }
+.stage {
+  font: inherit; color: var(--ink-2); position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 12px 16px; border-radius: 14px; border: 1px solid var(--glass-line); background: var(--surface); cursor: pointer;
+  backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.stage:hover { background: var(--glass-strong); transform: translateY(-1px); }
+.stage.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow); background: var(--glass-strong); }
+.stage-n { font-family: var(--font-display); font-size: 26px; font-weight: 600; line-height: 1; color: var(--ink); letter-spacing: -0.03em; }
+.stage-label { font-size: 12.5px; }
+.stage-arrow { position: absolute; right: -11px; top: 50%; transform: translateY(-50%); z-index: 1; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-solid); color: var(--muted); border: 1px solid var(--line); }
+.stage-dropped .stage-n { color: var(--muted); }
+.topic-card { gap: 9px; }
+.topic-card.is-dropped { opacity: 0.72; }
+.topic-anchors { display: flex; flex-wrap: wrap; gap: 4px; font-size: 11px; color: var(--muted); }
+.topic-anchors span { padding: 1px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); }
+.topic-score { font-family: var(--font-display); font-size: 22px; font-weight: 600; color: var(--ink); }
+.dropped-section { margin-top: 28px; }
+.dropped-toggle { font: inherit; display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; color: var(--ink); font-weight: 600; cursor: pointer; padding: 6px 4px; margin-bottom: 12px; }
+.dropped-toggle:hover { color: var(--accent); }
+@media (max-width: 1180px) { .pipeline { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stage-arrow { display: none; } }
