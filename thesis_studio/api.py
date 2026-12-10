@@ -589,7 +589,9 @@ def create_app(db_path: str | Path, *, token: str, thesis_dir: str | Path, backu
         from .services import profile as prof
         from .services import setup as setup_service
         conn = db()
+        from . import config as cfg
         return jsonify(set_up=setup_service.is_set_up(conn), profile=prof.get_profile(conn), packs=packs.available(),
+                       features={"data_page": cfg.PRIVATE_EDITION},
                        countries=countries.listing(), degrees=list(prof.DEGREES),
                        subnational={k: {"label": v["label"], "regions": v["regions"]}
                                     for k, v in countries.SUBNATIONAL.items()})

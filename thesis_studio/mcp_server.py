@@ -255,10 +255,7 @@ def build_server(db_path: str | Path) -> MCPServer:
         """Start here. Current phase and next step, counts, disease-map progress, the leading topics,
         and what is waiting for the student (scores to review, unscored criteria, open gate checks)."""
         with session() as conn:
-            s = cards.get_status(conn)
-            s["open_questions"] = [{"id": q["id"], "question": q["question"], "owner": q["owner"]}
-                                   for q in records.list_open_questions(conn, "open")]
-            return s
+            return cards.get_status(conn)
 
     @server.tool(annotations=READ)
     def get_settings() -> dict[str, Any]:
@@ -901,32 +898,23 @@ def build_server(db_path: str | Path) -> MCPServer:
     @server.tool(annotations=WRITE)
     def add_decision(decision: str, rationale: str | None = None, topic: str | None = None,
                      decided_on: str | None = Field(default=None, description="YYYY-MM-DD; defaults to today")) -> dict[str, Any]:
-        """Record a decision the student has made (not one you would like them to make)."""
+        """Record a decision the student has made (not one you would like them to make), with why. It appears
+        on the Decisions page at once; the student can correct it there (the history keeps the old wording)."""
         with session() as conn:
             return {"code": records.add_decision(conn, claude("add_decision"), decision, rationale, decided_on, topic)}
 
     @server.tool(annotations=READ)
-    def list_open_questions(status: Literal["open", "later", "done"] | None = "open") -> dict[str, Any]:
-        """Open questions with their ids, owner and status."""
+    def list_decisions(topic: str | None = Field(default=None, description="Only decisions about this topic, e.g. T-004"),
+                       limit: int = Field(default=50, ge=1, le=500)) -> dict[str, Any]:
+        """The student's decision log, newest first: code, date, decision, why, and the topic it is about.
+        Read it before suggesting something already settled, and before recording a decision twice."""
         with session() as conn:
-            rows = records.list_open_questions(conn, status)
-            return {"questions": [{k: q[k] for k in ("id", "question", "owner", "status", "answer")} for q in rows]}
-
-    @server.tool(annotations=WRITE)
-    def add_open_question(question: str, owner: str | None = Field(
-            default=None, description="Who answers it: You (the student), Claude, Both, Supervisor"),
-            later: bool = False) -> dict[str, Any]:
-        """Add a question that needs an answer before the topic can be chosen."""
-        with session() as conn:
-            return {"id": records.add_open_question(conn, claude("add_open_question"), question, owner,
-                                                    "later" if later else "open")}
-
-    @server.tool(annotations=WRITE)
-    def resolve_open_question(question_id: int, answer: str) -> dict[str, Any]:
-        """Answer an open question and close it."""
-        with session() as conn:
-            q = records.resolve_open_question(conn, claude("resolve_open_question"), question_id, answer)
-            return {"id": q["id"], "status": q["status"]}
+            rows = records.list_decisions(conn)
+            if topic:
+                rows = [d for d in rows if (d.get("topic") or "").upper() == topic.strip().upper()]
+            rows = list(reversed(rows))[:limit]
+            return {"decisions": [{k: d.get(k) for k in ("code", "decided_on", "decision", "rationale", "topic")}
+                                  for d in rows], "total": len(rows)}
 
     @server.tool(annotations=READ)
     def get_history(code: str | None = Field(default=None, description="A topic, paper, cell or other code; "

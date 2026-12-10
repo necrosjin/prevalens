@@ -10,7 +10,7 @@ import { LogSearchModal } from "../components/papers";
 import { FieldScanTab, FramingBadge, QuestionDesignTab, SampleSizeTab, type FramingResponse } from "../components/research";
 import { LensChips, LinkSourceModal } from "./Lenses";
 import { OutputsFundingTab } from "../components/outputs";
-import { ChangeRow } from "./History";
+import { ChangeRow } from "../components/ChangeRow";
 import { GATE, GATE_RESULT, TOPIC_STATUS, currency, date, pkr, pkrRange, score, splitCodes, tierTone, titleCase } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
 

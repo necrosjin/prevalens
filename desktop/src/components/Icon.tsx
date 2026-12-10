@@ -26,6 +26,9 @@ const PATHS: Record<string, string> = {
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
   check: "M20 6 9 17l-5-5",
   x: "M18 6 6 18M6 6l12 12",
+  collapse: "M11 17l-5-5 5-5M18 17l-5-5 5-5",
+  expand: "M13 17l5-5-5-5M6 17l5-5-5-5",
+  opportunities: "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z",
   sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
 };
 
@@ -38,15 +41,18 @@ export function Icon({ name, size = 17, stroke = 1.7 }: { name: keyof typeof PAT
   );
 }
 
-// The brand mark: a topic map as a 3×3 grid, one promising cell lit.
+// The brand mark: a drop of water, lit from the upper left.
 export function BrandMark() {
   return (
     <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="var(--ink)" />
-      {[0, 1, 2].map((r) => [0, 1, 2].map((c) => (
-        <rect key={`${r}${c}`} x={6.5 + c * 7} y={6.5 + r * 7} width="5" height="5" rx="1.2"
-          fill={r === 1 && c === 1 ? "var(--accent)" : "var(--bg)"} opacity={r === 1 && c === 1 ? 1 : 0.42} />
-      )))}
+      <defs>
+        <linearGradient id="brand-drop" x1="0.15" y1="0" x2="0.85" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--accent-2)" }} />
+          <stop offset="1" style={{ stopColor: "var(--accent)" }} />
+        </linearGradient>
+      </defs>
+      <path d="M16 2.5c5.4 6.8 9.5 11.6 9.5 16.6a9.5 9.5 0 0 1-19 0c0-5 4.1-9.8 9.5-16.6z" fill="url(#brand-drop)" />
+      <path d="M11.2 19.6a4.9 4.9 0 0 0 4.8 4.9" fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
   );
 }

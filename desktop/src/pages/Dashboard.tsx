@@ -34,7 +34,7 @@ export function Dashboard() {
         <Stat label="Papers" value={s.counts.papers} note={`${s.counts.research_gaps} stated research gaps`} to="/papers" />
         <Stat label="Topics" value={s.counts.topics} note={`${s.counts.topics_by_gate.pass} passed the gate`} to="/topics" />
         <Stat label="Searches logged" value={s.counts.searches} note="Every search, with tool and query" to="/searches" />
-        <Stat label="Open questions" value={s.counts.open_questions} note={`${s.counts.decisions} decisions recorded`} to="/questions" />
+        <Stat label="Decisions" value={s.counts.decisions} note="Recorded by you or the research chat" to="/decisions" />
       </div>
 
       <div className="split" style={{ marginTop: 8 }}>
@@ -97,7 +97,6 @@ export function Dashboard() {
               <Attention n={s.needs_attention.scores_awaiting_review} label="scores from Claude waiting for your review" to="/topics" />
               <Attention n={s.needs_attention.topics_missing_scores} label="topics with unscored criteria" to="/topics" />
               <Attention n={s.needs_attention.topics_with_pending_gate} label="topics with gate checks still open" to="/topics" />
-              <Attention n={s.counts.open_questions} label="open questions" to="/questions" />
             </div>
           </Section>
 
@@ -131,7 +130,7 @@ export function Dashboard() {
             </div>
           </Section>
 
-          <Section title="Recent activity" actions={<Link className="btn btn-sm" to="/history">History</Link>}>
+          <Section title="Recent activity">
             <div className="card stack tight">
               {recent.data?.length ? recent.data.map((c) => (
                 <div key={c.id} className="row small top">

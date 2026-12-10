@@ -23,8 +23,6 @@ import { ComparePage } from "./pages/Compare";
 import { RankingPage } from "./pages/Ranking";
 import { SupervisorPage } from "./pages/Supervisor";
 import { DecisionsPage } from "./pages/Decisions";
-import { QuestionsPage } from "./pages/Questions";
-import { HistoryPage } from "./pages/History";
 import { SettingsPage } from "./pages/Settings";
 import { DataPage } from "./pages/Data";
 import { WritingPage } from "./pages/Writing";
@@ -34,10 +32,10 @@ export function App() {
   if (setup.error) return <div className="page"><ErrorBox error={setup.error} /></div>;
   if (setup.data && !setup.data.set_up) return <SetupPage info={setup.data} />;
   if (!setup.data) return <SetupPage info={undefined} />;
-  return <Studio />;
+  return <Studio setup={setup} />;
 }
 
-function Studio() {
+function Studio({ setup }: { setup: { data?: SetupInfo } }) {
   const { data: settings } = useData<SettingsResponse>(["settings"], "/api/settings");
   useEffect(() => { applyTheme(settings?.values.ui?.theme); }, [settings?.values.ui?.theme]);
   const profile = useProfile();
@@ -64,10 +62,8 @@ function Studio() {
         <Route path="/opportunities" element={<OpportunitiesPage />} />
         <Route path="/supervisor" element={<SupervisorPage />} />
         <Route path="/decisions" element={<DecisionsPage />} />
-        <Route path="/questions" element={<QuestionsPage />} />
-        <Route path="/history" element={<HistoryPage />} />
         <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/data" element={<DataPage />} />
+        {setup.data?.features?.data_page && <Route path="/data" element={<DataPage />} />}
         <Route path="/writing" element={<WritingPage />} />
         <Route path="*" element={<Dashboard />} />
       </Routes>

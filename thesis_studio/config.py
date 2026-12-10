@@ -53,7 +53,10 @@ def _env_path(name: str) -> Path | None:
 
 LEGACY_DATA_DIR = STUDIO_DIR / "data"
 LEGACY = _env_path("THESIS_STUDIO_DATA") is None and (LEGACY_DATA_DIR / "thesis_studio.db").exists()
-THESIS_DIR = STUDIO_DIR.parent if LEGACY else None             # the legacy layout's project folder
+THESIS_DIR = STUDIO_DIR.parent if LEGACY else None
+# The owner's own installation shows the Data and backups page; the published app does not (its backups
+# still run on every open and from backup_routine.py). PREVALENS_DATA_PAGE=1 shows it anywhere.
+PRIVATE_EDITION = LEGACY or os.environ.get("PREVALENS_DATA_PAGE") == "1"             # the legacy layout's project folder
 
 DATA_DIR = _env_path("THESIS_STUDIO_DATA") or (LEGACY_DATA_DIR if LEGACY else user_data_dir())
 DB_PATH = _env_path("THESIS_STUDIO_DB") or DATA_DIR / "thesis_studio.db"

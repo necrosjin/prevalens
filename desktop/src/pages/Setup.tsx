@@ -35,6 +35,7 @@ function SetupForm({ info }: { info: SetupInfo }) {
   }).catch(() => {});
   return (
     <div className="setup">
+      <div className="water" aria-hidden="true"><span /><span /><span /></div>
       <div className="page" style={{ maxWidth: 920, margin: "0 auto" }}>
         <div className="row" style={{ gap: 12, marginBottom: 8 }}><BrandMark /><span className="brand-name">Prevalens</span></div>
         <h1 className="title">Set up Prevalens for your thesis</h1>

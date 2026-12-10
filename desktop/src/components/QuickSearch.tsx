@@ -32,10 +32,10 @@ export function QuickSearch() {
   }, []);
   return (
     <>
-      <button className="btn btn-ghost" style={{ justifyContent: "space-between", width: "100%", border: "1px solid var(--line)" }}
-        onClick={() => setOpen(true)}>
-        <span className="row" style={{ gap: 8 }}><Icon name="search" size={15} />Search</span>
-        <span className="tiny muted mono">Ctrl K</span>
+      <button className="qs-btn" onClick={() => setOpen(true)} title="Search (Ctrl+K)">
+        <Icon name="search" size={15} />
+        <span className="nav-text">Search</span>
+        <span className="qs-kbd nav-text">Ctrl K</span>
       </button>
       {open && <Palette onClose={() => setOpen(false)} />}
     </>

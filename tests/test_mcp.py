@@ -17,7 +17,7 @@ from thesis_studio.services.audit import history
 TOOLS = {"get_status", "get_settings", "get_framework", "get_cell", "update_framework_cell", "add_papers",
          "find_papers", "get_paper", "add_research_gap", "link_evidence", "log_search", "add_topic", "update_topic",
          "set_cost_breakdown", "get_topic", "list_topics", "set_gate_result", "propose_scores", "get_rankings",
-         "add_decision", "list_open_questions", "add_open_question", "resolve_open_question", "get_history",
+         "add_decision", "list_decisions", "get_history",
          "run_sensitivity", "get_final_three", "refresh_gap_metrics", "get_research_guide", "frame_research_question",
          "get_research_question", "calculate_sample_size", "extract_paper", "get_evidence_map", "scan_field",
          "get_lenses", "get_lens_item", "add_lens_item", "update_lens_item", "link_lens_evidence", "add_source",
@@ -98,7 +98,7 @@ def test_no_tool_can_change_the_rules(mcp):
 
 def test_status_and_settings(mcp):
     s = mcp.ok("get_status")
-    assert s["counts"]["cells"]["to verify"] == 21 and len(s["open_questions"]) == 3
+    assert s["counts"]["cells"]["to verify"] == 21 and "open_questions" not in s
     st = mcp.ok("get_settings")
     interest = next(c for c in st["criteria"] if c["key"] == "interest")
     assert interest["scored_by"] == "me" and interest["rubric"]["5"]
@@ -249,10 +249,14 @@ def test_claude_status_limits(mcp):
 
 
 def test_records(mcp):
-    assert mcp.ok("add_decision", {"decision": "Use OpenAlex for counts"})["code"].startswith("D-")
-    qid = mcp.ok("add_open_question", {"question": "Does the university lab run qPCR?", "owner": "You"})["id"]
-    assert any(q["id"] == qid for q in mcp.ok("list_open_questions")["questions"])
-    assert mcp.ok("resolve_open_question", {"question_id": qid, "answer": "Yes"})["status"] == "done"
+    code = mcp.ok("add_decision", {"decision": "Use OpenAlex for counts", "rationale": "Free, with country filters"})["code"]
+    assert code.startswith("D-")
+    log = mcp.ok("list_decisions")
+    assert log["decisions"][0]["code"] == code and log["decisions"][0]["rationale"] == "Free, with country filters"
+    assert log["total"] == len(log["decisions"]) > 1                     # the hub's own decisions are there too
+    assert mcp.ok("list_decisions", {"topic": "T-999"})["decisions"] == []
+    for gone in ("list_open_questions", "add_open_question", "resolve_open_question"):
+        assert gone not in TOOLS
 
 
 def test_bad_arguments_are_reported_not_crashing(mcp):

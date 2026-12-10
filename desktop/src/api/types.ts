@@ -221,6 +221,7 @@ export interface Country { code: string; name: string; currency: string; region:
 export interface SetupInfo {
   set_up: boolean; profile: Profile; packs: PackSummary[]; countries: Country[]; degrees: string[];
   subnational: Record<string, { label: string; regions: string[] }>;
+  features?: { data_page: boolean };
 }
 export interface Deadline { code: string; title: string; kind_label: string; deadline: string; days_left: number; status_label: string; topics: string[]; url: string | null }
 export interface Opportunity {

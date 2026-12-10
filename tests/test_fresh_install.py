@@ -109,13 +109,14 @@ def test_init_makes_an_empty_database_where_the_override_points(tmp_path):
     data = tmp_path / "prevalens-data"
     env = {**os.environ, "THESIS_STUDIO_DATA": str(data), "PYTHONPATH": str(STUDIO)}
     for k in ("THESIS_STUDIO_DB", "THESIS_STUDIO_BACKUPS", "THESIS_STUDIO_HUB", "THESIS_STUDIO_EXPORTS",
-              "THESIS_STUDIO_PAPERS", "THESIS_STUDIO_ALLOWED_ROOT"):
+              "THESIS_STUDIO_PAPERS", "THESIS_STUDIO_ALLOWED_ROOT", "PREVALENS_DATA_PAGE"):
         env.pop(k, None)
     where = subprocess.run([sys.executable, "-c", "from thesis_studio import config; "
-                            "print(config.LEGACY, config.DB_PATH, config.HUB_JSON.exists(), sep='|')"],
+                            "print(config.LEGACY, config.DB_PATH, config.HUB_JSON.exists(), config.PRIVATE_EDITION, sep='|')"],
                            env=env, capture_output=True, text=True, cwd=str(STUDIO), check=True).stdout.strip()
-    legacy, db_path, hub = where.split("|")
+    legacy, db_path, hub, private = where.split("|")
     assert legacy == "False" and Path(db_path) == data / "thesis_studio.db" and hub == "False"
+    assert private == "False"                         # the published app has no Data and backups page
     out = subprocess.run([sys.executable, "-m", "thesis_studio", "init"], env=env, capture_output=True, text=True,
                          cwd=str(STUDIO))
     assert out.returncode == 0, out.stderr

@@ -123,7 +123,7 @@ entry is:
 A good first message: *"Use thesis-studio: call get_status and get_settings, then help me check the first
 cells of my topic map."* The server gives Claude the method on connection, worded from your profile.
 
-**What Claude can do** (50 tools): read the status, settings and history; check map cells and lens items with a
+**What Claude can do** (48 tools): read the status, settings and history; record decisions and read the decision log; check map cells and lens items with a
 reason; add papers (de-duplicated by DOI and PMID) and link them as evidence; log every search, including
 disconfirmation searches; search Europe PMC, PubMed, Crossref and OpenAlex at once (`search_literature`) and
 compare them for a novelty check (`check_novelty`); add topics anchored on a promising cell or lens item; frame
@@ -133,9 +133,13 @@ supporting paper; run the ranking and the sensitivity analysis.
 
 **What Claude cannot do:** change weights, rubrics, gate rules, the budget or your profile; score your interest;
 review its own scores or overwrite one you reviewed; shortlist or choose a topic; set a paper's overall risk of
-bias; delete anything. Everything it writes appears in the app at once and in History, with the tool and source.
+bias; delete anything. Everything it writes appears in the app at once, and every change is kept in the change log
+(on each topic's History tab), with the tool and source.
 
 ## A tour of the pages
+
+The look is "Still water": pale aqua glass in light mode, deep water in dark mode (Settings > Theme, or follow
+your system). The sidebar folds down to icons with the button at its foot or **Ctrl+B**, and remembers your choice.
 
 | Page | What you do there |
 |---|---|
@@ -151,10 +155,8 @@ bias; delete anything. Everything it writes appears in the app at once and in Hi
 | **Ranking** | The final three (safe, balanced, ambitious) with reasons, risks, cost, key papers and what would change the result; head-to-head comparison of finalists; saved rankings; printable for your supervisor |
 | **Opportunities** | Funding, scholarships, conferences and calls with deadlines; secured funding raises a topic's budget ceiling |
 | **Supervisor** | Meeting notes and your supervisor's publications |
-| **Decisions**, **Open questions** | Your decision log and the questions still to answer |
-| **History** | Every change: who (you, Claude, an import), when, from which source, before and after |
+| **Decisions** | Your decision log: what was settled, when and why, searchable. Record and correct decisions here; the research chat records them too (`add_decision`) and reads them (`list_decisions`) before suggesting something already settled |
 | **Settings** | Profile, weights (proposal or approved), budget and cost bands, criteria and rubrics, feasibility checks, ranking settings, contact email, theme |
-| **Data and backups** | Back up now, export JSON or CSV, open the data folders, the last backup run step by step |
 | Anywhere | **Ctrl+K**: a code (T-004, P-0012, GI-I) jumps straight there; words search topics, papers and cells |
 
 ## How the ranking works
@@ -184,7 +186,7 @@ A fresh install keeps everything in your user-data folder, never inside the app'
 | Linux | `$XDG_DATA_HOME/Prevalens` (usually `~/.local/share/Prevalens`) |
 
 Inside it: `thesis_studio.db` (the database), `backups/`, `exports/`, `papers/` (attached PDFs), `logs/` and
-`cache/` (literature searches, safe to delete). The **Data and backups** page shows the exact paths and opens them.
+`cache/` (literature searches, safe to delete).
 
 Environment variables override the locations: `THESIS_STUDIO_DATA` (the whole folder), `THESIS_STUDIO_DB`,
 `THESIS_STUDIO_BACKUPS`, `THESIS_STUDIO_EXPORTS`, `THESIS_STUDIO_PAPERS`. Set `THESIS_STUDIO_DATA` to a practice
@@ -220,7 +222,7 @@ macOS and Linux: add a cron line (`crontab -e`), for example
 `0 21 * * * cd /path/to/prevalens && .venv/bin/python3 backup_routine.py`. For off-site copies, clone your private
 repository into the `backups/offsite` folder of your data folder.
 
-**Data and backups** in the app shows the last run step by step and has **Run it now**. To restore (close
+`python -m thesis_studio backup-status` shows how the last run went, step by step. To restore (close
 Prevalens and quit Claude Desktop first; the current database is backed up before anything is replaced):
 
 ```bash
