@@ -149,3 +149,12 @@ def test_evidence_map_for_one_topic(lib, claude):
 def test_wilson_interval():
     p, lo, hi = M.wilson(0, 50)
     assert p == 0 and lo == 0 and hi == pytest.approx(7.13, abs=0.01)
+
+
+def test_staged_papers_are_not_in_the_evidence_maps_scope(lib, claude):
+    from thesis_studio.services.papers import add_papers
+    before = X.evidence_map(lib, "pathogen", "province")["coverage"]
+    r = add_papers(lib, claude, [{"title": "A search result nobody has read yet", "doi": "10.5555/staged.1", "staged": True}])
+    after = X.evidence_map(lib, "pathogen", "province")["coverage"]
+    assert after["in_scope"] == before["in_scope"]                    # unread search results are not the library
+    assert r[0]["code"] not in after["not_extracted"]

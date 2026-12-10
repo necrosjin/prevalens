@@ -263,7 +263,7 @@ def evidence_map(conn: sqlite3.Connection, rows: str = "pathogen", cols: str = "
                  cell: str | None = None, text: str | None = None, year_from: int | None = None) -> dict:
     """``text`` keeps papers whose pathogen, host, sample type or test contains it."""
     where, args = _scope_ids(conn, topic, cell)
-    where += " AND p.archived = 0"
+    where += " AND p.archived = 0 AND p.staged = 0"      # staged search results are not in the library until read
     if year_from:
         where += " AND p.year >= ?"
         args.append(int(year_from))
