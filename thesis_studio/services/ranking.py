@@ -245,9 +245,9 @@ def pick_report(conn: sqlite3.Connection, result: dict, pick: dict) -> dict:
     if outputs:
         questions.append("Is the outputs plan realistic (" + "; ".join(o["kind_label"].lower() for o in outputs[:4])
                          + "), and which journal or venue would you aim for?")
-    if b["provisional"] and b["amount_pkr"] is not None:
+    if b["applies"] and b["provisional"] and b["amount_pkr"] is not None:
         questions.append(f"Is {money(p, b['amount_pkr'])} the right budget ceiling for the thesis?")
-    elif b["amount_pkr"] is None:
+    elif b["applies"] and b["amount_pkr"] is None:
         questions.append("What budget can the thesis have?")
 
     return {

@@ -203,6 +203,6 @@ def test_json_and_csv_export(db, tmp_path):
     path = export_json(db, tmp_path / "exports")
     data = json.loads(path.read_text(encoding="utf-8"))
     assert len(data["tables"]["framework_cells"]) == 21
-    assert data["schema_version"] == 6
+    assert data["schema_version"] == 7
     folder = export_csv(db, tmp_path / "exports")
     assert {p.stem for p in folder.glob("*.csv")} == set(user_tables(db))

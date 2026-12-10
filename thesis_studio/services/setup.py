@@ -155,7 +155,7 @@ def set_up(conn: sqlite3.Connection, actor: Actor, *, profile: dict, budget: flo
         for key, value in seed.DEFAULT_SETTINGS.items():
             setting(key, value)
         conn.execute("UPDATE settings SET value = ? WHERE key = 'budget'",
-                     (dumps({"amount_pkr": budget, "provisional": True,
+                     (dumps({"applies": True, "amount_pkr": budget, "provisional": True,
                              "note": "Set at setup; replace it when your department confirms the real budget."}),))
         conn.execute("UPDATE settings SET value = ? WHERE key = 'cost_bands'", (dumps(bands_for(budget)),))
         conn.execute("UPDATE settings SET value = ? WHERE key = 'openalex'",

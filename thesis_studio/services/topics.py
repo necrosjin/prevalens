@@ -340,6 +340,8 @@ def gate_status(conn: sqlite3.Connection, topic: dict) -> dict:
     cost = topic_cost(conn, topic)
     checks = []
     for c in get_gate_checks(conn):
+        if c["key"] == "budget" and not b["applies"]:
+            continue                         # no budget limit: the check is not part of the gate (not pass, not unknown)
         if c["mode"] == "computed" and c["key"] == "budget":
             from .opportunities import topic_budget
             from .profile import get_profile, money

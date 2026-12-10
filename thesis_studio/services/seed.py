@@ -81,7 +81,7 @@ GATE_KEYWORDS = [("budget", "budget"), ("sample", "samples"), ("bsl", "tests"), 
 # Starting settings for every new database. Nothing here is about one person: the budget, cost bands and
 # OpenAlex contact email are set by the student at setup (or in Settings), never shipped with a value.
 DEFAULT_SETTINGS = {
-    "budget": {"amount_pkr": None, "provisional": True,
+    "budget": {"applies": True, "amount_pkr": None, "provisional": True,
                "note": "Set your thesis budget in Settings once your department confirms it."},
     "cost_bands": [{"band": "Any cost", "min_pkr": 0, "max_pkr": None}],
     "evidence_weights": {"systematic_review": 2.0, "review": 1.0, "primary": 1.0, "preprint": 0.5, "grey": 0.3},

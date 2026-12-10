@@ -9,7 +9,7 @@ export type ScoreStatus = "unreviewed" | "reviewed" | "suggested" | "superseded"
 export type EvidenceType = "systematic_review" | "review" | "primary" | "preprint" | "grey";
 export type Role = "supports_need" | "names_gap" | "prior_work" | "method" | "against" | "context";
 
-export interface Budget { amount_pkr: number | null; provisional: boolean; note?: string | null }
+export interface Budget { applies?: boolean; amount_pkr: number | null; provisional: boolean; note?: string | null }
 
 export interface Status {
   phase: string | null;
@@ -234,7 +234,7 @@ export interface TopicOutput {
   id?: number; kind: string; kind_label?: string; title: string; target: string | null; due: string | null;
   status: string; notes: string | null;
 }
-export interface TopicBudget { base: number | null; secured: number; total: number | null }
+export interface TopicBudget { applies?: boolean; base: number | null; secured: number; total: number | null }
 export interface GapSummary {
   total: number; by_type: Record<string, number>;
   items: { code: string; text: string; gap_type: GapType | null; paper: string; year: number | null }[];

@@ -73,9 +73,9 @@ function Funding({ t }: { t: TopicCard }) {
       <div className="grid grid-2">
         <div className="card">
           <KeyValues rows={[
-            ["Thesis budget", b.base !== null ? pkr(b.base) : "not set"],
+            ["Thesis budget", b.applies === false ? "No limit applies" : b.base !== null ? pkr(b.base) : "not set"],
             ["Secured funding for this topic", b.secured ? pkr(b.secured) : "none"],
-            ["Ceiling used in the budget check", b.total !== null ? <strong>{pkr(b.total)}</strong> : "not set"],
+            ["Ceiling used in the budget check", b.applies === false ? "No budget check" : b.total !== null ? <strong>{pkr(b.total)}</strong> : "not set"],
           ]} />
           <div className="small muted" style={{ marginTop: 10 }}>Only funding marked secured counts. If one grant is linked to several topics it
             counts for each, because only one topic will be chosen.</div>

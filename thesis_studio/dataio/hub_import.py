@@ -132,7 +132,7 @@ def import_hub(conn: sqlite3.Connection, hub_path: str | Path) -> dict:
         budget = _num(meta.get("budget"))
         if budget is not None:
             conn.execute("UPDATE settings SET value = ? WHERE key = 'budget'",
-                         (dumps({"amount_pkr": budget, "provisional": True,
+                         (dumps({"applies": True, "amount_pkr": budget, "provisional": True,
                                  "note": "From the hub; replace it when your department confirms the real budget."}),))
             conn.execute("UPDATE settings SET value = ? WHERE key = 'cost_bands'", (dumps(bands_for(budget)),))
         hub_bands = _parse_bands(hub.get("cost_bands"))

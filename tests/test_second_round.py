@@ -94,7 +94,7 @@ def test_secured_funding_raises_the_topics_budget(db, me, claude, topic):
     O.update_opportunity(db, me, code, {"status": "secured"})
     g = gate()
     assert g["result"] == "pass" and "PKR 60,000 of secured funding" in g["justification"]
-    assert get_topic(db, topic)["budget"] == {"base": 150000, "secured": 60000, "total": 210000}
+    assert get_topic(db, topic)["budget"] == {"applies": True, "base": 150000, "secured": 60000, "total": 210000}
 
 
 def test_deadlines_on_the_overview(db, me):

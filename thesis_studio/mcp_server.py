@@ -166,7 +166,9 @@ def instructions(db_path: str | Path) -> str:
         p, m, b = get_profile(conn), field_info(conn), get_budget(conn)
         lenses = list_lenses(conn)["lenses"]
         cells = get_framework(conn)["cells"]
-        amount = (f"budget {money(p, b['amount_pkr'])}{', provisional' if b['provisional'] else ''}"
+        amount = ("no budget limit applies, so this check is left out of the gate; still record the costs"
+                  if not b["applies"] else
+                  f"budget {money(p, b['amount_pkr'])}{', provisional' if b['provisional'] else ''}"
                   if b["amount_pkr"] is not None else "no budget set yet")
         return INSTRUCTIONS_TEMPLATE.format(
             student=p["student"] or "the student",

@@ -18,7 +18,7 @@ from thesis_studio.services.common import RuleViolation
 
 
 def test_fresh_database_is_fully_migrated(empty_db):
-    assert current_version(empty_db) == latest_version() == 6
+    assert current_version(empty_db) == latest_version() == 7
     assert empty_db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert empty_db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
     assert migrate(empty_db) == []

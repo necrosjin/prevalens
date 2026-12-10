@@ -60,6 +60,8 @@ def build_hub_data(conn: sqlite3.Connection) -> dict:
 
     gate_labels = []
     for g in get_gate_checks(conn):
+        if g["key"] == "budget" and not b["applies"]:
+            continue
         label = g["label"]
         if g["key"] == "budget" and b["amount_pkr"] is not None:
             label += f" ({cur} {b['amount_pkr']:,.0f}{', provisional' if b['provisional'] else ''})"

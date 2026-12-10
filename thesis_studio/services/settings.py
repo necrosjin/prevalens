@@ -81,9 +81,12 @@ def validate_setting(key: str, value: Any) -> Any:
         return {"flag_gap": _num(value, "flag_gap", 0.5, 5, "Novelty disagreement gap")}
     if key == "budget":
         amount = value.get("amount_pkr")
+        if amount == "":
+            amount = None                    # a blank amount is "not set", never 0
         if amount is not None:
-            _num(value, "amount_pkr", 0, 1e9, "Budget")
-        return {"amount_pkr": None if amount is None else float(amount), "provisional": bool(value.get("provisional", True)),
+            _num({"amount_pkr": amount}, "amount_pkr", 0, 1e9, "Budget")
+        return {"applies": bool(value.get("applies", True)),
+                "amount_pkr": None if amount is None else float(amount), "provisional": bool(value.get("provisional", True)),
                 "note": value.get("note") or None}
     if key == "cost_bands":
         if not isinstance(value, list) or not value:
@@ -125,10 +128,14 @@ def set_setting(conn: sqlite3.Connection, actor: Actor, key: str, value: Any) ->
 
 # ------------------------------------------------------------------ budget and cost bands
 def budget(conn: sqlite3.Connection) -> dict:
-    """{"amount_pkr": float | None, "provisional": bool, "note": str | None}"""
+    """{"applies": bool, "amount_pkr": float | None, "provisional": bool, "note": str | None}
+
+    applies is False when the student chose "No budget limit applies": the budget check is then left out
+    of the feasibility gate entirely, and amount_pkr is not used as a ceiling anywhere."""
     b = get_setting(conn, "budget") or {}
-    return {"amount_pkr": b.get("amount_pkr"), "provisional": bool(b.get("provisional", True)),
-            "note": b.get("note")}
+    applies = bool(b.get("applies", True))
+    return {"applies": applies, "amount_pkr": b.get("amount_pkr") if applies else None,
+            "provisional": bool(b.get("provisional", True)), "note": b.get("note")}
 
 
 def cost_band(conn: sqlite3.Connection, amount: float | None) -> str | None:

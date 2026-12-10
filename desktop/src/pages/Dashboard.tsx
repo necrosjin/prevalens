@@ -181,8 +181,8 @@ export function Dashboard() {
             </div>
             <div className="row between small">
               <span className="ink-2">Budget ceiling</span>
-              <span className="strong">{s.budget.amount_pkr != null ? pkr(s.budget.amount_pkr) : "not set"}
-                {s.budget.provisional && <span className="muted"> · provisional</span>}</span>
+              <span className="strong">{s.budget.applies === false ? "No limit" : s.budget.amount_pkr != null ? pkr(s.budget.amount_pkr) : "not set"}
+                {s.budget.applies !== false && s.budget.provisional && <span className="muted"> · provisional</span>}</span>
             </div>
             <Link to="/settings" className="small">Review in Settings</Link>
           </div>

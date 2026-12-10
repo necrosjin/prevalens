@@ -195,7 +195,8 @@ def secured_for(conn: sqlite3.Connection, topic_id: int) -> float:
 def topic_budget(conn: sqlite3.Connection, topic_id: int) -> dict:
     """{"base": the thesis budget, "secured": linked secured funding, "total": base + secured (None if no base)}"""
     from .settings import budget
-    base = budget(conn)["amount_pkr"]
+    b = budget(conn)
+    base = b["amount_pkr"]
     sec = secured_for(conn, topic_id)
     total = None if base is None and not sec else (base or 0) + sec
-    return {"base": base, "secured": sec, "total": total}
+    return {"applies": b["applies"], "base": base, "secured": sec, "total": total}

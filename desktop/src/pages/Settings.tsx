@@ -92,6 +92,7 @@ function Weights({ s }: { s: SettingsResponse }) {
 
 function Budget({ s }: { s: SettingsResponse }) {
   const b = s.values.budget ?? s.overview.budget;
+  const [applies, setApplies] = useState(b.applies !== false);
   const [amount, setAmount] = useState(String(b.amount_pkr ?? ""));
   const [provisional, setProvisional] = useState(b.provisional);
   const [note, setNote] = useState(b.note ?? "");
@@ -99,14 +100,29 @@ function Budget({ s }: { s: SettingsResponse }) {
   return (
     <Section title="Budget">
       <div className="card stack">
-        <Field label={`Ceiling for the gate (${currency() || "amount"})`} hint={`Now ${pkr(b.amount_pkr)}. A topic passes the budget check when its high estimate is within this.`}>
-          <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </Field>
-        <label className="check"><input type="checkbox" checked={provisional} onChange={(e) => setProvisional(e.target.checked)} />Provisional (shown on every budget check)</label>
+        <div className="row wrap" role="radiogroup" aria-label="Budget limit">
+          <label className="check panel" style={{ flex: "1 1 260px" }}>
+            <input type="radio" name="budget-applies" checked={applies} onChange={() => setApplies(true)} />
+            <span><strong>My thesis has a budget limit</strong><br /><span className="small muted">The feasibility gate checks each topic's cost against it.</span></span>
+          </label>
+          <label className="check panel" style={{ flex: "1 1 260px" }}>
+            <input type="radio" name="budget-applies" checked={!applies} onChange={() => setApplies(false)} />
+            <span><strong>No budget limit applies</strong><br /><span className="small muted">The budget check is left out of the gate. Costs are still recorded.</span></span>
+          </label>
+        </div>
+        {applies && <>
+          <Field label={`Ceiling for the gate (${currency() || "amount"})`}
+            hint={b.applies !== false && b.amount_pkr != null ? `Now ${pkr(b.amount_pkr)}. A topic passes the budget check when its high estimate is within this.`
+              : "Leave it blank until you know it; the budget check stays unknown until then."}>
+            <input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
+          </Field>
+          <label className="check"><input type="checkbox" checked={provisional} onChange={(e) => setProvisional(e.target.checked)} />Provisional (shown on every budget check)</label>
+        </>}
         <Field label="Note"><input type="text" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         <div className="small muted">Cost bands: {(s.overview.cost_bands ?? []).map((cb) => `${cb.band} ${cb.max_pkr ? `under ${pkr(cb.max_pkr)}` : `over ${pkr(cb.min_pkr)}`}`).join(" · ")}</div>
-        <div><button className="btn btn-primary" disabled={!amount || save.busy}
-          onClick={() => save.run({ amount_pkr: Number(amount), provisional, note: note || null }).catch(() => {})}>Save budget</button></div>
+        <div><button className="btn btn-primary" disabled={save.busy}
+          onClick={() => save.run({ applies, amount_pkr: applies && amount.trim() !== "" ? Number(amount) : null, provisional, note: note || null })
+            .catch(() => {})}>Save budget</button></div>
       </div>
     </Section>
   );

@@ -25,7 +25,7 @@ export function RankingPage() {
       <PageHeader kicker="Topics · Ranking" title="The best three, and why"
         subtitle={<>Weights: {r.weight_set.name} <Badge tone={r.weight_set.status === "approved" ? "tone-ok" : "tone-warn"}>
           {r.weight_set.status === "approved" ? "approved" : "proposal"}</Badge> · {r.params.runs.toLocaleString("en-US")} simulated
-          weightings · budget {pkr(r.budget.amount_pkr)}{r.budget.provisional ? " (provisional)" : ""}</>}
+          weightings · {r.budget.applies === false ? "no budget limit" : <>budget {pkr(r.budget.amount_pkr)}{r.budget.provisional ? " (provisional)" : ""}</>}</>}
         actions={<>
           <button className="btn" onClick={() => window.print()}><Icon name="external" size={15} />Print or save as PDF</button>
           <SaveSnapshot />

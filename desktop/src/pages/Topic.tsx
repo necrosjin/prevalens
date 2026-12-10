@@ -411,7 +411,8 @@ function CostTab({ t }: { t: TopicCard }) {
           onClick={() => save.run({ items: items.map((i) => ({ category: i.category, description: i.description, quantity: Number(i.quantity), unit_cost_low_pkr: Number(i.unit_cost_low_pkr), unit_cost_high_pkr: Number(i.unit_cost_high_pkr) || Number(i.unit_cost_low_pkr), source: i.source || null, is_quote: !!i.is_quote, scales_with: i.scales_with || null, per_unit: i.scales_with ? Number(i.per_unit) || 0 : 1 })) }).then(() => setDirty(false), () => {})}>
           Save breakdown</button>
       </div>
-      {budget && <div className="small muted">Budget ceiling {pkr(budget.amount_pkr)}{budget.provisional ? " (provisional)" : ""}. The budget gate check passes when the high total is within it.</div>}
+      {budget && budget.applies === false && <div className="small muted">No budget limit applies, so cost is not part of the feasibility gate; the estimate is still recorded here.</div>}
+      {budget && budget.applies !== false && <div className="small muted">Budget ceiling {pkr(budget.amount_pkr)}{budget.provisional ? " (provisional)" : ""}. The budget gate check passes when the high total is within it.</div>}
       <div className="small muted">{plan ? `Lines charged per sample follow the saved sample size (${plan.n_total}${plan.clusters ? `, ${plan.clusters} clusters` : ""}), so changing the sample size changes the cost and the budget check.`
         : "Save a sample size (Sample size tab) to charge lines per sample or per cluster."}</div>
     </div>
