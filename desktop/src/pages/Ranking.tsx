@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import type { PickReport, RankingResult, Snapshot } from "../api/types";
@@ -9,7 +9,6 @@ import { ROLE_LABEL, dateTime, pkr, pkrRange, score, titleCase } from "../lib/fo
 import { useAction, useData } from "../lib/hooks";
 import { supervisorName, useProfile } from "../lib/profile";
 
-const SLOT_TONE: Record<string, string> = { safe: "tone-ok", ambitious: "tone-intermediate", balanced: "tone-accent" };
 const SLOT_HELP: Record<string, string> = {
   safe: "Best overall among the lowest-risk finalists",
   ambitious: "The highest upside: novelty, publishability, PhD-lab fit",
@@ -99,7 +98,7 @@ function FinalThree({ r }: { r: RankingResult }) {
   return (
     <>
       {f.notes.map((n) => <div key={n} className="callout small" style={{ marginBottom: 12 }}>{n}</div>)}
-      <div className="grid grid-3">
+      <div className="grid grid-3 picks">
         {f.report.map((p) => <PickCard key={p.code} p={p} />)}
       </div>
     </>
@@ -109,61 +108,73 @@ function FinalThree({ r }: { r: RankingResult }) {
 function PickCard({ p }: { p: PickReport }) {
   const profile = useProfile();
   return (
-    <div className="card stack" style={{ gap: 10 }}>
-      <div className="row between">
-        <Badge tone={SLOT_TONE[p.slot]}>{p.slot_label}</Badge>
+    <div className={`card pick-card slot-${p.slot}`}>
+      <div className="pick-head">
+        <span className="pick-slot">{p.slot_label}</span>
         <Link to={`/topics/${p.code}`} className="mono small">{p.code}</Link>
       </div>
-      <h3 className="card-title" style={{ fontSize: 20 }}>{p.title}</h3>
-      {p.research_question && <div className="small ink-2">{p.research_question}</div>}
+      <h3 className="card-title pick-title"><Link to={`/topics/${p.code}`}>{p.title}</Link></h3>
+      {p.research_question && <div className="small ink-2 clamp-3">{p.research_question}</div>}
       <div className="tiny muted">{SLOT_HELP[p.slot]}</div>
-      <div className="row small" style={{ gap: 14 }}>
-        <span><span className="muted">Combined </span><strong>{p.combined != null ? Math.round(p.combined * 100) : "—"}</strong></span>
-        <span><span className="muted">Risk </span><strong>{Math.round(p.risk_index * 100)}%</strong></span>
-        <span className="row" style={{ gap: 4 }}><span className="muted">Confidence</span><ConfidenceBadge level={p.confidence} /></span>
+      <div className="pick-stats">
+        <div><span className="kicker">Combined</span><strong>{p.combined != null ? Math.round(p.combined * 100) : "—"}</strong></div>
+        <div><span className="kicker">Risk</span><strong>{Math.round(p.risk_index * 100)}%</strong></div>
+        <div><span className="kicker">Confidence</span><ConfidenceBadge level={p.confidence} /></div>
       </div>
-      <Part title="Why it won" items={p.why} open />
-      <Part title="Risks" items={p.risks} />
-      <details>
-        <summary className="strong small" style={{ cursor: "pointer" }}>Cost and samples</summary>
-        <div className="small" style={{ marginTop: 6 }}>
-          {pkrRange(p.cost.low_pkr, p.cost.high_pkr)}{p.cost.band ? ` · ${p.cost.band} band` : ""}{p.cost.basis === "estimate" ? " · rough estimate" : ""}
-          <br />Samples: {titleCase(p.samples.availability) || "—"}{p.samples.source ? `, from ${p.samples.source}` : ""}
-          {p.samples.cost_per_sample_pkr != null ? `, ${pkr(p.samples.cost_per_sample_pkr)} each` : ""}
+      {p.why.length > 0 && (
+        <div className="pick-why">
+          <div className="kicker">Why it won</div>
+          <ul>{p.why.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
-      </details>
-      <details>
-        <summary className="strong small" style={{ cursor: "pointer" }}>Key papers ({p.key_papers.length})</summary>
-        <div className="stack tight" style={{ marginTop: 6 }}>
-          {p.key_papers.map((k) => (
-            <div key={k.code} className="small"><Link to={`/papers/${k.code}`} className="mono">{k.code}</Link> {k.title}
-              <span className="muted"> · {ROLE_LABEL[k.role]}{k.year ? `, ${k.year}` : ""}</span></div>
-          ))}
-          {!p.key_papers.length && <span className="muted small">No papers linked.</span>}
-        </div>
-      </details>
-      <Part title={`Outputs plan (${p.outputs?.length ?? 0})`} items={(p.outputs ?? []).map((o) =>
-        `${o.kind_label}: ${o.title}${o.target ? `, for ${o.target}` : ""}${o.due ? ` (${o.due})` : ""}`)} />
-      {(p.opportunities ?? []).length > 0 && <Part title="Funding and calls" items={p.opportunities.map((o) =>
-        `${o.title} · ${o.kind_label}, ${o.status}${o.amount_pkr != null ? `, ${pkr(o.amount_pkr)}` : ""}${o.deadline ? `, deadline ${o.deadline}` : ""}`)} />}
-      <Part title="What would change it" items={p.what_would_change_it} />
-      <Part title={`Questions for ${supervisorName(profile)}`} items={p.questions_for_supervisor} />
+      )}
+      <div className="acc">
+        <Fold title="Risks" n={p.risks.length}><List items={p.risks} /></Fold>
+        <Fold title="Cost and samples">
+          <div className="small">
+            {pkrRange(p.cost.low_pkr, p.cost.high_pkr)}{p.cost.band ? ` · ${p.cost.band} band` : ""}{p.cost.basis === "estimate" ? " · rough estimate" : ""}
+            <br />Samples: {titleCase(p.samples.availability) || "—"}{p.samples.source ? `, from ${p.samples.source}` : ""}
+            {p.samples.cost_per_sample_pkr != null ? `, ${pkr(p.samples.cost_per_sample_pkr)} each` : ""}
+          </div>
+        </Fold>
+        <Fold title="Key papers" n={p.key_papers.length}>
+          <div className="stack tight">
+            {p.key_papers.map((k) => (
+              <div key={k.code} className="small"><Link to={`/papers/${k.code}`} className="mono">{k.code}</Link> {k.title}
+                <span className="muted"> · {ROLE_LABEL[k.role]}{k.year ? `, ${k.year}` : ""}</span></div>
+            ))}
+            {!p.key_papers.length && <span className="muted small">No papers linked.</span>}
+          </div>
+        </Fold>
+        <Fold title="Outputs plan" n={p.outputs?.length ?? 0}><List items={(p.outputs ?? []).map((o) =>
+          `${o.kind_label}: ${o.title}${o.target ? `, for ${o.target}` : ""}${o.due ? ` (${o.due})` : ""}`)} /></Fold>
+        {(p.opportunities ?? []).length > 0 && <Fold title="Funding and calls" n={p.opportunities.length}><List items={p.opportunities.map((o) =>
+          `${o.title} · ${o.kind_label}, ${o.status}${o.amount_pkr != null ? `, ${pkr(o.amount_pkr)}` : ""}${o.deadline ? `, deadline ${o.deadline}` : ""}`)} /></Fold>}
+        <Fold title="What would change it" n={p.what_would_change_it.length}><List items={p.what_would_change_it} /></Fold>
+        <Fold title={`Questions for ${supervisorName(profile)}`} n={p.questions_for_supervisor.length}><List items={p.questions_for_supervisor} /></Fold>
+      </div>
     </div>
   );
 }
 
-function Part({ title, items, open = false }: { title: string; items: string[]; open?: boolean }) {
+function Fold({ title, n, children }: { title: string; n?: number; children: ReactNode }) {
   return (
-    <details open={open}>
-      <summary className="strong small" style={{ cursor: "pointer" }}>{title}</summary>
-      <ul className="small" style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-        {items.map((x) => <li key={x} style={{ marginBottom: 3 }}>{x}</li>)}
-      </ul>
+    <details className="fold">
+      <summary><span>{title}</span>{n !== undefined && <span className="fold-n">{n}</span>}<Icon name="expand" size={13} /></summary>
+      <div className="fold-body">{children}</div>
     </details>
   );
 }
 
+function List({ items }: { items: string[] }) {
+  if (!items.length) return <span className="muted small">None.</span>;
+  return <ul className="small fold-list">{items.map((x) => <li key={x}>{x}</li>)}</ul>;
+}
+
 // ------------------------------------------------------------------ your judgement
+const PREF: [number, string, string][] = [
+  [2, "Much rather", "left"], [1, "Rather", "left"], [0, "Equal", "mid"], [-1, "Rather", "right"], [-2, "Much rather", "right"],
+];
+
 function Judgement({ r }: { r: RankingResult }) {
   const fin = [...r.finalists].sort();
   const titles = Object.fromEntries(r.ranked.map((x) => [x.code, x.title]));
@@ -179,27 +190,36 @@ function Judgement({ r }: { r: RankingResult }) {
         <Empty title="Not enough finalists to compare">Finalists are ranked topics whose scores you have all reviewed.</Empty>
       ) : (
         <div className="card stack">
-          <div className="small ink-2">
-            For each pair, which would you rather do as your thesis? Once every pair is compared, your judgement counts for
-            {" "}{Math.round((1 - r.params.model_share) * 100)}% of each finalist's combined score.
-            {j.cr != null && <> Consistency ratio <strong>{j.cr.toFixed(2)}</strong>{" "}
-              <Badge tone={j.consistent ? "tone-ok" : "tone-warn"}>{j.consistent ? "consistent" : "contradictory: revisit some pairs"}</Badge></>}
+          <div className="row wrap between" style={{ gap: 12 }}>
+            <div className="small ink-2" style={{ maxWidth: "70ch" }}>
+              For each pair, which would you rather do as your thesis? Once every pair is compared, your judgement counts for
+              {" "}{Math.round((1 - r.params.model_share) * 100)}% of each finalist's combined score.
+            </div>
+            {j.cr != null && <span className="small">Consistency {j.cr.toFixed(2)}{" "}
+              <Badge tone={j.consistent ? "tone-ok" : "tone-warn"}>{j.consistent ? "consistent" : "contradictory: revisit some pairs"}</Badge></span>}
           </div>
-          <div className="stack tight">
+          <div className="meter"><span style={{ width: `${pairs.length ? (done / pairs.length) * 100 : 0}%` }} /></div>
+          <div className="pairs">
             {pairs.map(([a, b]) => {
               const v = current.get(`${a}|${b}`);
-              const opts: [number, string][] = [[2, `${a} ≫`], [1, `${a} >`], [0, "="], [-1, `< ${b}`], [-2, `≪ ${b}`]];
               return (
-                <div key={`${a}${b}`} className="row" style={{ gap: 12 }}>
-                  <div style={{ flex: 1, textAlign: "right" }} className="small" title={titles[a]}><span className="mono">{a}</span> <span className="clamp-2">{titles[a]}</span></div>
-                  <div className="row" style={{ gap: 4, flex: "none" }}>
-                    {opts.map(([val, label]) => (
-                      <button key={val} className={`btn btn-sm ${v === val ? "btn-primary" : ""}`} disabled={save.busy}
-                        title={val === 2 ? `Strongly prefer ${a}` : val === 1 ? `Prefer ${a}` : val === 0 ? "Equal" : val === -1 ? `Prefer ${b}` : `Strongly prefer ${b}`}
-                        onClick={() => save.run({ a, b, preference: val }).catch(() => {})}>{label}</button>
+                <div key={`${a}${b}`} className={`pair ${v === undefined ? "" : "set"}`}>
+                  <div className={`pair-side left ${v !== undefined && v > 0 ? "won" : ""}`} title={titles[a]}>
+                    <span className="mono tiny muted">{a}</span><span className="clamp-2">{titles[a]}</span>
+                  </div>
+                  <div className="pref" role="radiogroup" aria-label={`${a} or ${b}`}>
+                    {PREF.map(([val, label, side]) => (
+                      <button key={val} role="radio" aria-checked={v === val} className={`pref-step ${side} ${v === val ? "on" : ""}`} disabled={save.busy}
+                        title={val === 0 ? "About equal" : `${label} do ${val > 0 ? a : b}`}
+                        onClick={() => save.run({ a, b, preference: val }).catch(() => {})}>
+                        <span className="pref-dot" style={{ width: 8 + Math.abs(val) * 5, height: 8 + Math.abs(val) * 5 }} />
+                        <span className="pref-label">{label}</span>
+                      </button>
                     ))}
                   </div>
-                  <div style={{ flex: 1 }} className="small" title={titles[b]}><span className="mono">{b}</span> <span className="clamp-2">{titles[b]}</span></div>
+                  <div className={`pair-side right ${v !== undefined && v < 0 ? "won" : ""}`} title={titles[b]}>
+                    <span className="mono tiny muted">{b}</span><span className="clamp-2">{titles[b]}</span>
+                  </div>
                 </div>
               );
             })}
@@ -247,13 +267,17 @@ function RankTable({ r }: { r: RankingResult }) {
 
 // ------------------------------------------------------------------ snapshots and method
 function SaveSnapshot() {
+  const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
   const save = useAction((b: object) => api.post<{ id: number }>("/api/rankings/snapshots", b), "Ranking saved");
+  if (!open) return <button className="btn btn-primary" onClick={() => setOpen(true)}><Icon name="plus" size={15} />Save this ranking</button>;
+  const go = () => save.run({ label: label || null }).then(() => { setLabel(""); setOpen(false); }, () => {});
   return (
-    <div className="row">
-      <input type="text" placeholder="Label (optional)" value={label} onChange={(e) => setLabel(e.target.value)} style={{ width: 180 }} />
-      <button className="btn btn-primary" disabled={save.busy} onClick={() => save.run({ label: label || null }).then(() => setLabel(""), () => {})}>
-        Save this ranking</button>
+    <div className="row save-snap">
+      <input type="text" autoFocus placeholder="Label, e.g. Before meeting my supervisor" value={label} onChange={(e) => setLabel(e.target.value)}
+        onKeyDown={(e) => { if (e.key === "Enter") go(); if (e.key === "Escape") setOpen(false); }} style={{ width: 260 }} />
+      <button className="btn btn-primary" disabled={save.busy} onClick={go}>Save</button>
+      <button className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
     </div>
   );
 }

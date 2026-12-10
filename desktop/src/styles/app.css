@@ -635,3 +635,57 @@ a.need:hover { text-decoration: none; transform: translateY(-1px); background: v
 .dropped-toggle { font: inherit; display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; color: var(--ink); font-weight: 600; cursor: pointer; padding: 6px 4px; margin-bottom: 12px; }
 .dropped-toggle:hover { color: var(--accent); }
 @media (max-width: 1180px) { .pipeline { grid-template-columns: repeat(3, minmax(0, 1fr)); } .stage-arrow { display: none; } }
+
+/* ------------------------------------------------------------ ranking */
+.picks { align-items: start; }
+.pick-card { display: flex; flex-direction: column; gap: 10px; padding: 0 20px 14px; overflow: hidden; }
+.pick-head { display: flex; align-items: center; justify-content: space-between; margin: 0 -20px; padding: 10px 20px; }
+.pick-slot { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.slot-safe .pick-head { background: var(--ok-soft); color: var(--ok); }
+.slot-balanced .pick-head { background: var(--accent-soft); color: var(--accent); }
+.slot-ambitious .pick-head { background: var(--intermediate-soft); color: var(--intermediate); }
+.pick-head a { color: inherit; }
+.pick-title { font-size: 19px; }
+.pick-title a { color: var(--ink); }
+.pick-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.pick-stats > div { display: flex; flex-direction: column; gap: 4px; padding: 9px 12px; align-items: flex-start; }
+.pick-stats > div + div { box-shadow: -1px 0 0 var(--line); }
+.pick-stats strong { font-family: var(--font-display); font-size: 21px; font-weight: 600; letter-spacing: -0.02em; }
+.pick-stats .kicker { font-size: 9.5px; }
+.pick-why ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+.pick-why li { margin-bottom: 3px; }
+.acc { border-top: 1px solid var(--line); margin: 2px -20px 0; }
+.fold { border-bottom: 1px solid var(--line); }
+.fold:last-child { border-bottom: 0; }
+.fold summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 9px 20px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-2); transition: background 0.2s ease; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary:hover { background: var(--accent-soft); color: var(--ink); }
+.fold summary > span:first-child { flex: 1; }
+.fold summary svg { transition: transform 0.2s ease; color: var(--muted); }
+.fold[open] summary svg { transform: rotate(90deg); }
+.fold-n { font-size: 11px; color: var(--muted); font-weight: 600; min-width: 20px; text-align: right; }
+.fold-body { padding: 0 20px 12px; }
+.fold-list { margin: 0; padding-left: 18px; }
+.fold-list li { margin-bottom: 3px; }
+
+.pairs { display: flex; flex-direction: column; gap: 6px; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 8px 10px; border-radius: 12px; transition: background 0.2s ease; }
+.pair:hover { background: var(--accent-soft); }
+.pair-side { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-2); transition: color 0.2s ease; }
+.pair-side.left { text-align: right; align-items: flex-end; }
+.pair-side.won { color: var(--ink); font-weight: 600; }
+.pref { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+.pref-step { font: inherit; position: relative; display: grid; place-items: center; width: 44px; height: 34px; border: 0; background: transparent; border-radius: 999px; cursor: pointer; color: var(--muted); }
+.pref-step:hover { background: var(--surface-solid); color: var(--accent); }
+.pref-dot { border-radius: 50%; border: 1.5px solid currentColor; transition: background 0.2s ease, transform 0.2s ease; }
+.pref-step.on { color: var(--accent); }
+.pref-step.on .pref-dot { background: var(--accent); transform: scale(1.1); }
+.pref-label { position: absolute; top: 100%; margin-top: 2px; font-size: 9.5px; white-space: nowrap; color: var(--muted); opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+.pref-step:hover .pref-label, .pref-step.on .pref-label { opacity: 1; }
+.pair { padding-bottom: 16px; }
+.save-snap input { border-radius: 999px; }
+@media print {
+  .fold { break-inside: avoid; }
+  .fold .fold-body { display: block !important; }
+  .pick-head { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
