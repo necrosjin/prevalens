@@ -25,7 +25,10 @@ export function TopicTile({ t }: { t: TopicRow }) {
             <div style={{ flex: 1 }}><Meter value={t.point_score} /></div>
           </>
         ) : (
-          <span style={{ flex: 1 }}>{t.scored} of {t.criteria} criteria scored</span>
+          <span style={{ flex: 1 }} className="nowrap" title={`${t.scored} of ${t.criteria} criteria scored`}>
+            <span className="scored">{Array.from({ length: t.criteria }, (_, i) => <i key={i} className={i < t.scored ? "on" : ""} />)}</span>
+            <span className="muted" style={{ marginLeft: 8 }}>{t.scored}/{t.criteria} scored</span>
+          </span>
         )}
         {t.cost_band && <span title={`${currency()} ${kpkr(t.cost_low_pkr)}–${kpkr(t.cost_high_pkr)}`.trim()}>{t.cost_band}</span>}
         {t.awaiting_review > 0 && <Badge tone="tone-intermediate">{t.awaiting_review} to review</Badge>}

@@ -42,8 +42,8 @@ export function DataPage() {
       <BackupRoutine />
       <Section title="Folders">
         <div className="row wrap">
-          <button className="btn" onClick={() => open(p?.thesis)}><Icon name="folder" size={15} />Thesis folder</button>
-          <button className="btn" onClick={() => open(p?.papers)}><Icon name="folder" size={15} />03 Papers</button>
+          <button className="btn" onClick={() => open(p?.thesis)}><Icon name="folder" size={15} />Data folder</button>
+          <button className="btn" onClick={() => open(p?.papers)}><Icon name="folder" size={15} />Papers folder</button>
           <button className="btn" onClick={() => open(p?.backups)}><Icon name="folder" size={15} />Backups</button>
         </div>
       </Section>

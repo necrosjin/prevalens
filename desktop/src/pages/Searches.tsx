@@ -26,7 +26,31 @@ export function SearchesPage() {
   );
 }
 
+const n = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("en-US"));
+
 export function SearchTable({ rows, compact = false }: { rows: SearchRow[]; compact?: boolean }) {
+  if (compact) {
+    // In a narrow side column a table cannot breathe: one stacked item per search instead.
+    return (
+      <div className="card search-list">
+        {rows.map((s) => (
+          <div key={s.code} className="search-item">
+            <div className="row between small">
+              <span><span className="mono">{s.code}</span> · {s.tool}</span>
+              <span className="muted nowrap">{date(s.searched_on)}</span>
+            </div>
+            <div className="mono query">{s.query}</div>
+            <div className="row wrap small" style={{ gap: 8 }}>
+              <span className="muted">{n(s.hits)} hits · {n(s.relevant)} relevant</span>
+              {s.is_disconfirmation ? <Badge tone="tone-warn">Disconfirmation</Badge> : null}
+              {s.topic && <Link to={`/topics/${s.topic}`} className="mono">{s.topic}</Link>}
+              {s.papers_linked > 0 && <span className="muted">{s.papers_linked} papers</span>}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="table-wrap">
       <table className="table">
@@ -41,7 +65,7 @@ export function SearchTable({ rows, compact = false }: { rows: SearchRow[]; comp
               <td className="nowrap">{date(s.searched_on)}</td>
               <td className="nowrap">{s.tool}</td>
               <td>
-                <div className="mono" style={{ fontSize: 12.5 }}>{s.query}</div>
+                <div className="mono query">{s.query}</div>
                 {s.filters && <div className="small muted">{s.filters}</div>}
                 <div className="row wrap" style={{ gap: 4, marginTop: 4 }}>
                   {s.is_disconfirmation ? <Badge tone="tone-warn">Disconfirmation</Badge> : null}
@@ -51,8 +75,8 @@ export function SearchTable({ rows, compact = false }: { rows: SearchRow[]; comp
                 </div>
               </td>
               {!compact && <td className="small">{s.purpose ?? "—"}</td>}
-              <td className="num">{s.hits ?? "—"}</td>
-              <td className="num">{s.relevant ?? "—"}</td>
+              <td className="num">{n(s.hits)}</td>
+              <td className="num">{n(s.relevant)}</td>
             </tr>
           ))}
         </tbody>

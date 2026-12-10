@@ -481,3 +481,14 @@ a.need:hover { text-decoration: none; transform: translateY(-1px); background: v
 @media (max-width: 760px) {
   .dash-hero { flex-direction: column-reverse; align-items: flex-start; }
 }
+
+/* ------------------------------------------------------------ page fixes */
+.query { font-size: 12.5px; overflow-wrap: anywhere; }
+.search-list { padding: 4px 16px; }
+.search-item { display: flex; flex-direction: column; gap: 5px; padding: 12px 0; }
+.search-item + .search-item { border-top: 1px solid var(--line); }
+.input-sm { font-size: 12.5px !important; padding: 5px 10px !important; }
+.topic-card .foot .scored { vertical-align: middle; }
+.nowrap { white-space: nowrap; }
+.topic-card .foot { flex-wrap: wrap; row-gap: 8px; }
+.topic-card .foot > span[title$="criteria scored"] { flex: 1 0 100% !important; }

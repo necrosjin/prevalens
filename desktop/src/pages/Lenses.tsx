@@ -93,7 +93,7 @@ export function LensesPage() {
         </div>
       )}
       {picked.length > 0 && (
-        <div className="card" style={{ position: "sticky", bottom: 12, marginTop: 16, boxShadow: "0 6px 24px rgba(0,0,0,.25)" }}>
+        <div className="card" style={{ position: "sticky", bottom: 12, marginTop: 16, boxShadow: "var(--shadow-lg)", background: "var(--surface-solid)" }}>
           <div className="row wrap" style={{ gap: 6 }}>
             <span className="strong">Topic idea from:</span>
             {picked.map((c) => {

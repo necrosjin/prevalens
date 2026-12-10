@@ -48,7 +48,7 @@ export function EvidenceMapPage() {
             <div className={`callout ${data.coverage.not_extracted.length ? "warn" : ""} small`} style={{ marginBottom: 14 }}>
               {data.caveat} {data.coverage.appraised} of {data.coverage.extracted} extracted papers are appraised
               {data.coverage.abstract_only ? `; ${data.coverage.abstract_only} were extracted from the abstract only` : ""}.
-              {data.coverage.not_extracted.length > 0 && <div style={{ marginTop: 6 }}>Not extracted: {data.coverage.not_extracted.slice(0, 30).map((c, i) => <span key={c}>{i ? ", " : ""}<Link className="mono" to={`/papers/${c}`}>{c}</Link></span>)}{data.coverage.not_extracted.length > 30 ? " …" : ""}</div>}
+              {data.coverage.not_extracted.length > 0 && <div style={{ marginTop: 6 }}>Not extracted yet: {data.coverage.not_extracted.slice(0, 8).map((c, i) => <span key={c}>{i ? ", " : ""}<Link className="mono" to={`/papers/${c}`}>{c}</Link></span>)}{data.coverage.not_extracted.length > 8 ? <> and {data.coverage.not_extracted.length - 8} more (<Link to="/papers">open the library</Link>)</> : ""}.</div>}
             </div>
             {!data.grid.length ? <Empty title="No extracted papers in scope">Extract papers from their pages (Study details) or ask the research chat to run extract_paper.</Empty> : (
               <div className="table-wrap">

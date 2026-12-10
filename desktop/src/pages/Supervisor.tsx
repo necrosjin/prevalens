@@ -38,7 +38,7 @@ export function SupervisorPage() {
             </div>
           )}
         </Section>
-        <Section title="Her publications" aside={`${pubs.data?.length ?? 0}`}
+        <Section title="Their publications" aside={`${pubs.data?.length ?? 0}`}
           actions={<button className="btn btn-sm" onClick={() => setModal("pub")}><Icon name="plus" size={14} />Add</button>}>
           {pubs.isLoading ? <Loading /> : !pubs.data?.length ? (
             <Empty title="None recorded">Papers tagged “supervisor” in the library appear here.</Empty>

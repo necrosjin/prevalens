@@ -162,7 +162,7 @@ function Scores({ t }: { t: TopicCard }) {
       </div>}
       <div className="table-wrap">
         <table className="table">
-          <thead><tr><th>Criterion</th><th>Score</th><th>Status</th><th>Confidence</th><th>Why</th><th /></tr></thead>
+          <thead><tr><th>Criterion</th><th>Score</th><th>Confidence</th><th>Why</th><th /></tr></thead>
           <tbody>
             {t.scores.criteria.map((c) => (
               <ScoreLine key={c.key} c={c} share={(c.weight / totalWeight) * 100} conf={t.confidence.by_criterion[c.key]}
@@ -186,26 +186,28 @@ function ScoreLine({ c, share, conf, onEdit, onReview }: {
   return (
     <>
       <tr>
-        <td style={{ width: 230 }}>
+        <td style={{ width: 200 }}>
           <div className="strong">{c.label}</div>
           <div className="small muted">{c.weight ? `${Math.round(share)}% of the total` : "Not weighted"}{c.scored_by_rule === "me" ? " · you only" : ""}</div>
         </td>
-        <td className="nowrap" style={{ width: 130 }}><Dots value={c.value} /> <span className="strong" style={{ marginLeft: 6 }}>{score(c.value)}</span></td>
-        <td className="nowrap" style={{ width: 140 }}>{statusBadge}</td>
-        <td style={{ width: 150 }}>
+        <td className="nowrap" style={{ width: 130 }}>
+          <div><Dots value={c.value} /> <span className="strong" style={{ marginLeft: 6 }}>{score(c.value)}</span></div>
+          <div style={{ marginTop: 6 }}>{statusBadge}</div>
+        </td>
+        <td style={{ width: 170 }}>
           {conf ? <>
             <ConfidenceBadge level={conf.level} />
-            <div className="tiny muted" style={{ marginTop: 4 }}>{conf.reasons.join(" · ")}</div>
+            <div className="tiny muted clamp-3" style={{ marginTop: 4 }} title={conf.reasons.join(" · ")}>{conf.reasons.join(" · ")}</div>
           </> : <span className="muted small">—</span>}
         </td>
-        <td>
+        <td style={{ minWidth: 340 }}>
           {c.justification ? <div className="small">{c.justification}</div> : <span className="muted small">—</span>}
           {c.evidence.length > 0 && <div className="row wrap" style={{ gap: 6, marginTop: 4 }}>
             {c.evidence.map((p) => <Link key={p} to={`/papers/${p}`} className="mono small">{p}</Link>)}
             {c.rubric_anchor !== null && <span className="small muted">rubric step {c.rubric_anchor}</span>}
           </div>}
         </td>
-        <td className="nowrap" style={{ width: 170, textAlign: "right" }}>
+        <td className="nowrap" style={{ width: 1, textAlign: "right" }}>
           {c.status === "unreviewed" && !c.suggestion && <>
             <button className="btn btn-sm" onClick={() => onReview(true)} title="Accept Claude's score"><Icon name="check" size={14} /></button>{" "}
             <button className="btn btn-sm btn-danger" onClick={() => onReview(false)} title="Reject Claude's score"><Icon name="x" size={14} /></button>{" "}
@@ -215,7 +217,7 @@ function ScoreLine({ c, share, conf, onEdit, onReview }: {
       </tr>
       {c.suggestion && (
         <tr>
-          <td colSpan={6} style={{ background: "var(--intermediate-soft)" }}>
+          <td colSpan={5} style={{ background: "var(--intermediate-soft)" }}>
             <div className="row top">
               <div style={{ flex: 1 }} className="small">
                 Suggested: <strong>{score(c.suggestion.value)}</strong> instead of your {score(c.value)}: {c.suggestion.justification}
@@ -361,16 +363,24 @@ function CostTab({ t }: { t: TopicCard }) {
     <div className="stack">
       <div className="table-wrap">
         <table className="table">
-          <thead><tr><th>Category</th><th>What</th><th>Charged</th><th className="num">Qty</th><th className="num">Unit low</th><th className="num">Unit high</th><th>Source</th><th>Quote</th><th className="num">Line total</th><th /></tr></thead>
+          <thead><tr><th>Category</th><th>What, and where the price comes from</th><th>Charged</th><th className="num">Qty</th><th className="num">Unit low</th><th className="num">Unit high</th><th className="num">Line total</th><th /></tr></thead>
           <tbody>
             {items.map((it, i) => (
               <tr key={i}>
-                <td style={{ width: 130 }}><select value={it.category} onChange={(e) => update(i, { category: e.target.value })}>{CATEGORIES.map((c) => <option key={c} value={c}>{titleCase(c)}</option>)}</select></td>
-                <td><input type="text" value={it.description} onChange={(e) => update(i, { description: e.target.value })} /></td>
-                <td style={{ width: 130 }}>
+                <td style={{ width: 150 }}><select value={it.category} onChange={(e) => update(i, { category: e.target.value })}>{CATEGORIES.map((c) => <option key={c} value={c}>{titleCase(c)}</option>)}</select></td>
+                <td style={{ minWidth: 260 }}>
+                  <input type="text" value={it.description} placeholder="What it pays for" onChange={(e) => update(i, { description: e.target.value })} />
+                  <div className="row" style={{ gap: 8, marginTop: 6 }}>
+                    <input type="text" className="input-sm" value={it.source ?? ""} placeholder="Source: a paper code, a quote, a price list"
+                      onChange={(e) => update(i, { source: e.target.value })} />
+                    <label className="check small nowrap" title="A real quote, not an estimate">
+                      <input type="checkbox" checked={!!it.is_quote} onChange={(e) => update(i, { is_quote: e.target.checked })} />Quote</label>
+                  </div>
+                </td>
+                <td style={{ width: 145 }}>
                   <select value={it.scales_with ?? ""} onChange={(e) => update(i, { scales_with: (e.target.value || null) as CostItem["scales_with"], per_unit: it.per_unit ?? 1 })}
                     title="Per sample or per cluster: the quantity follows the saved sample size">
-                    <option value="">Fixed amount</option>
+                    <option value="">Fixed</option>
                     <option value="samples" disabled={!plan}>Per sample</option>
                     <option value="clusters" disabled={!plan?.clusters}>Per cluster</option>
                   </select>
@@ -381,15 +391,13 @@ function CostTab({ t }: { t: TopicCard }) {
                     <div className="tiny muted">× {unitsFor(it) ?? "?"} = {qty(it)}</div>
                   </> : <input type="number" value={it.quantity} onChange={(e) => update(i, { quantity: Number(e.target.value) })} />}
                 </td>
-                <td style={{ width: 110 }}><input type="number" value={it.unit_cost_low_pkr} onChange={(e) => update(i, { unit_cost_low_pkr: Number(e.target.value) })} /></td>
-                <td style={{ width: 110 }}><input type="number" value={it.unit_cost_high_pkr} onChange={(e) => update(i, { unit_cost_high_pkr: Number(e.target.value) })} /></td>
-                <td style={{ width: 150 }}><input type="text" value={it.source ?? ""} onChange={(e) => update(i, { source: e.target.value })} /></td>
-                <td style={{ width: 60, textAlign: "center" }}><input type="checkbox" checked={!!it.is_quote} onChange={(e) => update(i, { is_quote: e.target.checked })} title="A real quote, not an estimate" /></td>
+                <td style={{ width: 105 }}><input type="number" value={it.unit_cost_low_pkr} onChange={(e) => update(i, { unit_cost_low_pkr: Number(e.target.value) })} /></td>
+                <td style={{ width: 105 }}><input type="number" value={it.unit_cost_high_pkr} onChange={(e) => update(i, { unit_cost_high_pkr: Number(e.target.value) })} /></td>
                 <td className="num small">{pkrRange(qty(it) * it.unit_cost_low_pkr, qty(it) * (it.unit_cost_high_pkr || it.unit_cost_low_pkr))}</td>
                 <td style={{ width: 44 }}><button className="btn btn-ghost btn-icon btn-sm" onClick={() => { setItems(items.filter((_, j) => j !== i)); setDirty(true); }} title="Remove"><Icon name="trash" size={14} /></button></td>
               </tr>
             ))}
-            {!items.length && <tr><td colSpan={10} className="muted small">No breakdown yet. {t.cost.basis === "estimate" ? `The rough estimate (${pkrRange(t.cost.low_pkr, t.cost.high_pkr)}) is used until you add one.` : "Add lines below."}</td></tr>}
+            {!items.length && <tr><td colSpan={8} className="muted small">No breakdown yet. {t.cost.basis === "estimate" ? `The rough estimate (${pkrRange(t.cost.low_pkr, t.cost.high_pkr)}) is used until you add one.` : "Add lines below."}</td></tr>}
           </tbody>
         </table>
       </div>
