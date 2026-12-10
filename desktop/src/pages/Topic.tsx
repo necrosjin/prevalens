@@ -28,7 +28,7 @@ export function TopicPage() {
   const scored = s.criteria.filter((c) => c.value !== null && c.weight > 0).length;
   const weighted = s.criteria.filter((c) => c.weight > 0).length;
   return (
-    <div className="page">
+    <div className="page topic-page">
       <Link to="/topics" className="small row" style={{ gap: 4, marginBottom: 14 }}><Icon name="back" size={14} />Topics</Link>
       <PageHeader
         kicker={<>{t.code}{t.cell && <> · <Link to={`/map/${t.cell.code}`}>{t.cell.code}</Link> · {t.cell.system}</>}{t.lens_items.length > 0 && <> · {t.lens_items.map((i) => i.code).join(", ")}</>}</>}

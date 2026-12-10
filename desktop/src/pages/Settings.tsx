@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import type { Criterion, GateCheck, SettingsResponse } from "../api/types";
 import { Badge, ErrorBox, Field, Loading, Modal, PageHeader, Section } from "../components/ui";
@@ -12,23 +12,28 @@ export function SettingsPage() {
   const { data, isLoading, error } = useData<SettingsResponse>(["settings"], "/api/settings");
   if (isLoading) return <div className="page"><Loading /></div>;
   if (error || !data) return <div className="page"><ErrorBox error={error} /></div>;
+  const parts: [string, string, ReactNode][] = [
+    ["profile", "Profile", <ProfileSettings />],
+    ["weights", "Weights", <Weights s={data} />],
+    ["budget", "Budget and topic rules", <div className="grid grid-2"><Budget s={data} /><Rules s={data} /></div>],
+    ["criteria", "Criteria and rubrics", <Criteria s={data} />],
+    ["gate", "Feasibility gate", <Gates s={data} />],
+    ["bands", "Cost bands", <CostBandsEditor s={data} />],
+    ["ranking", "Ranking settings", <RankingSettingsEditor s={data} />],
+    ["appearance", "Appearance and OpenAlex", <div className="grid grid-2"><Appearance s={data} /><OpenAlex s={data} /></div>],
+  ];
+  const go = (id: string) => document.getElementById(`set-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   return (
-    <div className="page">
+    <div className="page settings-page">
       <PageHeader kicker="Studio · Settings" title="The rules topics are judged by"
         subtitle="Only you can change these. The research chat can read them but never edit them, so it cannot move the goalposts it is scored against." />
-      <ProfileSettings />
-      <Weights s={data} />
-      <div className="grid grid-2">
-        <Budget s={data} />
-        <Rules s={data} />
-      </div>
-      <Criteria s={data} />
-      <Gates s={data} />
-      <CostBandsEditor s={data} />
-      <RankingSettingsEditor s={data} />
-      <div className="grid grid-2">
-        <Appearance s={data} />
-        <OpenAlex s={data} />
+      <div className="settings-layout">
+        <nav className="settings-nav" aria-label="Settings sections">
+          {parts.map(([id, label]) => <button key={id} onClick={() => go(id)}>{label}</button>)}
+        </nav>
+        <div className="settings-body">
+          {parts.map(([id, , el]) => <div key={id} id={`set-${id}`} className="settings-part">{el}</div>)}
+        </div>
       </div>
     </div>
   );

@@ -4,7 +4,7 @@ import { api, openExternal } from "../api/client";
 import type { Opportunity, OpportunityList } from "../api/types";
 import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHeader } from "../components/ui";
 import { Icon } from "../components/Icon";
-import { currency, date, pkr, splitCodes } from "../lib/format";
+import { currency, pkr, splitCodes } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
 
 const STATUS_TONE: Record<string, string> = {
@@ -18,53 +18,102 @@ export function daysLeftText(days: number | null): string {
   return `${days} day${days === 1 ? "" : "s"} left`;
 }
 
+const OPEN = new Set(["watching", "preparing", "submitted"]);
+
+/** Soonest deadline first; open ones without a deadline next; finished ones (secured, unsuccessful, closed) last. */
+function order(a: Opportunity, b: Opportunity): number {
+  const rank = (o: Opportunity) => (!OPEN.has(o.status) ? 2 : o.deadline && (o.days_left ?? 0) >= 0 ? 0 : 1);
+  return rank(a) - rank(b) || (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999") || a.code.localeCompare(b.code);
+}
+
 export function OpportunitiesPage() {
   const [archived, setArchived] = useState(false);
+  const [kind, setKind] = useState("");
+  const [status, setStatus] = useState("");
   const { data, isLoading, error } = useData<OpportunityList>(["opportunities", archived], `/api/opportunities${archived ? "?archived=1" : ""}`);
   const [editing, setEditing] = useState<Opportunity | "new" | null>(null);
+  const items = [...(data?.items ?? [])].sort(order);
+  const shown = items.filter((o) => (!kind || o.kind === kind) && (!status || o.status === status));
+  const count = (k: "kind" | "status", v: string) => items.filter((o) => o[k] === v).length;
+  const next = items.find((o) => OPEN.has(o.status) && o.days_left != null && o.days_left >= 0);
+  const secured = items.filter((o) => o.status === "secured").reduce((n, o) => n + (o.amount_pkr ?? 0), 0);
   return (
     <div className="page">
       <PageHeader kicker="Topics · Opportunities" title="Funding, calls and deadlines"
-        subtitle="Grants, scholarships, conferences, calls for papers, training and lab access that could support a topic. Link each one to the topics it fits. Funding you mark secured raises that topic's budget ceiling in the budget check; deadlines in the next two months show on the Overview."
-        actions={<>
-          <label className="check small"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} />Show archived</label>
-          <button className="btn btn-primary" onClick={() => setEditing("new")}><Icon name="plus" size={15} />Add opportunity</button>
-        </>} />
-      {isLoading ? <Loading /> : error ? <ErrorBox error={error} /> : !data?.items.length ? (
-        <Empty title="No opportunities yet">Add a grant, scholarship or conference you have seen, or ask the research chat to look for
-          some (it must give the link, and only you can mark funding secured).</Empty>
+        subtitle="Grants, scholarships, conferences, calls for papers, training and lab access that could support a topic. Link each one to the topics it fits. Funding you mark secured raises that topic's budget ceiling; deadlines in the next two months show on the Overview."
+        actions={<button className="btn btn-primary" onClick={() => setEditing("new")}><Icon name="plus" size={15} />Add opportunity</button>} />
+      {isLoading ? <Loading /> : error ? <ErrorBox error={error} /> : !items.length ? (
+        <Empty title="No opportunities yet" action={<button className="btn" onClick={() => setEditing("new")}>Add the first one</button>}>
+          Add a grant, scholarship or conference you have seen, or ask the research chat to look for some (it must give the
+          link, and only you can mark funding secured).</Empty>
       ) : (
-        <div className="table-wrap">
-          <table className="table">
-            <thead><tr><th>Deadline</th><th>Opportunity</th><th>Kind</th><th className="num">Amount</th><th>Status</th><th>Topics</th><th /></tr></thead>
-            <tbody>
-              {data.items.map((o) => (
-                <tr key={o.code} style={o.archived ? { opacity: 0.55 } : undefined}>
-                  <td className="nowrap" style={{ width: 130 }}>
-                    {o.deadline ? date(o.deadline) : <span className="muted">No deadline</span>}
-                    {o.days_left !== null && o.status !== "secured" && (
-                      <div className={`tiny ${o.days_left >= 0 && o.days_left <= 14 ? "deadline-soon" : "muted"}`}>{daysLeftText(o.days_left)}</div>)}
-                  </td>
-                  <td>
-                    <div>{o.title}</div>
-                    <div className="small muted">
-                      <span className="mono">{o.code}</span>{o.provider && <> · {o.provider}</>}
-                      {o.url && <> · <a href={o.url} onClick={(e) => { e.preventDefault(); openExternal(o.url!); }}>open link</a></>}
-                    </div>
-                    {o.eligibility && <div className="small" style={{ marginTop: 4 }}>{o.eligibility}</div>}
-                  </td>
-                  <td className="small">{o.kind_label}</td>
-                  <td className="num nowrap">{o.amount_pkr !== null ? pkr(o.amount_pkr) : <span className="muted">—</span>}</td>
-                  <td><Badge tone={STATUS_TONE[o.status]}>{o.status_label}</Badge></td>
-                  <td className="small">{o.topics.length ? o.topics.map((t, i) => <span key={t}>{i > 0 && ", "}<Link className="mono" to={`/topics/${t}`}>{t}</Link></span>) : <span className="muted">none</span>}</td>
-                  <td><button className="btn btn-sm btn-ghost" onClick={() => setEditing(o)} title="Edit"><Icon name="edit" size={14} /></button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="opp-summary card">
+            <div><span className="kicker">Next deadline</span>
+              {next ? <><strong className={next.days_left! <= 14 ? "deadline-soon" : ""}>{daysLeftText(next.days_left)}</strong>
+                <span className="small muted clamp-1">{next.title}</span></> : <strong className="muted">None coming up</strong>}</div>
+            <div><span className="kicker">Open</span><strong>{items.filter((o) => OPEN.has(o.status)).length}</strong><span className="small muted">watching, preparing or submitted</span></div>
+            <div><span className="kicker">Secured</span><strong>{secured ? pkr(secured) : count("status", "secured")}</strong><span className="small muted">{count("status", "secured")} secured</span></div>
+          </div>
+          <div className="paper-filters card">
+            <div className="chip-group">
+              <span className="filter-label">Status</span>
+              <button className={`chip ${status === "" ? "on" : ""}`} onClick={() => setStatus("")}>Any</button>
+              {Object.entries(data!.statuses).map(([k, v]) => count("status", k) > 0 && (
+                <button key={k} className={`chip ${status === k ? "on" : ""}`} onClick={() => setStatus(status === k ? "" : k)}>{v} {count("status", k)}</button>))}
+              <span className="spacer" />
+              <label className="check small"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} />Show archived</label>
+            </div>
+            <div className="chip-group">
+              <span className="filter-label">Kind</span>
+              <button className={`chip ${kind === "" ? "on" : ""}`} onClick={() => setKind("")}>Any</button>
+              {Object.entries(data!.kinds).map(([k, v]) => count("kind", k) > 0 && (
+                <button key={k} className={`chip ${kind === k ? "on" : ""}`} onClick={() => setKind(kind === k ? "" : k)}>{v} {count("kind", k)}</button>))}
+            </div>
+          </div>
+          {!shown.length ? <Empty title="Nothing matches">Try another filter.</Empty> : (
+            <div className="opp-list">
+              {shown.map((o) => <OppLine key={o.code} o={o} onEdit={() => setEditing(o)} />)}
+            </div>
+          )}
+        </>
       )}
       {editing && data && <OpportunityModal list={data} existing={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
+
+function OppLine({ o, onEdit }: { o: Opportunity; onEdit: () => void }) {
+  const d = o.deadline ? new Date(o.deadline + "T00:00:00") : null;
+  const soon = o.days_left != null && o.days_left >= 0 && o.days_left <= 14 && OPEN.has(o.status);
+  return (
+    <div className={`opp card ${o.archived ? "is-archived" : ""} ${!OPEN.has(o.status) ? "is-done" : ""}`}>
+      <div className={`opp-date ${soon ? "soon" : ""}`}>
+        {d ? <><span className="opp-day">{d.getDate()}</span><span className="opp-month">{d.toLocaleString("en-GB", { month: "short", year: "numeric" })}</span>
+          {o.days_left != null && OPEN.has(o.status) && <span className="opp-left">{daysLeftText(o.days_left)}</span>}</>
+          : <span className="opp-month">No deadline</span>}
+      </div>
+      <div className="opp-main">
+        <div className="row wrap" style={{ gap: 6 }}>
+          <Badge>{o.kind_label}</Badge>
+          <Badge tone={STATUS_TONE[o.status]}>{o.status_label}</Badge>
+          <span className="mono tiny muted">{o.code}</span>
+        </div>
+        <div className="opp-title">{o.title}</div>
+        {o.provider && <div className="small muted">{o.provider}</div>}
+        {o.eligibility && <div className="small ink-2 clamp-2">{o.eligibility}</div>}
+        <div className="row wrap small" style={{ gap: 8 }}>
+          <span className="muted">For</span>
+          {o.topics.length ? o.topics.map((t) => <Link key={t} className="mono" to={`/topics/${t}`}>{t}</Link>) : <span className="muted">no topic linked yet</span>}
+        </div>
+      </div>
+      <div className="opp-side">
+        {o.amount_pkr !== null && <span className="opp-amount">{pkr(o.amount_pkr)}</span>}
+        <div className="row" style={{ gap: 6 }}>
+          {o.url && <button className="btn btn-sm" onClick={() => openExternal(o.url!)}><Icon name="external" size={13} />Open</button>}
+          <button className="btn btn-sm btn-ghost" onClick={onEdit} title="Edit"><Icon name="edit" size={14} />Edit</button>
+        </div>
+      </div>
     </div>
   );
 }
