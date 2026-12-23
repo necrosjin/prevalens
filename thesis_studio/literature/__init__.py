@@ -11,11 +11,12 @@ from __future__ import annotations
 import re
 from concurrent.futures import ThreadPoolExecutor
 
+from ..ranking.novelty import NO_SCORE
 from ..services.common import normalize_text
 from .http import Http, SourceError
 from .sources import COMPARABLE, LABELS, NOT_QUERIED, ORDER, SEARCHERS, SourceResult
 
-__all__ = ["run", "merge", "compare", "query_warnings", "Http", "SourceError", "ORDER", "LABELS", "NOT_QUERIED"]
+__all__ = ["run", "merge", "compare", "headline", "query_warnings", "Http", "SourceError", "ORDER", "LABELS", "NOT_QUERIED"]
 
 
 def run(http: Http, query: str, *, sources: list[str] | None = None, limit: int = 25,
@@ -90,6 +91,18 @@ def merge(results: list[SourceResult]) -> list[dict]:
 
 
 # ------------------------------------------------------------------ comparing
+def headline(sources: list[dict], flags: list[str]) -> str:
+    """The one-line result, from the sources' summaries. Agreement needs two sources that found something."""
+    counted = [s for s in sources if s["comparable"] and s["total"] is not None]
+    if flags:
+        return flags[0]
+    if not any(s["total"] for s in counted):
+        return NO_SCORE
+    if len(counted) == 1:
+        return f"Only {counted[0]['source']} gave a count, so there is nothing to compare it with."
+    return "The sources broadly agree on the size of this literature."
+
+
 def compare(results: list[SourceResult]) -> dict:
     """Per-source counts, overlap of the records each returned, and disagreement between comparable
     sources (one returns under half of another). Disagreement is the headline."""
@@ -119,13 +132,14 @@ def compare(results: list[SourceResult]) -> dict:
     failed = [r.error for r in results if not r.ok]
     if failed:
         flags.insert(0, "Not every source answered, so the comparison is incomplete: " + "; ".join(failed))
-    return {"sources": [r.summary() for r in results],
+    sources = [r.summary() for r in results]
+    return {"sources": sources,
             "overlap": {"records_compared": {LABELS[r.source]: len(r.records) for r in comp}, "union": union,
                         "in_every_source": inter, "only_in": only_one,
                         "note": "Among the records each comparable source returned (the first page), not the full "
                                 "totals. Crossref is left out: its list is a relevance match."},
             "disagreement": flags,
-            "headline": flags[0] if flags else "The sources broadly agree on the size of this literature."}
+            "headline": headline(sources, flags)}
 
 
 # ------------------------------------------------------------------ query checks

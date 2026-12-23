@@ -8,7 +8,7 @@ from datetime import date
 
 from ..db.connection import write_tx
 from ..gapmetrics.openalex import Fetch, OpenAlexError, fetch_metrics, http_fetch
-from ..ranking.novelty import GapMetrics, novelty_signal, saturation
+from ..ranking.novelty import NO_SCORE, GapMetrics, novelty_signal, saturation
 from .audit import log_change
 from .common import Actor, RuleViolation, StudioError, clean, dumps, loads, now_iso
 from .framework import get_cell
@@ -37,6 +37,7 @@ def describe(row: dict | None) -> dict | None:
         "counts": {k.replace("_count", ""): row[k] for k in FIELDS},
         "by_year": loads(row["by_year"], {}),
         "saturation": sat["value"], "parts": sat["parts"], "novelty_signal": novelty_signal(m),
+        "no_score": NO_SCORE if sat["value"] is None else None,
         "source": row.get("source") or "openalex",
         "query_warnings": query_warnings(row["query_core"]),
         "disputed": bool(row.get("disputed")), "dispute_reason": row.get("dispute_reason"),

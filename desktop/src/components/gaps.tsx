@@ -54,17 +54,18 @@ export function GapMetricsCard({ target, metrics, noveltyScore }: {
             <div className="callout bad small"><strong>Disputed.</strong> {metrics.dispute_reason}
               <div className="tiny muted" style={{ marginTop: 4 }}>Marked {ago(metrics.disputed_at ?? "")}. The ranking does not use a disputed signal.</div></div>
           )}
+          {metrics.no_score ? <div className="callout warn small">{metrics.no_score}</div> : (
           <div className="row" style={{ alignItems: "flex-end", gap: 18, opacity: metrics.disputed ? 0.55 : 1 }}>
             <div>
               <div className="score-big" style={{ fontSize: 34, textDecoration: metrics.disputed ? "line-through" : undefined }}>
-                {metrics.novelty_signal ?? "—"}<small> / 5</small></div>
+                {metrics.novelty_signal}<small> / 5</small></div>
               <div className="small muted">novelty signal{metrics.disputed ? " (disputed)" : ", one source"}</div>
             </div>
             <div style={{ flex: 1 }}>
-              <div className="small ink-2" style={{ marginBottom: 4 }}>Saturation {metrics.saturation != null ? `${Math.round(metrics.saturation * 100)}%` : "—"}</div>
+              <div className="small ink-2" style={{ marginBottom: 4 }}>Saturation {Math.round((metrics.saturation ?? 0) * 100)}%</div>
               <Meter value={(metrics.saturation ?? 0) * 100} />
             </div>
-          </div>
+          </div>)}
           {gap != null && gap >= 2 && (
             <div className="callout warn small">Your novelty score ({noveltyScore}) is {gap} away from this signal. Explain the difference
               in the score's justification, or reconsider the query or the score. Until then novelty confidence drops a level.</div>
@@ -137,7 +138,7 @@ export function NoveltyCheckCard({ check }: { check: NoveltyCheck }) {
         <div className="kicker">Novelty across sources · {check.code}</div>
         <span className="tiny muted">{date(check.created_at)}</span>
       </div>
-      <div className={`callout small ${check.disagreement.length ? "warn" : ""}`}>{check.headline}</div>
+      <div className={`callout small ${check.disagreement.length || !check.sources.some((s) => s.comparable && s.total) ? "warn" : ""}`}>{check.headline}</div>
       <div className="mono tiny" style={{ wordBreak: "break-word" }}>{check.query}</div>
       <table className="table" style={{ fontSize: 12.5 }}>
         <thead><tr><th>Source</th><th className="num">Works</th><th className="num">{check.home.country ?? "Home"}</th><th className="num">Region</th></tr></thead>

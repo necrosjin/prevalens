@@ -231,5 +231,7 @@ def latest_novelty_check(conn: sqlite3.Connection, *, topic_id: int | None = Non
     row = conn.execute("SELECT * FROM novelty_checks WHERE topic_id = ? ORDER BY id DESC LIMIT 1", (topic_id,)).fetchone()
     if row is None:
         return None
-    return {**loads(row["result"], {}), "code": row["code"], "created_at": row["created_at"],
-            "created_by": row["created_by"]}
+    result = loads(row["result"], {})
+    # Worked out again: checks saved by older versions said "agree" even when nothing was found.
+    return {**result, "headline": lit.headline(result["sources"], result["disagreement"]), "code": row["code"],
+            "created_at": row["created_at"], "created_by": row["created_by"]}

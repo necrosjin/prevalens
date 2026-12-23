@@ -297,7 +297,7 @@ def test_novelty_signal():
     crowded = GapMetrics(total=2000, pk=50, method=200, reviews_recent=1, preprints_recent=5, recent5=300, prior5=99)
     assert saturation(crowded)["value"] == pytest.approx(1.0) and novelty_signal(crowded) == 0.0
     empty = GapMetrics(total=0, pk=0, method=0, reviews_recent=0, preprints_recent=0, recent5=0, prior5=0)
-    assert novelty_signal(empty) == 5.0
+    assert novelty_signal(empty) is None                    # nothing found is no evidence of a gap
     # local 0, global 1, reviews 0, preprints 0 -> 0.15 / 0.70 = 0.214 -> 5 x 0.786 = 3.93 -> 4.0
     partial = GapMetrics(total=2000, pk=0, reviews_recent=0, preprints_recent=0)
     assert saturation(partial)["value"] == pytest.approx(0.15 / 0.70, abs=1e-4)

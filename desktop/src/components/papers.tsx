@@ -107,7 +107,7 @@ export function LogSearchModal({ onClose, preset = {} }: { onClose: () => void; 
         <Field label="Papers it found (codes)" full><input type="text" value={f.result_papers} onChange={set("result_papers")} placeholder="P-0001, P-0002" /></Field>
         <Field label="Notes" full><textarea value={f.notes} onChange={set("notes")} /></Field>
         <label className="check full"><input type="checkbox" checked={f.is_disconfirmation} onChange={(e) => setF({ ...f, is_disconfirmation: e.target.checked })} />
-          Disconfirmation search: looking for work that would kill this topic's novelty</label>
+          Disconfirmation search: looking for work that would kill this topic's novelty (does not count with 0 hits)</label>
       </div>
     </Modal>
   );

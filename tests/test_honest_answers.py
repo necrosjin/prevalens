@@ -11,9 +11,10 @@ from thesis_studio.literature.sources import SourceResult
 from thesis_studio.ranking.novelty import GapMetrics, novelty_signal
 from thesis_studio.research import design as D
 from thesis_studio.services import framing, gaps, ranking
+from thesis_studio.services.cards import get_topic
 from thesis_studio.services.literature import check_novelty
 from thesis_studio.services.scoring import current_scores, set_score
-from thesis_studio.services.searches import log_search
+from thesis_studio.services.searches import list_searches, log_search
 from thesis_studio.services.setup import set_up
 from thesis_studio.services.settings import get_criteria, set_setting
 from thesis_studio.services.topics import add_topic, gate_status, get_topic_row, set_gate_result
@@ -76,3 +77,62 @@ def test_a_nonsense_question_cannot_be_ranked(promising, me, claude):
     r = ranking.compute(promising)
     row = next(x for x in r["provisional"] if x["code"] == code)
     assert any("asdf" in b for b in row["blocking"])
+
+
+# ------------------------------------------------------------------ empty and failed searches
+ZERO = dict(pk=0, south_asia=0, recent5=0, prior5=0, reviews_recent=0, preprints_recent=0, method=0)
+
+
+@pytest.mark.parametrize("total", [0, None])
+def test_an_empty_or_failed_search_has_no_novelty_score(total):
+    assert novelty_signal(GapMetrics(total=total, **ZERO)) is None
+
+
+def test_a_search_that_found_a_few_works_still_has_a_score():
+    assert novelty_signal(GapMetrics(total=3, **ZERO)) is not None
+
+
+def test_refreshing_with_an_empty_search_says_no_score_yet(promising, claude):
+    code = add_topic(promising, claude, {"cell": "GI-I", "title": "Misspelled brucelosis query"})
+    empty = lambda params, path="works": {"meta": {"count": 0}, "group_by": [], "results": []}
+    m = gaps.refresh(promising, claude, topic=code, core="brucelosisss AND cattel", fetch=empty, current_year=2026)
+    assert m["novelty_signal"] is None and m["saturation"] is None
+    assert m["no_score"].startswith("No score yet")
+
+
+def _searchers(**totals):
+    def make(key, total):
+        return lambda *a, **k: SourceResult(key, total=total, records=[])
+    return {k: make(k, v) for k, v in totals.items()}
+
+
+def test_a_novelty_check_that_finds_nothing_says_so_and_disconfirms_nothing(promising, claude):
+    code = add_topic(promising, claude, {"cell": "GI-I", "title": "Misspelled brucelosis query"})
+    out = check_novelty(promising, claude, "brucelosisss", topic=code,
+                        searchers=_searchers(europepmc=0, pubmed=0, crossref=0, openalex=0))
+    assert out["headline"].startswith("No score yet")
+    row = get_topic_row(promising, code)
+    assert ranking.topic_input(promising, row, set()).disconfirmation_searches == 0
+    log_search(promising, claude, {"tool": "PubMed", "query": "brucelosisss", "hits": 0, "topic": code,
+                                   "is_disconfirmation": True})
+    assert ranking.topic_input(promising, row, set()).disconfirmation_searches == 0
+    log_search(promising, claude, {"tool": "PubMed", "query": "brucellosis", "hits": 12, "topic": code,
+                                   "is_disconfirmation": True})
+    assert ranking.topic_input(promising, row, set()).disconfirmation_searches == 1
+
+
+def test_empty_searches_and_checks_saved_by_older_versions_are_read_the_same_way(promising, claude):
+    code = add_topic(promising, claude, {"cell": "GI-I", "title": "Misspelled brucelosis query"})
+    check_novelty(promising, claude, "brucelosisss", topic=code,
+                  searchers=_searchers(europepmc=0, pubmed=0, crossref=0, openalex=0))
+    promising.execute("UPDATE searches SET is_disconfirmation = 1")
+    promising.execute("UPDATE novelty_checks SET result = json_set(result, '$.headline', 'The sources broadly agree')")
+    card = get_topic(promising, code)
+    assert card["disconfirmation_searches"] == 0 and card["novelty_check"]["headline"].startswith("No score yet")
+    assert ranking.topic_input(promising, get_topic_row(promising, code), set()).disconfirmation_searches == 0
+    assert not any(s["is_disconfirmation"] for s in list_searches(promising, topic=code))
+
+
+def test_one_countable_source_is_not_called_agreement(promising, claude):
+    out = check_novelty(promising, claude, "munitions", searchers=_searchers(openalex=100))
+    assert "agree" not in out["headline"]

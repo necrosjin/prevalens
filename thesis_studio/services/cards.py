@@ -11,6 +11,7 @@ from .evidence import evidence_for
 from .framework import STATUS_LABELS, get_cell_by_id
 from .records import list_open_questions
 from .scoring import current_scores, pending_reviews, score_values
+from .searches import DISCONFIRMS
 from .settings import active_weight_set, budget, get_criteria, get_setting
 from .topics import gate_status, get_topic_row, topic_cost
 
@@ -43,10 +44,8 @@ def get_topic(conn: sqlite3.Connection, code: str) -> dict:
     variant = conn.execute("SELECT code FROM topics WHERE id = ?", (t["variant_of"],)).fetchone() \
         if t["variant_of"] else None
     searches = [dict(r) for r in conn.execute(
-        """SELECT code, searched_on, tool, query, hits, relevant,
-                  CASE WHEN hits IS NULL AND coalesce(notes, '') LIKE 'Source failed:%' THEN 0
-                       ELSE is_disconfirmation END AS is_disconfirmation
-           FROM searches WHERE topic_id = ? ORDER BY id""", (t["id"],))]
+        f"""SELECT code, searched_on, tool, query, hits, relevant, {DISCONFIRMS} AS is_disconfirmation
+            FROM searches s WHERE topic_id = ? ORDER BY id""", (t["id"],))]
     card = {k: t[k] for k in ("code", "title", "research_question", "pathogen", "host_species", "study_design",
                               "route", "ai_gis_component", "objectives", "methods_summary", "sample_availability",
                               "sample_cost_pkr", "sample_source", "sample_size_needed", "duration_months",

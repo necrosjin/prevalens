@@ -132,6 +132,8 @@ R5. scan_field shows who works on a topic (groups in {country}, researchers abro
 
 8. Gap metrics: give each topic an OpenAlex query with refresh_gap_metrics (title/abstract search; use
    AND/OR and quotes). The novelty signal it returns checks your novelty score; explain or fix a gap of 2+.
+   A search that finds nothing gives no signal ("No score yet") and disconfirms nothing: check the spelling or
+   use wider words, and never read it as a gap.
 8b. Literature from several sources: search_literature searches Europe PMC, PubMed, Crossref and OpenAlex at
    once (logged automatically; add=true puts the records in the library as staged, unread). A novelty verdict
    from one source is not evidence: before rating novelty 4 or higher, run check_novelty on the topic's query
@@ -463,7 +465,8 @@ def build_server(db_path: str | Path) -> MCPServer:
         notes: str | None = None,
         topic: str | None = None,
         cell: str | None = None,
-        is_disconfirmation: bool = Field(default=False, description="True when looking for work that would kill the topic's novelty"),
+        is_disconfirmation: bool = Field(default=False, description="True when looking for work that would kill the topic's novelty "
+                                         "(not counted when hits is 0)"),
         result_papers: list[str] = Field(default_factory=list, description="Codes of library papers this search found"),
         searched_on: str | None = Field(default=None, description="YYYY-MM-DD; defaults to today"),
     ) -> dict[str, Any]:
@@ -868,7 +871,8 @@ def build_server(db_path: str | Path) -> MCPServer:
         """Run one query on every machine-queryable source and compare: per-source totals, home-country and
         home-region counts where the source can filter by country, overlap of the records returned, and
         disagreement flags (a source returning under half of another). Disagreement is the headline: never
-        call a topic new on one source's count. Logged as disconfirmation searches and kept as a novelty check.
+        call a topic new on one source's count, or because nothing was found. Searches that found something are
+        logged as disconfirmation searches; the comparison is kept as a novelty check.
         Also says when Consensus, Elicit and Wiley were last searched by hand."""
         with session() as conn:
             return literature_svc.check_novelty(conn, claude("check_novelty"), query, topic=topic, cell=cell,

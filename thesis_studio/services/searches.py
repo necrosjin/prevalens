@@ -11,6 +11,12 @@ from .common import Actor, NotFound, RuleViolation, next_code, now_iso, today_is
 from .papers import resolve_paper_ids
 
 
+# SQL, on "searches s": the search looked for work that would kill the novelty, and it ran and found something.
+# (Older versions stored failed and empty searches with the flag set.)
+DISCONFIRMS = ("(s.is_disconfirmation = 1 AND s.hits IS NOT 0 "
+               "AND NOT (s.hits IS NULL AND coalesce(s.notes, '') LIKE 'Source failed:%'))")
+
+
 class SearchIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -25,7 +31,8 @@ class SearchIn(BaseModel):
     topic: str | None = None
     cell: str | None = None
     is_disconfirmation: bool = Field(default=False,
-                                     description="A search aimed at finding work that would kill the topic's novelty.")
+                                     description="A search aimed at finding work that would kill the topic's novelty. "
+                                                 "One with 0 hits is not counted as one.")
     result_papers: list[str] = Field(default_factory=list, description="Codes of library papers this search found.")
 
 
@@ -55,7 +62,7 @@ def log_search(conn: sqlite3.Connection, actor: Actor, search: SearchIn | dict) 
             "code": code, "searched_on": s.searched_on or today_iso(), "tool": s.tool, "query": s.query,
             "filters": s.filters, "hits": s.hits, "relevant": s.relevant, "purpose": s.purpose,
             "notes": s.notes, "topic_id": topic_id, "cell_id": cell_id,
-            "is_disconfirmation": 1 if s.is_disconfirmation else 0,
+            "is_disconfirmation": 1 if s.is_disconfirmation and s.hits != 0 else 0,   # a typo also finds nothing
             "created_at": now_iso(), "created_by": actor.who,
         }
         conn.execute(f"INSERT INTO searches ({', '.join(values)}) VALUES ({', '.join('?' * len(values))})",
@@ -71,7 +78,7 @@ def log_search(conn: sqlite3.Connection, actor: Actor, search: SearchIn | dict) 
 
 def list_searches(conn: sqlite3.Connection, topic: str | None = None, cell: str | None = None,
                   limit: int = 100) -> list[dict]:
-    sql = """SELECT s.*, t.code AS topic, c.code AS cell,
+    sql = f"""SELECT s.*, {DISCONFIRMS} AS disconfirms, t.code AS topic, c.code AS cell,
                     (SELECT count(*) FROM search_results sr WHERE sr.search_id = s.id) AS papers_linked
              FROM searches s
              LEFT JOIN topics t ON t.id = s.topic_id
@@ -87,4 +94,4 @@ def list_searches(conn: sqlite3.Connection, topic: str | None = None, cell: str 
         sql += " WHERE " + " AND ".join(where)
     sql += " ORDER BY s.id DESC LIMIT ?"
     args.append(limit)
-    return [dict(r) for r in conn.execute(sql, args)]
+    return [{**dict(r), "is_disconfirmation": r["disconfirms"]} for r in conn.execute(sql, args)]

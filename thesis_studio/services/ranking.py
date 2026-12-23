@@ -16,6 +16,7 @@ from .audit import last_change_id, log_change
 from .common import Actor, RuleViolation, clean, dumps, loads, now_iso
 from .evidence import evidence_for
 from .profile import country_name, get_profile, money
+from .searches import DISCONFIRMS
 from .settings import active_weight_set, budget, get_criteria, get_setting
 from .topics import gate_status, get_topic_row, topic_cost
 
@@ -79,7 +80,7 @@ def topic_input(conn: sqlite3.Connection, t: dict, me_only: set[str]) -> TopicIn
             """SELECT li.code FROM topic_lens_items tl JOIN lens_items li ON li.id = tl.item_id
                WHERE tl.topic_id = ? ORDER BY li.code""", (t["id"],))),
         disconfirmation_searches=conn.execute(
-            "SELECT count(*) FROM searches WHERE topic_id = ? AND is_disconfirmation = 1 AND NOT (hits IS NULL AND coalesce(notes, '') LIKE 'Source failed:%')", (t["id"],)).fetchone()[0],
+            f"SELECT count(*) FROM searches s WHERE s.topic_id = ? AND {DISCONFIRMS}", (t["id"],)).fetchone()[0],
         # A signal marked disputed (checked against other sources and found wrong) is not used.
         novelty_signal=metrics["novelty_signal"] if metrics and not metrics.get("disputed") else None,
         cost_high_pkr=_net_cost(conn, t), sample_availability=t["sample_availability"],
@@ -240,7 +241,7 @@ def pick_report(conn: sqlite3.Connection, result: dict, pick: dict) -> dict:
     if t["route"] in ("field", "lab", "mixed"):
         questions.append("What does ethics approval need for this sampling, and how long does it take here?")
     if row["novelty_flag"] or not conn.execute(
-            "SELECT 1 FROM searches WHERE topic_id = ? AND is_disconfirmation = 1 AND NOT (hits IS NULL AND coalesce(notes, '') LIKE 'Source failed:%')", (t["id"],)).fetchone():
+            f"SELECT 1 FROM searches s WHERE s.topic_id = ? AND {DISCONFIRMS}", (t["id"],)).fetchone():
         questions.append(f"Do you know of ongoing or unpublished work on this in {country_name(p)}?")
     if outputs:
         questions.append("Is the outputs plan realistic (" + "; ".join(o["kind_label"].lower() for o in outputs[:4])

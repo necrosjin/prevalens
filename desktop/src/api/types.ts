@@ -187,7 +187,7 @@ export interface RankingResult {
 }
 export interface GapMetricsView {
   fetched_at: string; query_core: string; query_method: string | null; counts: Record<string, number | null>;
-  by_year: Record<string, number>; saturation: number | null; parts: Record<string, number>; novelty_signal: number | null;
+  by_year: Record<string, number>; saturation: number | null; parts: Record<string, number>; novelty_signal: number | null; no_score: string | null;
   source?: string; query_warnings?: string[]; disputed?: boolean; dispute_reason?: string | null;
   disputed_at?: string | null; disputed_by?: string | null;
 }
