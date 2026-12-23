@@ -32,7 +32,7 @@ def _reasons(t: TopicInput, p: Params) -> list[tuple[str, bool]]:
     reasons = []
     if t.gate != "pass":
         reasons.append(("failed the feasibility gate", True) if t.gate == "fail" else ("gate checks still open", False))
-    if p.require_framing and t.framing not in ("fits", "caution"):
+    if p.require_framing and t.framing not in ("fits", "caution", "not_checked"):
         reasons.append((t.framing_note or "research question not framed yet", t.framing == "does_not_fit"))
     values = {k: s.value for k, s in t.scores.items()}
     missing = missing_criteria(values, p.weights)

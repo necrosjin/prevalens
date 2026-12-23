@@ -139,7 +139,7 @@ export function RankingSettingsEditor({ s }: { s: SettingsResponse }) {
               <Field label="…moderate risk counts">{input("q_moderate", "0.1")}</Field>
               <Field label="…high risk counts">{input("q_high", "0.1")}</Field>
               <Field label="Paper not appraised counts">{input("q_unappraised", "0.1")}</Field>
-              <Field label="Rank only framed topics" hint="A topic needs a framed question whose design fits (strongly recommended)">
+              <Field label="Rank only framed topics" hint="A topic needs a framed question that its design can answer (strongly recommended)">
                 <select value={f.require_framing} onChange={(e) => setF({ ...f, require_framing: e.target.value })}><option value="1">Yes</option><option value="0">No</option></select>
               </Field>
             </div>

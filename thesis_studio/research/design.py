@@ -7,11 +7,16 @@ plain-language reason and what to do, because the point is to learn the rule, no
 check() returns a verdict:
   incomplete    something essential is not filled in yet (the topic cannot be ranked)
   does_not_fit  the design cannot answer the question as asked (cannot be ranked)
+  not_checked   an answer the app cannot read (another script), so there is no verdict; it can be ranked
   caution       answerable, with weaknesses to handle and state in the synopsis
   fits          no problems found
+Only the menu choices are judged. Of the typed answers it checks that they are there and are words
+(readable()), never that they make sense, and the verdict's text says so.
 """
 from __future__ import annotations
 
+import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from .samplesize import METHODS as _SAMPLE_METHODS
@@ -377,6 +382,46 @@ def _has(v: str | None) -> bool:
     return bool((v or "").strip())
 
 
+TEXT_FIELDS = {"population": "population", "setting": "setting", "time_frame": "time frame", "exposure": "exposure",
+               "comparator": "comparator", "outcome": "outcome", "outcome_measurement": "how the outcome is measured",
+               "hypothesis": "hypothesis", "secondary": "secondary questions"}
+_PLACEHOLDERS = {"abc", "abcd", "blah", "foo", "idk", "ipsum", "lorem", "na", "qwe", "tba", "tbc", "tbd", "test",
+                 "todo", "zxc"}
+_SMALL_WORDS = {"a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"}
+_KEY_ROWS = [r for row in ("qwertyuiop", "asdfghjkl", "zxcvbnm") for r in (row, row[::-1])]
+_KEY_RUN = re.compile("|".join(sorted((r[i:j] for r in _KEY_ROWS for i in range(len(r)) for j in range(i + 3, len(r) + 1)),
+                                      key=len, reverse=True)))
+
+
+def _is_mash(word: str) -> bool:
+    """A lower-case word that is keys, not language. shortcut: it knows keyboard runs, home-row strings and
+    repeated letters, not every made-up word; that needs a dictionary per language."""
+    return bool(word in _PLACEHOLDERS or re.search(r"^(.)\1{2,}$|(.)\2{3}|[sdfghjkl]{5}", word)
+                or (len(word) > 3 and len(_KEY_RUN.sub("", word)) <= len(word) / 5))
+
+
+def readable(text: str, numbers: bool = False) -> bool | None:
+    """Whether a typed answer is words: False for keyboard mash, a placeholder or no letters, None when it is
+    mostly in a script this check cannot judge. numbers=True accepts figures alone (a time frame)."""
+    letters = [c for c in text if c.isalpha()]
+    if not letters:
+        return numbers and any(c.isdigit() for c in text)
+    if 2 * sum(unicodedata.name(c, "").startswith("LATIN") for c in letters) < len(letters):
+        return None
+    plain = "".join(c for c in unicodedata.normalize("NFKD", text.casefold()) if not unicodedata.combining(c))
+    if re.sub(r"[\W_]", "", plain) in _PLACEHOLDERS:                                          # "n/a", "T.B.D."
+        return False
+    words = [w for w in re.findall(r"[^\W_]+", plain) if not w.isdigit() and w not in _SMALL_WORDS]
+    mash = [w for w in words if _is_mash(w.rstrip("0123456789"))]
+    return len("".join(words)) > 1 and 2 * len(mash) <= len(words)          # a real phrase can hold one odd word
+
+
+def _typed(f: Framing, answer: bool | None) -> list[tuple[str, str]]:
+    """(field name, text) of the typed answers whose readable() is ``answer``."""
+    return [(label, getattr(f, k).strip()) for k, label in TEXT_FIELDS.items()
+            if _has(getattr(f, k)) and readable(getattr(f, k), numbers=k == "time_frame") is answer]
+
+
 def check(f: Framing) -> dict:
     """The verdict and the issues for one framed question."""
     issues: list[dict] = []
@@ -410,6 +455,7 @@ def check(f: Framing) -> dict:
             missing.append("sampling method")
         if not plan.get("n_total"):
             missing.append("sample size calculation")
+    missing += [f'{label} ("{text}" does not read as an answer)' for label, text in _typed(f, False)]
     for part in missing:
         issues.append(_issue("missing", part[0].upper() + part[1:] + "."))
 
@@ -487,14 +533,22 @@ def check(f: Framing) -> dict:
     if d:
         issues.append(_issue("info", f"Report it with {REPORTING_GUIDELINE.get(d, 'the guideline for this design')}."))
 
+    unjudged = [label for label, _ in _typed(f, None)]
+    if unjudged:
+        issues.append(_issue("info", f"Not checked: {', '.join(unjudged)}.",
+                             why="The app can read only the Latin alphabet, so it cannot tell whether this answers the question.",
+                             fix="Ask your supervisor to check it, or write it in English."))
+
     levels = {i["level"] for i in issues}
     verdict = ("does_not_fit" if "error" in levels else "incomplete" if "missing" in levels
-               else "caution" if "warning" in levels else "fits")
+               else "not_checked" if unjudged else "caution" if "warning" in levels else "fits")
     return {"verdict": verdict, "issues": issues, "sentence": sentence(f), "missing": missing,
             "reporting_guideline": REPORTING_GUIDELINE.get(d) if d else None}
 
 
-VERDICT_TEXT = {"fits": "the design fits the question", "caution": "the design fits, with cautions",
+VERDICT_TEXT = {"fits": "the design can answer this type of question; the wording is not checked",
+                "caution": "the design can answer this type of question, with cautions; the wording is not checked",
+                "not_checked": "not checked: the app cannot read some of the answers",
                 "does_not_fit": "the design cannot answer the question", "incomplete": "the question is not fully framed"}
 
 
@@ -503,7 +557,7 @@ def sentence(f: Framing) -> str | None:
     t = f.question_type
     pop = (f.population or "").strip()
     out = (f.outcome or "").strip()
-    if not (t and pop and out):
+    if not (t and pop and out) or _typed(f, False):
         return None
     where = f" in {f.setting.strip()}" if (f.setting or "").strip() else ""
     when = f" ({f.time_frame.strip()})" if (f.time_frame or "").strip() else ""

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { Badge, Empty, ErrorBox, Field, Loading, Section } from "./ui";
 import { Icon } from "./Icon";
-import { date, pkr } from "../lib/format";
+import { date, pkr, titleCase } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
 
 // ------------------------------------------------------------------ types
@@ -35,7 +35,7 @@ export interface Calc {
 }
 export interface SamplePlan { method: string; label: string; inputs: Record<string, number | boolean>; groups: { name: string; n: number }[]; n_total: number; design_effect: number; cluster_size: number | null; clusters: number | null; writeup: string; reference: string; warnings: string[]; calculated_at: string }
 export interface CostLink { linked_items: number; fixed_pkr: { low: number; high: number }; per_sample_pkr: { low: number; high: number }; per_cluster_pkr: { low: number; high: number }; budget_pkr: number | null; affordable_samples: number | null; total_pkr: { low: number | null; high: number | null } | null; within_budget: boolean | null }
-export type Verdict = "fits" | "caution" | "does_not_fit" | "incomplete";
+export type Verdict = "fits" | "caution" | "not_checked" | "does_not_fit" | "incomplete";
 export interface FramingResponse {
   topic: string; framed: boolean; fields: Record<string, string | null>; sample_plan: SamplePlan | null;
   check: { verdict: Verdict; issues: Issue[]; sentence: string | null; missing: string[]; reporting_guideline: string | null };
@@ -44,7 +44,8 @@ export interface FramingResponse {
 }
 
 export const VERDICT: Record<Verdict, { label: string; tone: string }> = {
-  fits: { label: "Design fits", tone: "tone-ok" }, caution: { label: "Fits, with cautions", tone: "tone-warn" },
+  fits: { label: "Design suits the question type", tone: "tone-ok" }, caution: { label: "Design suits it, with cautions", tone: "tone-warn" },
+  not_checked: { label: "Not checked", tone: "tone-intermediate" },
   does_not_fit: { label: "Design does not fit", tone: "tone-bad" }, incomplete: { label: "Not fully framed", tone: "tone-intermediate" },
 };
 
@@ -181,6 +182,7 @@ export function QuestionDesignTab({ code }: { code: string }) {
           <div style={{ marginTop: 10 }}>
             {data.framed ? <Badge tone={VERDICT[check.verdict].tone} dot>{VERDICT[check.verdict].label}</Badge> : <Badge>Not framed yet</Badge>}
           </div>
+          {data.framed && <div className="small muted" style={{ marginTop: 8 }}>{titleCase(v.verdicts[check.verdict])}.</div>}
           {check.sentence && <div className="serif" style={{ fontSize: 18, margin: "14px 0 4px" }}>{check.sentence}</div>}
           {check.reporting_guideline && <div className="small muted">Reporting guideline: {check.reporting_guideline}</div>}
           {data.updated_at && <div className="tiny muted" style={{ marginTop: 6 }}>Saved {date(data.updated_at)}</div>}

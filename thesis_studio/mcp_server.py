@@ -106,8 +106,9 @@ R1. Frame the question with frame_research_question: question type, population, 
     for analytic questions the exposure, comparator and a hypothesis. Then the design, unit and sampling.
     get_research_guide lists the choices and which designs and measures fit which question (it includes
     laboratory and field experiments, computational analysis and method development). The answer says
-    whether the design fits ("fits", "caution", "does_not_fit", "incomplete") and why; fix errors rather
-    than arguing with them, and explain cautions.
+    whether the design can answer that type of question ("fits", "caution", "not_checked", "does_not_fit",
+    "incomplete") and why; fix errors rather than arguing with them, and explain cautions. Only the menu
+    choices are judged: "fits" never means the wording is right, so read it yourself and say what is unclear.
 R2. Primary-data designs need a sample size: calculate_sample_size with a method that suits the question,
     inputs taken from published studies (cite them), and save=true to store it on the topic. Cost items
     can then be charged per sample or per cluster (scales_with in set_cost_breakdown), so the cost and the
@@ -742,8 +743,9 @@ def build_server(db_path: str | Path) -> MCPServer:
     def frame_research_question(topic: str, framing: FramingIn, source: str | None = None) -> dict[str, Any]:
         """Set some or all of a topic's research-question fields (an empty string clears one). Vocabulary
         fields: question_type, measure, design, unit, sampling (keys from get_research_guide). Returns the
-        question as a sentence, the verdict (fits, caution, does_not_fit, incomplete), each issue with why and
-        what to do, the reporting guideline, and the sample-size methods that suit the question."""
+        question as a sentence, the verdict (fits, caution, not_checked, does_not_fit, incomplete), each issue with
+        why and what to do, the reporting guideline, and the sample-size methods that suit the question. The
+        verdict judges the menu choices only, not the wording."""
         with session() as conn:
             out = framing_svc.set_framing(conn, claude("frame_research_question", source=source), topic,
                                       framing.model_dump(exclude_unset=True))

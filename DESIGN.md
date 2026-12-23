@@ -164,8 +164,10 @@ pure, tested modules under `thesis_studio/research/`; migration 0002 adds `topic
   conflicts (case-control cannot give prevalence or risk ratios; cross-sectional cannot give incidence)
   are errors. Required parts depend on the question type (exposure, comparator, hypothesis) and the
   design (test or case definition; for primary-data designs also unit, sampling and a sample size).
-  Verdict: does_not_fit if any error, else incomplete if anything is missing, else caution if any
-  warning, else fits. Ranking eligibility requires fits or caution (setting `research_rules`).
+  Verdict: does_not_fit if any error, else incomplete if anything is missing or a typed answer is not words
+  (keyboard mash, a placeholder), else not_checked if an answer is in a script the app cannot read, else
+  caution if any warning, else fits. The check judges the menu choices, never the wording, and says so.
+  Ranking eligibility requires fits, caution or not_checked (setting `research_rules`).
 - **Sample size** (`research/samplesize.py`): ten methods. Order of adjustments: base n0, x design effect
   (given, or 1 + (m - 1) ICC), finite population n / (1 + n/N), / (1 - expected losses), round up.
   Reference values in the tests: 385, 246, 278, 365, 59, 57 (exact hypergeometric, matches Cannon and

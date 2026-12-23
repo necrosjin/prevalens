@@ -37,7 +37,7 @@ class TopicInput:
     external_dependency: bool = False
     duration_months: float | None = None
     route: str | None = None                    # data | field | lab | mixed
-    framing: str | None = None                  # fits | caution | does_not_fit | incomplete | None (not framed)
+    framing: str | None = None                  # fits | caution | not_checked | does_not_fit | incomplete | None (not framed)
     framing_note: str | None = None
 
 
