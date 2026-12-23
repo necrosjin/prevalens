@@ -13,7 +13,7 @@ from ..db.connection import write_tx
 from ..research import design as D
 from ..research import samplesize as S
 from .audit import diff, log_change
-from .common import Actor, RuleViolation, dumps, loads, now_iso
+from .common import Actor, RuleViolation, clean, dumps, loads, now_iso
 from .profile import METHOD_NOT_CHECKED, is_plain
 from .settings import budget
 from .topics import _validation_message, cost_items, get_topic_row, topic_cost
@@ -85,6 +85,12 @@ def verdict(conn: sqlite3.Connection, topic: dict) -> tuple[str | None, str | No
     if c["verdict"] == "incomplete":
         return c["verdict"], "question not fully framed; missing " + "; ".join(c["missing"])
     return c["verdict"], D.VERDICT_TEXT[c["verdict"]]
+
+
+def question(conn: sqlite3.Connection, topic: dict) -> str | None:
+    """The research question as a sentence: the one typed on the topic, else the framed fields written out."""
+    return clean(topic["research_question"]) or \
+        (None if is_plain(conn) else D.sentence(framing_of(_row(conn, topic["id"]))))
 
 
 def cost_link(conn: sqlite3.Connection, topic: dict, plan: dict | None = None) -> dict:

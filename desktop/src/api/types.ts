@@ -93,7 +93,7 @@ export interface ScoreRow {
 }
 export interface ScoresBlock { criteria: ScoreRow[]; point_score: number | null; missing: string[]; unreviewed: string[]; suggestions: string[] }
 export interface TopicCard {
-  code: string; title: string; research_question: string | null; pathogen: string | null; host_species: string | null;
+  code: string; title: string; research_question: string | null; question: string | null; pathogen: string | null; host_species: string | null;
   study_design: string | null; route: string | null; ai_gis_component: string | null; objectives: string | null;
   methods_summary: string | null; sample_availability: string | null; sample_cost_pkr: number | null;
   sample_source: string | null; sample_size_needed: string | null; duration_months: number | null;
@@ -108,6 +108,7 @@ export interface TopicCard {
   searches: { code: string; searched_on: string; tool: string; query: string; hits: number | null; relevant: number | null; is_disconfirmation: number }[];
   disconfirmation_searches: number; gap_metrics: GapMetricsView | null;
   confidence: Confidence & { novelty_signal: number | null; novelty_flag: boolean };
+  blocking: ("gate" | "framing" | "scores" | "minimum")[];
 }
 
 export interface Criterion {
@@ -143,7 +144,7 @@ export interface Question { id: number; question: string; owner: string | null; 
 export interface Meeting { id: number; held_on: string; title: string; attendees: string | null; notes: string | null; action_items: string | null; created_at: string; created_by: Who }
 export interface Change {
   id: number; at: string; actor: Who; channel: string; tool: string | null; source: string | null; reason: string | null;
-  entity: string; entity_id: string; action: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null;
+  entity: string; entity_id: string; action: string; text: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null;
 }
 export interface Review { topic: string; title: string; criterion: string; value: number; status: ScoreStatus; justification: string; created_at: string }
 

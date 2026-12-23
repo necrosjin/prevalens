@@ -27,26 +27,33 @@ from .simulate import simulate
 from .tipping import score_tipping, weight_tipping
 
 
-def _reasons(t: TopicInput, p: Params) -> list[tuple[str, bool]]:
-    """(reason, excludes): excludes is True for a real failure, False for an item still open."""
+def _reasons(t: TopicInput, p: Params) -> list[tuple[str, bool, str]]:
+    """(reason, excludes, rule): excludes is True for a real failure, False for an item still open. rule is the one
+    not met: gate, framing, scores or minimum."""
     reasons = []
     if t.gate != "pass":
-        reasons.append(("failed the feasibility gate", True) if t.gate == "fail" else ("gate checks still open", False))
+        reasons.append(("failed the feasibility gate", True, "gate") if t.gate == "fail" else
+                       ("gate checks still open", False, "gate"))
     if p.require_framing and t.framing not in ("fits", "caution", "not_checked"):
-        reasons.append((t.framing_note or "research question not framed yet", t.framing == "does_not_fit"))
+        reasons.append((t.framing_note or "research question not framed yet", t.framing == "does_not_fit", "framing"))
     values = {k: s.value for k, s in t.scores.items()}
     missing = missing_criteria(values, p.weights)
     if missing:
-        reasons.append(("not scored: " + ", ".join(missing), False))
+        reasons.append(("not scored: " + ", ".join(missing), False, "scores"))
     for k, floor in p.floors.items():
         if p.weights.get(k, 0) > 0 and values.get(k) is not None and values[k] < floor:
-            reasons.append((f"{k} {values[k]:g} is below the minimum {floor:g}", True))
+            reasons.append((f"{k} {values[k]:g} is below the minimum {floor:g}", True, "minimum"))
     return reasons
 
 
 def eligibility(t: TopicInput, p: Params) -> list[str]:
     """Reasons a topic cannot be ranked; empty when it can."""
-    return [r for r, _ in _reasons(t, p)]
+    return [r for r, _, _ in _reasons(t, p)]
+
+
+def rules_not_met(t: TopicInput, p: Params) -> list[str]:
+    """The same as eligibility(), by rule (gate, framing, scores, minimum), each one once."""
+    return list(dict.fromkeys(rule for _, _, rule in _reasons(t, p)))
 
 
 def blocking_and_excluding(t: TopicInput, p: Params) -> tuple[list[str], list[str]]:
@@ -54,7 +61,7 @@ def blocking_and_excluding(t: TopicInput, p: Params) -> tuple[list[str], list[st
     (a gate check failed, the design cannot answer the question, a score below its minimum). A topic with only
     open items is ranked provisionally; one with any real failure is not ranked."""
     rs = _reasons(t, p)
-    return [r for r, x in rs if not x], [r for r, x in rs if x]
+    return [r for r, x, _ in rs if not x], [r for r, x, _ in rs if x]
 
 
 def rank(topics: list[TopicInput], p: Params, comparisons: Mapping[tuple[str, str], int] | None = None) -> dict:

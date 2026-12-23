@@ -35,7 +35,7 @@ export function RankingPage() {
       <Judgement r={r} />
       <Section title="Robust ranking" aside="ordered by the chance of staying in the top 3">
         {r.ranked.length ? <RankTable r={r} /> : (
-          <Empty title="Nothing can be ranked yet">A topic is ranked once it passes every gate check and every weighted criterion is scored.</Empty>
+          <Empty title="Nothing can be ranked yet">A topic is ranked once it passes every gate check{plain ? " and" : ","} every weighted criterion is scored{plain ? "" : " and its design can answer its question"}.</Empty>
         )}
       </Section>
       {(r.provisional ?? []).length > 0 && (

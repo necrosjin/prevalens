@@ -26,21 +26,26 @@ def _validation_message(what: str, e: ValidationError) -> str:
         f"{'.'.join(map(str, err['loc'])) or 'value'}: {err['msg']}" for err in e.errors())
 
 
+HEALTH_ONLY = "Health and biology fields only"      # for Claude: the schema is the same for every student
+
+
 class TopicFields(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     research_question: str | None = None
-    pathogen: str | None = None
-    host_species: str | None = None
-    study_design: str | None = None
-    route: Literal["data", "lab", "field", "mixed"] | None = None
-    ai_gis_component: str | None = None
+    pathogen: str | None = Field(default=None, description=HEALTH_ONLY)
+    host_species: str | None = Field(default=None, description=HEALTH_ONLY)
+    study_design: str | None = Field(default=None, description=HEALTH_ONLY)
+    route: Literal["data", "lab", "field", "mixed"] | None = Field(
+        default=None, description="How the work is done; lab is for health and biology fields")
+    ai_gis_component: str | None = Field(default=None, description=HEALTH_ONLY)
     objectives: str | None = None
     methods_summary: str | None = None
-    sample_availability: Literal["easy", "moderate", "hard"] | None = None
-    sample_cost_pkr: float | None = Field(default=None, ge=0)
-    sample_source: str | None = None
-    sample_size_needed: str | None = None
+    sample_availability: Literal["easy", "moderate", "hard"] | None = Field(
+        default=None, description="How easy the data or sources are to get (in health and biology, the samples)")
+    sample_cost_pkr: float | None = Field(default=None, ge=0, description=HEALTH_ONLY)
+    sample_source: str | None = Field(default=None, description="Where the data or sources come from (in health and biology, the samples)")
+    sample_size_needed: str | None = Field(default=None, description=HEALTH_ONLY)
     duration_months: float | None = Field(default=None, gt=0)
     external_dependency: str | None = None
     cost_low_pkr: float | None = Field(default=None, ge=0)
@@ -57,8 +62,8 @@ class TopicFields(BaseModel):
 
 
 class TopicIn(TopicFields):
-    cell: str | None = Field(default=None, description="Topic-map cell code, for fields with a map (optional with lens items)")
-    lens_items: list[str] = Field(default_factory=list, description="Lens item codes, e.g. CR-01, ME-03, for fields with lenses")
+    cell: str | None = Field(default=None, description=f"Topic-map cell code (optional with lens items). {HEALTH_ONLY}")
+    lens_items: list[str] = Field(default_factory=list, description=f"Lens item codes, e.g. CR-01, ME-03. {HEALTH_ONLY}")
     title: str = Field(min_length=5)
     variant_of: str | None = Field(default=None, description="Code of the topic this one is a variant of")
     status: Literal["idea", "candidate"] = "idea"
@@ -68,7 +73,7 @@ class CostItemIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     category: Literal["samples", "tests", "travel", "consumables", "equipment", "software",
-                      "publication", "ethics", "other"]
+                      "publication", "ethics", "other"] = Field(description="samples and tests: health and biology fields only")
     description: str = Field(min_length=1)
     quantity: float = Field(default=1, ge=0)
     unit_cost_low_pkr: float = Field(ge=0)
@@ -76,8 +81,8 @@ class CostItemIn(BaseModel):
     source: str | None = None
     is_quote: bool = False
     scales_with: Literal["samples", "clusters"] | None = Field(
-        default=None, description="Quantity follows the sample plan: samples or clusters x per_unit")
-    per_unit: float = Field(default=1, ge=0, description="Units per sample (or per cluster), e.g. 2 tests per sample")
+        default=None, description=f"Quantity follows the sample plan: samples or clusters x per_unit. {HEALTH_ONLY}")
+    per_unit: float = Field(default=1, ge=0, description=f"Units per sample (or per cluster), e.g. 2 tests per sample. {HEALTH_ONLY}")
 
     @model_validator(mode="after")
     def _range(self):

@@ -278,6 +278,35 @@ def test_the_connector_fits_the_subject_and_says_the_method_is_not_checked(tmp_p
     assert_neutral("wrong source", mcp.error("search_literature", {"query": "x", "sources": ["pubmed"]}))
 
 
+def described(schema):
+    """(name, description and choices) of every field in a tool's schema, nested ones too."""
+    if isinstance(schema, dict):
+        for name, field in (schema.get("properties") or {}).items():
+            choices = [c for part in [field, *field.get("anyOf", [])] for c in part.get("enum", [])]
+            yield name, " ".join([name.replace("_", " "), field.get("description", ""), *map(str, choices)])
+        for v in schema.values():
+            yield from described(v)
+    elif isinstance(schema, list):
+        for v in schema:
+            yield from described(v)
+
+
+def test_tool_descriptions_mark_what_is_only_for_health_and_biology(tmp_path, me):
+    """The schemas are the same for every student, so a word of those fields needs the hint where it stands."""
+    path = tmp_path / "g.db"
+    general(open_database(path), me).close()
+    unmarked = []
+    for tool in Session(path).tools():
+        if tool.name in REFUSED:
+            if "health and biology fields only" not in tool.description.lower():
+                unmarked.append((tool.name, "the whole tool"))
+            continue
+        for name, text in [("", tool.description), *described(tool.input_schema)]:
+            if any(p.search(text) for p in (FIELD_WORDS, HIDDEN_PARTS)) and "health and biology" not in text.lower():
+                unmarked.append((tool.name, name, text[:80]))
+    assert not unmarked, "\n".join(map(str, unmarked))
+
+
 def test_the_connector_is_unchanged_for_other_fields(tmp_path, me):
     path = tmp_path / "h.db"
     conn = open_database(path)

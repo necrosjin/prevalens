@@ -9,7 +9,7 @@ import sqlite3
 from datetime import date
 
 from ..db.connection import write_tx
-from ..ranking.engine import rank
+from ..ranking.engine import rank, rules_not_met
 from ..ranking.model import EvidenceItem, Params, ScoreInput, TopicInput
 from . import framing, gaps
 from .audit import last_change_id, log_change
@@ -265,7 +265,7 @@ def pick_report(conn: sqlite3.Connection, result: dict, pick: dict) -> dict:
 
     return {
         "slot": pick["slot"], "slot_label": SLOT_TEXT.get(pick["slot"], pick["slot"]), "code": code, "title": t["title"],
-        "research_question": t["research_question"], "why": why, "risks": risks or ["No major risk flagged."],
+        "research_question": framing.question(conn, t), "why": why, "risks": risks or ["No major risk flagged."],
         "cost": {"low_pkr": cost["low_pkr"], "high_pkr": cost["high_pkr"], "band": cost["band"], "basis": cost["basis"]},
         "samples": {"availability": t["sample_availability"], "source": t["sample_source"], "cost_per_sample_pkr": t["sample_cost_pkr"]},
         "key_papers": papers,
@@ -330,6 +330,11 @@ def list_snapshots(conn: sqlite3.Connection, limit: int = 50) -> list[dict]:
         d["final_three"] = [p["code"] for p in res["final_three"]["picks"]]
         out.append(d)
     return out
+
+
+def what_blocks(conn: sqlite3.Connection, topic: dict) -> list[str]:
+    """What still keeps one topic out of the ranking, by the engine's own rule; empty when nothing does."""
+    return rules_not_met(topic_input(conn, topic, set()), params_from_settings(conn))
 
 
 def topic_confidence_block(conn: sqlite3.Connection, code: str) -> dict:

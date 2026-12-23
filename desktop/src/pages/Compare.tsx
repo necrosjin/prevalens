@@ -8,7 +8,7 @@ import { ConfidenceBadge } from "../components/gaps";
 import { Icon } from "../components/Icon";
 import { TOPIC_STATUS, score } from "../lib/format";
 import { useAction, useData, useToast } from "../lib/hooks";
-import { useProfile } from "../lib/profile";
+import { METHOD_NOT_CHECKED, useProfile } from "../lib/profile";
 
 const MAX = 3;
 const ON_LIST = (s: TopicStatus) => s === "shortlisted" || s === "finalist" || s === "chosen";
@@ -31,6 +31,7 @@ function bestOf(values: (number | null)[]): number {
 
 export function ComparePage() {
   const toast = useToast();
+  const plain = useProfile()?.plain;
   const list = useData<TopicRow[]>(["topics", "all"], "/api/topics");
   const [chosen, setChosen] = useState<string[]>(() => {
     try { return JSON.parse(sessionStorage.getItem("compare") || "[]"); } catch { return []; }
@@ -76,6 +77,7 @@ export function ComparePage() {
         </div>} />
       {error ? <ErrorBox error={error} /> : list.error ? <ErrorBox error={list.error} /> : !d ? <Loading what="Topics" /> : (
         <>
+          {plain && <div className="callout warn small" style={{ marginBottom: 12 }}>{METHOD_NOT_CHECKED}</div>}
           {topics.length > 0 && (
             <div className="cmp-picker card">
               {Array.from({ length: Math.min(MAX, slots.length + 1, topics.length) }, (_, i) => (
@@ -199,10 +201,11 @@ function ScoreCell({ code, s, papers, best }: { code: string; s: DecisionScore; 
 }
 
 function Checks({ items }: { items: DecisionTopic["checks"] }) {
-  if (!items.length) return <span className="ink-2">None. Every check is passed.</span>;
+  const shown = items.filter((c) => c.why !== METHOD_NOT_CHECKED);      // said once, at the top of the page
+  if (!shown.length) return <span className="ink-2">None. Every {shown.length < items.length ? "other check" : "check"} is passed.</span>;
   return (
     <ul className="cmp-list">
-      {items.map((c) => <li key={c.label + c.why}><Badge tone={CHECK[c.result].tone}>{CHECK[c.result].label}</Badge> {c.label}
+      {shown.map((c) => <li key={c.label + c.why}><Badge tone={CHECK[c.result].tone}>{CHECK[c.result].label}</Badge> {c.label}
         <div className="ink-2">{c.why}</div></li>)}
     </ul>
   );

@@ -64,7 +64,7 @@ export function DataPage() {
             </table>
           </div>
         )}
-        <div className="small muted" style={{ marginTop: 10 }}>To restore a backup, close the app and copy the backup file over data\thesis_studio.db.</div>
+        <div className="small muted" style={{ marginTop: 10 }}>To restore a backup, close the app and copy the backup file over thesis_studio.db in the data folder.</div>
       </Section>
     </div>
   );

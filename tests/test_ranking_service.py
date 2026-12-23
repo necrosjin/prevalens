@@ -4,11 +4,12 @@ import pytest
 from thesis_studio.services import ranking
 from thesis_studio.services.cards import get_topic
 from thesis_studio.services.common import RuleViolation
+from thesis_studio.services.decision import decision
 from thesis_studio.services.framework import update_cell
 from thesis_studio.services.papers import add_papers
 from thesis_studio.services.scoring import propose_scores, review_score, set_score
 from thesis_studio.services.searches import log_search
-from thesis_studio.services.settings import set_setting
+from thesis_studio.services.settings import set_setting, update_criterion
 from thesis_studio.services.topics import add_topic, set_cost_breakdown, set_gate_result, update_topic
 from thesis_studio.services.evidence import link_evidence
 from thesis_studio.services.framing import set_framing
@@ -91,6 +92,38 @@ def test_unreviewed_scores_block_the_final_three(world, db, claude):
     r = ranking.compute(db)
     assert r["finalists"] == [] and not r["final_three"]["ready"]
     assert "waiting for your review" in r["final_three"]["reasons"][-1]
+
+
+def test_the_topic_page_lists_only_what_the_engine_waits_for(world, db, me):
+    def blocking(code):
+        r = ranking.compute(db)
+        out = get_topic(db, code)["blocking"]
+        assert (out == []) == (code in [x["code"] for x in r["ranked"]])
+        return out
+    db.execute("DELETE FROM searches WHERE topic_id = (SELECT id FROM topics WHERE code = 'T-001')")
+    log_search(db, me, {"tool": "OpenAlex", "query": "another topic", "topic": "T-002"})
+    assert get_topic(db, "T-001")["disconfirmation_searches"] == 0 and blocking("T-001") == []
+    set_framing(db, me, "T-002", {"design": ""})
+    assert blocking("T-002") == ["framing"]
+    set_gate_result(db, me, "T-003", "ethics", "unknown", "Not asked yet")
+    assert blocking("T-003") == ["gate"]
+    update_criterion(db, me, "novelty", floor=3)
+    assert blocking("T-001") == ["minimum"]
+    code = add_topic(db, me, {"cell": "GI-I", "title": "A topic with nothing filled in"})
+    assert blocking(code) == ["gate", "framing", "scores"]
+    set_setting(db, me, "research_rules", {"require_framing": False})
+    assert blocking("T-002") == []
+
+
+def test_a_framed_topic_shows_its_question_even_when_nobody_typed_one(world, db, me):
+    written = get_topic(db, "T-001")["question"]
+    assert get_topic(db, "T-001")["research_question"] is None
+    assert "Livestock in Punjab" in written and "Reported outbreaks" in written
+    assert next(t for t in decision(db, ["T-001"])["topics"])["question"] == written
+    assert {p["research_question"] for p in ranking.compute(db)["final_three"]["report"]} == {written}
+    update_topic(db, me, "T-001", {"research_question": "Where do outbreaks cluster?"})
+    assert get_topic(db, "T-001")["question"] == "Where do outbreaks cluster?"
+    assert get_topic(db, add_topic(db, me, {"cell": "GI-I", "title": "A topic with nothing filled in"}))["question"] is None
 
 
 def test_dropped_topics_are_left_out(world, db, claude):

@@ -66,7 +66,7 @@ export function useLiveUpdates(): boolean {
           const recent = await api.get<Change[]>(`/api/history?limit=${Math.min(20, id - last.current)}`);
           const fromClaude = recent.filter((c) => c.actor === "claude");
           if (fromClaude.length) {
-            toast(`Claude made ${fromClaude.length} change${fromClaude.length > 1 ? "s" : ""}: ${describe(fromClaude[0])}`, "claude");
+            toast(`Claude made ${fromClaude.length} change${fromClaude.length > 1 ? "s" : ""}: ${fromClaude[0].text}`, "claude");
           }
           void qc.invalidateQueries();
         }
@@ -80,17 +80,6 @@ export function useLiveUpdates(): boolean {
     return () => { stopped = true; };
   }, [qc, toast]);
   return online;
-}
-
-export function describe(c: Change): string {
-  const id = c.entity_id.replace("->", " → ").replace(":", " · ");
-  if (c.entity === "evidence_link") return `${c.action === "unlink" ? "unlinked" : "linked"} ${id}`;
-  if (c.entity === "score") return `scored ${id}`;
-  if (c.entity === "gate_result") return `gate check ${id}`;
-  if (c.entity === "cost_breakdown") return `cost breakdown of ${id}`;
-  const what = c.entity.replace(/_/g, " ");
-  const verb = c.action === "create" ? "added" : c.action === "archive" ? "archived" : "updated";
-  return `${verb} ${what} ${id}`;
 }
 
 // ------------------------------------------------------------------ theme

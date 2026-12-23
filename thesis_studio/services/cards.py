@@ -6,9 +6,10 @@ import sqlite3
 from ..ranking.score import missing_criteria, point_score
 from . import gaps
 from .common import loads
-from .ranking import topic_confidence_block
+from .ranking import topic_confidence_block, what_blocks
 from .evidence import evidence_for
 from .framework import STATUS_LABELS, get_cell_by_id
+from .framing import question
 from .records import list_open_questions
 from .scoring import current_scores, pending_reviews, score_values
 from .searches import DISCONFIRMS
@@ -51,6 +52,7 @@ def get_topic(conn: sqlite3.Connection, code: str) -> dict:
                               "sample_cost_pkr", "sample_source", "sample_size_needed", "duration_months",
                               "external_dependency", "status", "status_reason", "notes", "archived",
                               "created_at", "created_by", "updated_at")}
+    card["question"] = question(conn, t)
     card["openalex_queries"] = loads(t["openalex_queries"], {})
     card["variant_of"] = variant["code"] if variant else None
     card["cell"] = None if cell is None else {
@@ -76,6 +78,7 @@ def get_topic(conn: sqlite3.Connection, code: str) -> dict:
     from .literature import latest_novelty_check
     card["novelty_check"] = latest_novelty_check(conn, topic_id=t["id"])
     card["confidence"] = topic_confidence_block(conn, t["code"])
+    card["blocking"] = what_blocks(conn, t)
     return card
 
 

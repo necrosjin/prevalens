@@ -71,7 +71,7 @@ def _topic(conn: sqlite3.Connection, t: dict, ranked: dict, weights: dict[str, f
     prof = get_profile(conn)
     low, high = cost["low_pkr"], cost["high_pkr"]
     return {
-        "code": t["code"], "title": t["title"], "question": clean(t["research_question"]), "status": t["status"],
+        "code": t["code"], "title": t["title"], "question": framing.question(conn, t), "status": t["status"],
         "standing": ranked["standing"], "confidence": ranked["confidence"]["label"], "risk": ranked["risk"]["value"],
         "scored": sum(s["value"] is not None for s in weighted), "criteria": len(weighted),
         "total": part and part["point_score"], "range": part and part["score_range"], "scores": scores,

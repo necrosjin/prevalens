@@ -47,14 +47,16 @@ from .services.extraction import set_appraisal as extraction_svc_appraise
 from .services.extraction import set_extraction as extraction_svc_set
 from .services import framing as framing_svc
 from .services.framing import FramingIn
-from .services.topics import CostItemIn, TopicIn
+from .services.topics import HEALTH_ONLY, CostItemIn, TopicIn
 
 log = logging.getLogger("thesis_studio.mcp")
 
 GapType = Literal["evidence", "knowledge", "practical", "methodological", "empirical", "theoretical", "population"]
 GAP_TYPE_HELP = ("Miles (2017): evidence (findings disagree), knowledge (not studied), practical (practice differs "
                  "from research), methodological (weak methods), empirical (not tested with data here), theoretical "
-                 "(theory does not explain it), population (a group, species or region left out)")
+                 "(theory does not explain it), population (a group, place or period left out)")
+# The tool schemas are the same for every student, so what only some fields have is marked where it stands.
+CELL_HELP = f"A topic-map cell code, e.g. GI-I. {HEALTH_ONLY}"
 
 NOT_SET_UP = f"""\
 {config.APP_NAME} (connector thesis-studio) helps a student choose a thesis topic. This database is not set
@@ -267,13 +269,13 @@ class PaperArg(BaseModel):
     journal: str | None = None
     country: str | None = Field(default=None, description="Where the study was done")
     study_design: str | None = None
-    sample_size: str | int | None = None
-    host_species: str | None = None
+    sample_size: str | int | None = Field(default=None, description="How many people, records or texts (in health and biology, samples) were studied")
+    host_species: str | None = Field(default=None, description=HEALTH_ONLY)
     key_findings: str | None = None
     abstract: str | None = None
     url: str | None = None
     evidence_type: str = Field(default="primary", description="systematic_review, review, primary, preprint or grey")
-    source_tool: str | None = Field(default=None, description="The connector that found it: PubMed, Consensus, ...")
+    source_tool: str | None = Field(default=None, description="The connector that found it: OpenAlex, Consensus, ...")
     citation_key: str | None = None
     tags: list[str] = Field(default_factory=list)
     stated_gaps: list[str] = Field(default_factory=list, description=
@@ -348,7 +350,8 @@ def build_server(db_path: str | Path) -> MCPServer:
     # ------------------------------------------------------------------ disease map
     @server.tool(annotations=READ)
     def get_framework() -> dict[str, Any]:
-        """The disease map: every cell (code, tier, body system, example diseases, status, paper and topic
+        """Health and biology fields only.
+        The disease map: every cell (code, tier, body system, example diseases, status, paper and topic
         counts, short notes). Use the cell codes with the other tools."""
         with session(guided=True) as conn:
             fw = framework.get_framework(conn)
@@ -360,7 +363,8 @@ def build_server(db_path: str | Path) -> MCPServer:
 
     @server.tool(annotations=READ)
     def get_cell(cell: str) -> dict[str, Any]:
-        """One map cell in full: evidence notes, linked papers, topics and searches."""
+        """Health and biology fields only.
+        One map cell in full: evidence notes, linked papers, topics and searches."""
         with session(guided=True) as conn:
             c = framework.get_cell(conn, cell)
             c["evidence"] = evidence_svc.evidence_for(conn, cell_id=c["id"])
@@ -381,7 +385,8 @@ def build_server(db_path: str | Path) -> MCPServer:
         summary: str | None = None,
         source: str | None = Field(default=None, description="Connector or source behind the change"),
     ) -> dict[str, Any]:
-        """Set a cell's status (verified = checked; promising = checked and chosen for topics; dropped =
+        """Health and biology fields only.
+        Set a cell's status (verified = checked; promising = checked and chosen for topics; dropped =
         rejected) and/or its evidence notes. Only the fields you pass change."""
         with session(guided=True) as conn:
             fields = {k: v for k, v in {"status": status, "examples": examples, "burden_note": burden_note,
@@ -410,7 +415,7 @@ def build_server(db_path: str | Path) -> MCPServer:
         doi: str | None = None,
         pmid: str | None = None,
         topic: str | None = Field(default=None, description="Papers linked to this topic code"),
-        cell: str | None = Field(default=None, description="Papers linked to this cell code"),
+        cell: str | None = Field(default=None, description=f"Papers linked to this cell. {CELL_HELP}"),
         tag: str | None = None,
         year_from: int | None = None,
         limit: int = Field(default=20, ge=1, le=100),
@@ -510,11 +515,11 @@ def build_server(db_path: str | Path) -> MCPServer:
                                        "novelty); method: method precedent; against: evidence against importance "
                                        "or feasibility; context: background"),
         topic: str | None = None,
-        cell: str | None = None,
+        cell: str | None = Field(default=None, description=CELL_HELP),
         gap: str | None = Field(default=None, description="Gap code (G-0001) when role is names_gap"),
         note: str | None = None,
     ) -> dict[str, Any]:
-        """Link papers to one topic or one map cell, saying how they bear on it."""
+        """Link papers to one topic (or, in health and biology fields, one map cell), saying how they bear on it."""
         with session() as conn:
             return {"results": evidence_svc.link_evidence(conn, claude("link_evidence"), list(papers), role,
                                                       topic=topic, cell=cell, gap=gap, note=note)}
@@ -522,7 +527,8 @@ def build_server(db_path: str | Path) -> MCPServer:
     # ------------------------------------------------------------------ searches
     @server.tool(annotations=WRITE)
     def log_search(
-        tool: str = Field(description="PubMed, OpenAlex, Consensus, Elicit, medRxiv, Wiley, Clinical Trials, Perplexity..."),
+        tool: str = Field(description="Where you searched: OpenAlex, Crossref, Consensus, Elicit, Wiley, "
+                                      "Perplexity...; in health and biology also PubMed, medRxiv, Clinical Trials"),
         query: str = Field(description="The exact query"),
         hits: int | None = Field(default=None, ge=0),
         relevant: int | None = Field(default=None, ge=0),
@@ -530,7 +536,7 @@ def build_server(db_path: str | Path) -> MCPServer:
         filters: str | None = None,
         notes: str | None = None,
         topic: str | None = None,
-        cell: str | None = None,
+        cell: str | None = Field(default=None, description=CELL_HELP),
         is_disconfirmation: bool = Field(default=False, description="True when looking for work that would kill the topic's novelty "
                                          "(not counted when hits is 0)"),
         result_papers: list[str] = Field(default_factory=list, description="Codes of library papers this search found"),
@@ -547,7 +553,7 @@ def build_server(db_path: str | Path) -> MCPServer:
     # ------------------------------------------------------------------ topics
     @server.tool(annotations=WRITE)
     def add_topic(topic: TopicIn, source: str | None = None) -> dict[str, Any]:
-        """Create a topic. In a field with a topic map it needs a promising map cell or lens item. Costs are in the
+        """Create a topic. In health and biology fields it needs a promising map cell or lens item. Costs are in the
         profile's currency. Returns the topic code."""
         with session() as conn:
             code = topics.add_topic(conn, claude("add_topic", source), topic)
@@ -557,12 +563,14 @@ def build_server(db_path: str | Path) -> MCPServer:
     def update_topic(
         topic: str,
         changes: dict[str, Any] = Field(description=(
-            "Fields to change: title, research_question, pathogen, host_species, study_design, route "
-            "(data|lab|field|mixed), ai_gis_component, objectives, methods_summary, sample_availability "
-            "(easy|moderate|hard), sample_cost_pkr, sample_source, sample_size_needed, duration_months, "
+            "Fields to change: title, research_question, objectives, methods_summary, duration_months, "
             "external_dependency, cost_low_pkr, cost_high_pkr, openalex_queries ({core, method}), notes, "
-            "cell, variant_of, status (idea|candidate|dropped)")),
-        reason: str | None = Field(default=None, description="Required when dropping a topic or changing its cell"),
+            "variant_of, status (idea|candidate|dropped), route (data|field|mixed, or lab in health and biology), "
+            "sample_availability (easy|moderate|hard: how easy the data or sources are to get), sample_source (where "
+            "they come from). Health and biology fields only: pathogen, host_species, study_design, "
+            "ai_gis_component, sample_cost_pkr, sample_size_needed, cell")),
+        reason: str | None = Field(default=None, description="Required when dropping a topic (in health and biology "
+                                                               "fields also when changing its cell)"),
     ) -> dict[str, Any]:
         """Edit a topic. Claude may set status to idea, candidate or dropped only."""
         with session() as conn:
@@ -571,8 +579,9 @@ def build_server(db_path: str | Path) -> MCPServer:
 
     @server.tool(annotations=WRITE)
     def set_cost_breakdown(topic: str, items: list[CostItemIn], source: str | None = None) -> dict[str, Any]:
-        """Replace the topic's cost breakdown (in the profile's currency). Each item: category (samples, tests, travel, consumables,
-        equipment, software, publication, ethics, other), description, quantity, unit_cost_low_pkr,
+        """Replace the topic's cost breakdown (in the profile's currency). Each item: category (travel, consumables,
+        equipment, software, publication, ethics, other; in health and biology also samples, tests), description,
+        quantity, unit_cost_low_pkr,
         unit_cost_high_pkr, source, is_quote. The budget gate check is computed from the total; it is null
         when there is no budget to check against."""
         with session() as conn:
@@ -594,11 +603,11 @@ def build_server(db_path: str | Path) -> MCPServer:
     @server.tool(annotations=READ)
     def list_topics(
         status: Literal["idea", "candidate", "shortlisted", "finalist", "chosen", "dropped"] | None = None,
-        cell: str | None = None,
-        tier: Literal["severe", "intermediate", "low"] | None = None,
+        cell: str | None = Field(default=None, description=CELL_HELP),
+        tier: Literal["severe", "intermediate", "low"] | None = Field(default=None, description=f"A map column. {HEALTH_ONLY}"),
         gate: Literal["pass", "pending", "fail"] | None = None,
         text: str | None = None,
-        lens_item: str | None = Field(default=None, description="Only topics using this lens item, e.g. CR-01"),
+        lens_item: str | None = Field(default=None, description=f"Only topics using this lens item, e.g. CR-01. {HEALTH_ONLY}"),
     ) -> dict[str, Any]:
         """Topics in compact form, sorted by weighted score (unscored last)."""
         with session() as conn:
@@ -608,7 +617,7 @@ def build_server(db_path: str | Path) -> MCPServer:
     @server.tool(annotations=WRITE)
     def set_gate_result(
         topic: str,
-        check: str = Field(description="Gate check key from get_settings, e.g. samples, tests, ethics, timeline"),
+        check: str = Field(description="Gate check key from get_settings, e.g. ethics, timeline"),
         result: Literal["pass", "fail", "unknown"] = Field(description="Unknown is never treated as a pass"),
         justification: str = Field(min_length=1),
         evidence: str | None = Field(default=None, description="A paper code, a price list, a source"),
@@ -632,7 +641,8 @@ def build_server(db_path: str | Path) -> MCPServer:
         """The robust ranking: for each rankable topic its weighted score, expected score and chance of
         staying in the top 3 over 10,000 simulated weightings and score errors, its likely rank range,
         and its confidence. 'provisional' lists topics held back only by open items (gate checks undecided,
-        question not framed, criteria unscored): their score over the criteria scored so far, renormalised,
+        criteria unscored, or in health and biology fields the question not framed): their score over the criteria
+        scored so far, renormalised,
         and the range the full score could reach, with what still blocks them. They are an interim view and
         never reach the finalists or the final three. 'not_ranked' lists topics with a real failure."""
         with session() as conn:
@@ -675,7 +685,7 @@ def build_server(db_path: str | Path) -> MCPServer:
 
     @server.tool(annotations=READ)
     def get_final_three() -> dict[str, Any]:
-        """The recommended three topics (safe, ambitious, balanced) with why each won, risks, cost and samples,
+        """The recommended three topics (safe, ambitious, balanced) with why each won, risks, cost,
         key papers, what would change it, and questions for the supervisor. If not ready, says what is missing
         (e.g. fewer than 3 rankable topics, or scores the student has not reviewed)."""
         with session() as conn:
@@ -688,14 +698,15 @@ def build_server(db_path: str | Path) -> MCPServer:
     @server.tool(annotations=WRITE)
     def refresh_gap_metrics(
         topic: str | None = None,
-        cell: str | None = None,
+        cell: str | None = Field(default=None, description=CELL_HELP),
         core_query: str | None = Field(default=None, description="OpenAlex title/abstract query, e.g. "
-                                       "'salmonella AND poultry AND (market OR retail)'. Saved on the topic."),
-        method_query: str | None = Field(default=None, description="Same topic with AI/GIS terms, e.g. "
-                                         "'salmonella AND poultry AND (GIS OR spatial OR \"machine learning\")'"),
+                                       "'homework AND reading AND (secondary OR adolescent)'. Saved on the topic."),
+        method_query: str | None = Field(default=None, description="The same topic with the student's own methods, e.g. "
+                                         "'homework AND reading AND (\"machine learning\" OR interview)'"),
     ) -> dict[str, Any]:
-        """Fetch OpenAlex publication counts for a topic or cell (total, home country, home region, growth, recent
-        reviews and preprints, AI/GIS work) and, where the field has one, the novelty signal they imply. The signal
+        """Fetch OpenAlex publication counts for a topic (total, home country, home region, growth, recent reviews
+        and preprints, work with the student's methods) and, in health and biology fields, the novelty signal they
+        imply. The signal
         is a check on the novelty score, not the score itself; a gap of 2 or more is flagged."""
         with session() as conn:
             return gaps.refresh(conn, claude("refresh_gap_metrics", source="OpenAlex"), topic=topic, cell=cell,
@@ -704,7 +715,8 @@ def build_server(db_path: str | Path) -> MCPServer:
     # ------------------------------------------------------------------ topic lenses and sources
     @server.tool(annotations=READ)
     def get_lenses() -> dict[str, Any]:
-        """The topic lenses (causes and risks, groups at risk, health system, data sources, methods, cost,
+        """Health and biology fields only.
+        The topic lenses (causes and risks, groups at risk, health system, data sources, methods, cost,
         priorities), each with its question and its items: code, name, status and how many papers, sources and
         topics use it."""
         with session(guided=True) as conn:
@@ -716,7 +728,8 @@ def build_server(db_path: str | Path) -> MCPServer:
 
     @server.tool(annotations=READ)
     def get_lens_item(item: str) -> dict[str, Any]:
-        """One lens item with its description, why it matters, example topics, evidence note, research-question
+        """Health and biology fields only.
+        One lens item with its description, why it matters, example topics, evidence note, research-question
         hint, linked papers, sources and topics."""
         with session(guided=True) as conn:
             return lenses.get_lens_item(conn, item)
@@ -729,7 +742,8 @@ def build_server(db_path: str | Path) -> MCPServer:
                           "role (exposure, population, setting, data, method, economic, context) and optionally "
                           "question_type, design, measure, unit keys from get_research_guide"),
                       source: str | None = None) -> dict[str, Any]:
-        """Add an item to a lens. It starts as 'to verify'."""
+        """Health and biology fields only.
+        Add an item to a lens. It starts as 'to verify'."""
         with session(guided=True) as conn:
             code = lenses.add_lens_item(conn, claude("add_lens_item", source=source), lens, name, description=description,
                                         why_it_matters=why_it_matters, examples=examples, framing_hint=framing_hint)
@@ -742,7 +756,8 @@ def build_server(db_path: str | Path) -> MCPServer:
                          evidence_note: str | None = None, description: str | None = None,
                          why_it_matters: str | None = None, examples: str | None = None,
                          source: str | None = None) -> dict[str, Any]:
-        """Change a lens item's status (with a reason) or its notes."""
+        """Health and biology fields only.
+        Change a lens item's status (with a reason) or its notes."""
         with session(guided=True) as conn:
             it = lenses.update_lens_item(conn, claude("update_lens_item", source=source, reason=reason), item,
                                          status=status, evidence_note=evidence_note, description=description,
@@ -752,7 +767,8 @@ def build_server(db_path: str | Path) -> MCPServer:
     @server.tool(annotations=WRITE)
     def link_lens_evidence(item: str, papers: list[str] = Field(min_length=1), role: ROLE = "supports_need",
                            note: str | None = None) -> dict[str, Any]:
-        """Link library papers to a lens item with a role."""
+        """Health and biology fields only.
+        Link library papers to a lens item with a role."""
         with session(guided=True) as conn:
             it = lenses.link_item_papers(conn, claude("link_lens_evidence"), item, papers, role, note)
             return {"item": it["code"], "papers": it["papers"]}
@@ -771,8 +787,9 @@ def build_server(db_path: str | Path) -> MCPServer:
     @server.tool(annotations=WRITE)
     def link_source(source: str,
                     role: Literal["supports_need", "names_gap", "priority", "data_access", "method", "context"],
-                    item: str | None = None, topic: str | None = None, note: str | None = None) -> dict[str, Any]:
-        """Link a source to one lens item or one topic."""
+                    item: str | None = Field(default=None, description=f"A lens item code, e.g. CR-01. {HEALTH_ONLY}"),
+                    topic: str | None = None, note: str | None = None) -> dict[str, Any]:
+        """Link a source to one topic (or, in health and biology fields, one lens item)."""
         with session() as conn:
             s = lenses.link_source(conn, claude("link_source"), source, role, item=item, topic=topic, note=note)
             return {"source": s["code"], "links": s["links"]}
@@ -781,7 +798,8 @@ def build_server(db_path: str | Path) -> MCPServer:
     def suggest_topic_idea(items: list[str] = Field(min_length=1, description="Lens item codes, e.g. CR-01, GR-02, ME-01"),
                            outcome: str | None = Field(default=None, description="The disease, infection or result to measure"),
                            place: str | None = None, cell: str | None = None) -> dict[str, Any]:
-        """Draft a topic from lens items: a title, research-question fields filled from the items (exposure,
+        """Health and biology fields only.
+        Draft a topic from lens items: a title, research-question fields filled from the items (exposure,
         population, design ...), why each item matters, topics that already use the same items, whether a topic
         can be created (needs a promising anchor), and what is still missing. Nothing is saved."""
         with session(guided=True) as conn:
@@ -790,7 +808,8 @@ def build_server(db_path: str | Path) -> MCPServer:
     # ------------------------------------------------------------------ research design
     @server.tool(annotations=READ)
     def get_research_guide() -> dict[str, Any]:
-        """The choices for framing a question (question types with examples, designs, measures, sampling,
+        """Health and biology fields only.
+        The choices for framing a question (question types with examples, designs, measures, sampling,
         units), which designs and measures fit which question type, the help text for each field, the
         sample-size methods with their inputs and references, the appraisal tools, the student's regions,
         evidence-map dimensions and the seven research gap types."""
@@ -812,7 +831,8 @@ def build_server(db_path: str | Path) -> MCPServer:
 
     @server.tool(annotations=WRITE)
     def frame_research_question(topic: str, framing: FramingIn, source: str | None = None) -> dict[str, Any]:
-        """Set some or all of a topic's research-question fields (an empty string clears one). Vocabulary
+        """Health and biology fields only.
+        Set some or all of a topic's research-question fields (an empty string clears one). Vocabulary
         fields: question_type, measure, design, unit, sampling (keys from get_research_guide). Returns the
         question as a sentence, the verdict (fits, caution, not_checked, does_not_fit, incomplete), each issue with
         why and what to do, the reporting guideline, and the sample-size methods that suit the question. The
@@ -825,7 +845,8 @@ def build_server(db_path: str | Path) -> MCPServer:
 
     @server.tool(annotations=READ)
     def get_research_question(topic: str) -> dict[str, Any]:
-        """A topic's framed question, design check, sample plan and how its cost follows the sample size."""
+        """Health and biology fields only.
+        A topic's framed question, design check, sample plan and how its cost follows the sample size."""
         with session(guided=True) as conn:
             return framing.get_framing(conn, topic)
 
@@ -839,7 +860,8 @@ def build_server(db_path: str | Path) -> MCPServer:
         save: bool = Field(default=False, description="Store it as the topic's sample plan (needs topic)"),
         source: str | None = Field(default=None, description="Where the input values come from (paper codes)"),
     ) -> dict[str, Any]:
-        """Calculate a sample size with the formula, the working, the reference and a sentence for the
+        """Health and biology fields only.
+        Calculate a sample size with the formula, the working, the reference and a sentence for the
         synopsis. With save=true and a topic, it becomes the topic's sample plan and cost items charged per
         sample or per cluster are updated."""
         with session(guided=True) as conn:
@@ -862,7 +884,8 @@ def build_server(db_path: str | Path) -> MCPServer:
         appraised_from: Literal["full_text", "abstract"] | None = None,
         source: str | None = None,
     ) -> dict[str, Any]:
-        """Record a paper's study details (design, country, province, host, pathogen, sample type, test,
+        """Health and biology fields only.
+        Record a paper's study details (design, country, province, host, pathogen, sample type, test,
         n tested and n positive, measure, estimate in per cent for proportions with its interval, study
         period) and answer its critical-appraisal checklist. Several hosts, pathogens or provinces are
         separated by ';'. Returns the record, the proportion with its Wilson interval, warnings, and the
@@ -891,7 +914,8 @@ def build_server(db_path: str | Path) -> MCPServer:
                                                            "contains this"),
         year_from: int | None = None,
     ) -> dict[str, Any]:
-        """Extracted studies counted in a grid, with risk of bias and estimate ranges per cell. Empty cells are
+        """Health and biology fields only.
+        Extracted studies counted in a grid, with risk of bias and estimate ranges per cell. Empty cells are
         candidate gaps. Coverage says how many papers in scope still need extracting."""
         with session(guided=True) as conn:
             m = extraction.evidence_map(conn, rows, cols, topic=topic, cell=cell, text=text, year_from=year_from)
@@ -906,13 +930,13 @@ def build_server(db_path: str | Path) -> MCPServer:
     @server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False,
                                              open_world_hint=True))
     def search_literature(
-        query: str = Field(description="Boolean query as you would type it in PubMed, e.g. "
+        query: str = Field(description="Boolean query, e.g. "
                            "'(\"social media\" OR smartphone) AND (insomnia OR sleep)'"),
         sources: list[Literal["europepmc", "pubmed", "crossref", "openalex"]] | None = Field(
             default=None, description="Default: every source used for the student's field"),
         limit: int = Field(default=25, ge=0, le=100, description="Records per source"),
         from_year: int | None = None, to_year: int | None = None,
-        topic: str | None = None, cell: str | None = None, purpose: str | None = None,
+        topic: str | None = None, cell: str | None = Field(default=None, description=CELL_HELP), purpose: str | None = None,
         add: bool = Field(default=False, description="Add the records to the library (de-duplicated by DOI and PMID)"),
         staged: bool = Field(default=True, description="With add: mark new records staged (unread) so they stay out "
                              "of the library proper until someone reads them"),
@@ -934,7 +958,7 @@ def build_server(db_path: str | Path) -> MCPServer:
                                              open_world_hint=True))
     def check_novelty(
         query: str = Field(description="The query whose novelty you are judging"),
-        topic: str | None = None, cell: str | None = None,
+        topic: str | None = None, cell: str | None = Field(default=None, description=CELL_HELP),
         from_year: int | None = None, to_year: int | None = None,
     ) -> dict[str, Any]:
         """Run one query on every machine-queryable source and compare: per-source totals, home-country and
@@ -954,7 +978,8 @@ def build_server(db_path: str | Path) -> MCPServer:
         topic: str | None = None, cell: str | None = None,
         disputed: bool = Field(default=True, description="False clears the mark"),
     ) -> dict[str, Any]:
-        """Mark the latest OpenAlex novelty signal of a topic or cell as disputed, with the reason. The counts stay;
+        """Health and biology fields only.
+        Mark the latest OpenAlex novelty signal of a topic or cell as disputed, with the reason. The counts stay;
         the ranking stops using a disputed signal, and the app shows it as disputed."""
         with session(guided=True) as conn:
             return gaps.dispute(conn, claude("dispute_novelty_signal"), topic=topic, cell=cell, reason=reason,
@@ -994,7 +1019,7 @@ def build_server(db_path: str | Path) -> MCPServer:
                                   for d in rows], "total": len(rows)}
 
     @server.tool(annotations=READ)
-    def get_history(code: str | None = Field(default=None, description="A topic, paper, cell or other code; "
+    def get_history(code: str | None = Field(default=None, description="A topic, paper or other code; "
                                                                         "empty for everything"),
                     limit: int = Field(default=30, ge=1, le=200)) -> dict[str, Any]:
         """Recent changes (who, when, what, before and after). For a topic code, includes its scores,

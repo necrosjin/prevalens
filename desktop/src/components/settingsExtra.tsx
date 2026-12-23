@@ -96,7 +96,7 @@ export function RankingSettingsEditor({ s }: { s: SettingsResponse }) {
   }, "Ranking settings saved");
   const input = (k: string, step = "any") => <input type="number" step={step} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />;
   return (
-    <Section title="Ranking settings" aside="the defaults are the method agreed in DESIGN.md">
+    <Section title="Ranking settings" aside="the defaults work as they are; change them only if you have a reason">
       <details className="card">
         <summary className="strong" style={{ cursor: "pointer" }}>Show the ranking's settings</summary>
         <div className="stack loose" style={{ marginTop: 16 }}>

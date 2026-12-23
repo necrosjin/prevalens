@@ -31,7 +31,7 @@ export function SearchesPage() {
         actions={<button className="btn btn-primary" onClick={() => setAdding(true)}><Icon name="plus" size={15} />Log search</button>} />
       {isLoading ? <Loading /> : error ? <ErrorBox error={error} /> : !data?.length ? (
         <Empty title="No searches logged yet" action={<button className="btn" onClick={() => setAdding(true)}>Log the first search</button>}>
-          The research chat logs its searches here automatically once it is connected (stage 2).
+          Once Claude is connected, the searches it runs are logged here.
         </Empty>
       ) : (
         <>

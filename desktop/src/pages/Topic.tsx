@@ -31,14 +31,17 @@ export function TopicPage() {
   const weighted = s.criteria.filter((c) => c.weight > 0).length;
   const gateOpen = t.gate.checks.filter((c) => c.result !== "pass" && c.result !== "fail").length;
   const gateFailed = t.gate.checks.filter((c) => c.result === "fail").length;
-  const todo: [string, Tab, string][] = [
-    ...(s.unreviewed.length + s.suggestions.length ? [[`${s.unreviewed.length + s.suggestions.length} scores to review`, "scores", "accent"] as [string, Tab, string]] : []),
-    ...(s.missing.length ? [[`${s.missing.length} criteria not scored`, "scores", ""] as [string, Tab, string]] : []),
-    ...(gateFailed ? [[`${gateFailed} feasibility ${gateFailed === 1 ? "check" : "checks"} failed`, "gate", "bad"] as [string, Tab, string]] : []),
-    ...(gateOpen ? [[`${gateOpen} feasibility ${gateOpen === 1 ? "check" : "checks"} still open`, "gate", ""] as [string, Tab, string]] : []),
-    ...(t.cost.basis !== "breakdown" && !t.gate.not_checked.length ? [["No cost breakdown yet", "cost", ""] as [string, Tab, string]] : []),
-    ...(t.disconfirmation_searches === 0 && !plain ? [["No disconfirmation search yet", "evidence", ""] as [string, Tab, string]] : []),
-  ];
+  // The ranking engine says what holds the topic back (t.blocking); this only words it.
+  const chips: Record<TopicCard["blocking"][number], [string, Tab, string][]> = {
+    gate: [
+      ...(gateFailed ? [[`${gateFailed} feasibility ${gateFailed === 1 ? "check" : "checks"} failed`, "gate", "bad"] as [string, Tab, string]] : []),
+      ...(gateOpen ? [[`${gateOpen} feasibility ${gateOpen === 1 ? "check" : "checks"} still open`, "gate", ""] as [string, Tab, string]] : []),
+    ],
+    framing: [["Question and design to settle", "design", ""]],
+    scores: [[`${s.missing.length} ${s.missing.length === 1 ? "criterion" : "criteria"} not scored`, "scores", ""]],
+    minimum: [["A score is below its minimum", "scores", "bad"]],
+  };
+  const todo = t.blocking.flatMap((b) => chips[b]);
   const go = (to: Tab) => { setTab(to); setTimeout(() => document.querySelector(".topic-tabs")?.scrollIntoView({ block: "start" }), 40); };
   return (
     <div className="page topic-page">
@@ -66,9 +69,9 @@ export function TopicPage() {
         )}
         <div className="rq">
           <span className="kicker">Research question</span>
-          {t.research_question ? <p>{t.research_question}</p>
+          {t.question ? <p>{t.question}</p>
             : plain ? <p className="muted">Not written yet. <button className="link-btn" onClick={() => setModal("edit")}>Write it</button></p>
-            : <p className="muted">Not framed yet. <button className="link-btn" onClick={() => go("design")}>Frame it on Question &amp; design</button></p>}
+            : <p className="muted">Not written yet. <button className="link-btn" onClick={() => go("design")}>Frame it on Question &amp; design</button></p>}
         </div>
       </header>
       {!!t.archived && <div className="callout warn small" style={{ marginBottom: 18 }}>This topic is archived: it is left out of the lists and the ranking. Nothing was deleted.</div>}
@@ -146,8 +149,9 @@ function Overview({ t }: { t: TopicCard }) {
   const [linking, setLinking] = useState(false);
   const checked = useAction((code: string) => api.patch(`/api/sources/${code}`, { verified: true }), "Marked as checked");
   const plain = useProfile()?.plain;
+  const bare = plain && !t.objectives && !t.methods_summary && !t.notes;
   return (
-    <div className="overview-grid">
+    <div className={`overview-grid ${bare ? "bare" : ""}`}>
       <div className="stack">
         {!plain && <div className="card stack">
           <h3 className="card-title">The study</h3>
@@ -157,7 +161,7 @@ function Overview({ t }: { t: TopicCard }) {
             [t.cell ? (t.cell.tier_label ? "Map column" : "Tier") : "", t.cell && <Badge tone={tierTone(t.cell.tier)}>{t.cell.tier_label}</Badge>],
           ]} />
         </div>}
-        {plain && !t.objectives && !t.methods_summary && !t.notes && (
+        {bare && (
           <Empty title="No plan written yet">Press Edit to add objectives, how you would do the work, and notes.</Empty>
         )}
         {(t.objectives || t.methods_summary) && (
@@ -581,7 +585,7 @@ function EditTopic({ t, onClose }: { t: TopicCard; onClose: () => void }) {
         <Field label="Duration (months)"><input type="number" value={f.duration_months} onChange={set("duration_months")} /></Field>
         <Field label={`Rough total, low (${currency() || "amount"})`} hint="Used only when there is no breakdown"><input type="number" value={f.cost_low_pkr} onChange={set("cost_low_pkr")} /></Field>
         <Field label={`Rough total, high (${currency() || "amount"})`}><input type="number" value={f.cost_high_pkr} onChange={set("cost_high_pkr")} /></Field>
-        <Field label={plain ? "OpenAlex query" : "OpenAlex query (core)"} hint={plain ? "Used to count published work close to this topic" : "Used for gap metrics in stage 3"} full><input type="text" value={f.query_core} onChange={set("query_core")} /></Field>
+        <Field label={plain ? "OpenAlex query" : "OpenAlex query (core)"} hint="Used to count published work close to this topic" full><input type="text" value={f.query_core} onChange={set("query_core")} /></Field>
         {!plain && <>
         <Field label="OpenAlex query (with your methods, e.g. GIS or AI)" full><input type="text" value={f.query_method} onChange={set("query_method")} /></Field>
         <Field label="Disease-map cell" hint="Optional when the topic has lens items, e.g. GI-I"><input type="text" value={f.cell} onChange={(e) => setF({ ...f, cell: e.target.value.toUpperCase() })} /></Field>

@@ -9,12 +9,14 @@ from thesis_studio.dataio.backup import auto_backup, backup_database
 from thesis_studio.db import connect, open_database, write_tx
 from thesis_studio.db import migrate as migrate_module
 from thesis_studio.db.migrate import current_version, latest_version, migrate
-from thesis_studio.services.audit import history, last_change_id
+from thesis_studio.research import packs
+from thesis_studio.services.audit import describe, history, last_change_id
 from thesis_studio.services.records import (add_decision, add_open_question, list_open_questions,
                                             resolve_open_question, update_open_question)
 from thesis_studio.services.searches import list_searches, log_search
 from thesis_studio.services.papers import add_papers
 from thesis_studio.services.common import RuleViolation
+from thesis_studio.services.setup import set_up
 
 
 def test_fresh_database_is_fully_migrated(empty_db):
@@ -116,6 +118,35 @@ def test_search_log(db, claude):
     assert history(db, entity="search", entity_id=code)[0]["source"] == "PubMed"
     with pytest.raises(RuleViolation):
         log_search(db, claude, {"tool": "PubMed", "query": "x", "hits": 3, "relevant": 9})
+
+
+@pytest.mark.parametrize("key", packs.PACK_KEYS)
+def test_recent_activity_after_setup_reads_like_a_person(empty_db, me, key):
+    set_up(empty_db, me, profile={"student": "Sam Price", "degree": "MSc", "country": "GB", "field_pack": key})
+    said = {h["text"] for h in history(empty_db)}
+    assert "set up the app" in said and said <= {"set up the app", "added the starter items to Topic lenses"}
+
+
+@pytest.mark.parametrize("entity, entity_id, action, said", [
+    ("topic", "T-001", "create", "added topic T-001"),
+    ("opportunity", "O-001", "archive", "archived opportunity O-001"),
+    ("sample_plan", "T-001", "delete", "removed sample plan T-001"),
+    ("setting", "research_rules", "update", "updated setting research rules"),
+    ("score", "T-001:supervisor_fit", "create", "scored T-001 on supervisor fit"),
+    ("gate_result", "T-001:ethics", "update", "set the ethics check of T-001"),
+    ("evidence_link", "P-0001->T-001", "link", "linked P-0001 to T-001"),
+    ("evidence_link", "P-0001->T-001", "unlink", "unlinked P-0001 from T-001"),
+    ("lens_evidence", "P-0001,P-0002->CR-01", "link", "linked P-0001, P-0002 to CR-01"),
+    ("opportunity_topic", "O-001:T-001", "link", "linked O-001 to T-001"),
+    ("comparison", "T-001~T-002", "create", "compared T-001 and T-002"),
+])
+def test_a_change_in_plain_words(entity, entity_id, action, said):
+    assert describe({"entity": entity, "entity_id": entity_id, "action": action, "after": None}) == said
+
+
+def test_changing_the_field_names_the_new_one():
+    assert describe({"entity": "setup", "entity_id": "general", "action": "update",
+                     "after": {"field_pack": "general", "field": "Another subject"}}) == 'changed the field to "Another subject"'
 
 
 def test_edit_decisions_and_meetings(db, me, claude):

@@ -1,6 +1,7 @@
 """The change log: every write records who, when, through what, from which source, and what changed."""
 from __future__ import annotations
 
+import re
 import sqlite3
 from typing import Any
 
@@ -22,6 +23,29 @@ def diff(before: dict, after: dict) -> tuple[dict, dict]:
     """Only the fields that changed, as (old values, new values)."""
     keys = [k for k in after if before.get(k) != after.get(k)]
     return {k: before.get(k) for k in keys}, {k: after.get(k) for k in keys}
+
+
+def describe(c: dict) -> str:
+    """One change in plain words, for Recent activity and the History tab, e.g. "added topic T-001"."""
+    entity, action = c["entity"], c["action"]
+    if entity == "setup":
+        after = c["after"] or {}
+        return "set up the app" if action == "create" else f'changed the field to "{after.get("field") or after.get("field_pack")}"'
+    if entity == "lenses":
+        return "added the starter items to Topic lenses"
+    a, *rest = re.split("->|:|~", c["entity_id"].replace(",", ", ").replace("_", " "))
+    if rest:
+        b = rest[0]
+        if action in ("link", "unlink"):
+            return f"linked {a} to {b}" if action == "link" else f"unlinked {a} from {b}"
+        if entity == "comparison":
+            return f"compared {a} and {b}"
+        if entity == "score":
+            return f"scored {a} on {b}"
+        if entity == "gate_result":
+            return f"set the {b} check of {a}"
+    verb = {"create": "added", "archive": "archived", "delete": "removed"}.get(action, "updated")
+    return f"{verb} {entity.replace('_', ' ')} {' · '.join([a, *rest])}"
 
 
 def history(conn: sqlite3.Connection, entity: str | None = None, entity_id: Any = None,
@@ -49,6 +73,7 @@ def history(conn: sqlite3.Connection, entity: str | None = None, entity_id: Any 
         d = dict(r)
         d["before"] = loads(d["before"])
         d["after"] = loads(d["after"])
+        d["text"] = describe(d)
         rows.append(d)
     return rows
 

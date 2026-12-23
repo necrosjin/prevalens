@@ -1,6 +1,5 @@
-"""Human public health starter items for the epidemiology and health field pack (added 2026-12-04, when the
-first student's research moved from zoonoses and livestock to human public health: TB, typhoid, foodborne
-and blood-borne infection, and antimicrobial resistance in people).
+"""Human public health starter items for the epidemiology and health field pack: TB, typhoid, foodborne and
+blood-borne infection, and antimicrobial resistance in people.
 
 They follow the same rules as every starter item: they say where to look and why a thesis there could
 matter, never what the numbers are; they start as "to verify"; and they are country-neutral.

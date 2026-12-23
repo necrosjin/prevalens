@@ -2,7 +2,6 @@
 import { useState } from "react";
 import type { Change } from "../api/types";
 import { dateTime } from "../lib/format";
-import { describe } from "../lib/hooks";
 
 export function ChangeRow({ c }: { c: Change }) {
   const [open, setOpen] = useState(false);
@@ -10,7 +9,7 @@ export function ChangeRow({ c }: { c: Change }) {
   return (
     <div className="card flat" style={{ padding: "10px 14px" }}>
       <div className="row" style={{ cursor: keys.length ? "pointer" : "default" }} onClick={() => setOpen(!open)}>
-        <span style={{ flex: 1 }}>{describe(c)}</span>
+        <span style={{ flex: 1 }}>{c.text}</span>
         {c.source && <span className="small muted">from {c.source}</span>}
         <span className="small muted nowrap">{dateTime(c.at)}</span>
       </div>

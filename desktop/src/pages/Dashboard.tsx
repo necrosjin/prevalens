@@ -5,7 +5,7 @@ import type { Change, Framework, RankingResult, Status, TopicRow } from "../api/
 import { Badge, ErrorBox, Field, Loading, Modal } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { GATE, TOPIC_STATUS, ago, date, pkr, score, tierTone, titleCase } from "../lib/format";
-import { describe as describeChange, useAction, useData } from "../lib/hooks";
+import { useAction, useData } from "../lib/hooks";
 import { useProfile } from "../lib/profile";
 
 const CELL_STATES = [
@@ -196,7 +196,7 @@ export function Dashboard() {
               <div className="ripples">
                 {recent.data.map((c) => (
                   <div key={c.id} className="ripple-row">
-                    <span className="small" style={{ flex: 1 }}>{describeChange(c)}</span>
+                    <span className="small" style={{ flex: 1 }}>{c.text}</span>
                     <span className="muted tiny nowrap">{ago(c.at)}</span>
                   </div>
                 ))}
