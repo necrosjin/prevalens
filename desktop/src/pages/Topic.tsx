@@ -157,6 +157,9 @@ function Overview({ t }: { t: TopicCard }) {
             [t.cell ? (t.cell.tier_label ? "Map column" : "Tier") : "", t.cell && <Badge tone={tierTone(t.cell.tier)}>{t.cell.tier_label}</Badge>],
           ]} />
         </div>}
+        {plain && !t.objectives && !t.methods_summary && !t.notes && (
+          <Empty title="No plan written yet">Press Edit to add objectives, how you would do the work, and notes.</Empty>
+        )}
         {(t.objectives || t.methods_summary) && (
           <div className="card stack">
             {t.objectives && <div><h3 className="card-title">Objectives</h3><div className="prose reading">{t.objectives}</div></div>}

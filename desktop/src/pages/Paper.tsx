@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { GAP_TYPES, GapTypeSelect, gapMeaning } from "../components/gapTypes";
 import type { GapType } from "../api/types";
 import { Link, useParams } from "react-router-dom";
@@ -72,9 +72,9 @@ export function PaperPage() {
         <div>
           <div className="card">
             <KeyValues rows={[
-              ["Study country", p.country], ["Study design", p.study_design], ["Sample size", !plain && p.sample_size],
-              ["Host species", !plain && p.host_species], ["DOI", p.doi && <span className="mono">{p.doi}</span>],
-              ["PMID", !plain && p.pmid && <span className="mono">{p.pmid}</span>], ["Found with", p.source_tool],
+              ["Study country", p.country], ["Study design", p.study_design], ...(plain ? [] : [["Sample size", p.sample_size], ["Host species", p.host_species]] as [string, ReactNode][]),
+              ["DOI", p.doi && <span className="mono">{p.doi}</span>],
+              ...(plain ? [] : [["PMID", p.pmid && <span className="mono">{p.pmid}</span>]] as [string, ReactNode][]), ["Found with", p.source_tool],
               ["Tags", p.tags.length ? <span className="row wrap" style={{ gap: 4 }}>{p.tags.map((t) => <Badge key={t}>{t}</Badge>)}</span> : null],
               ["Added", dateTime(p.created_at)],
             ]} />
