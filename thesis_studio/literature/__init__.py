@@ -99,7 +99,7 @@ def headline(sources: list[dict], flags: list[str]) -> str:
     if not any(s["total"] for s in counted):
         return NO_SCORE
     if len(counted) == 1:
-        return f"Only {counted[0]['source']} gave a count, so there is nothing to compare it with."
+        return f"Only {counted[0]['source']} gave a count that can be compared, so check it by hand too."
     return "The sources broadly agree on the size of this literature."
 
 

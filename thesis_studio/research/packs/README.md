@@ -11,6 +11,11 @@ A field pack makes Prevalens fit one area of biology. It has three parts:
 
 `health.py` is the reference pack (generated from the original content). Copy its structure exactly.
 
+`general.py` ("Another subject") is different: it has no map, no lens wording and no starter items. Its one flag,
+`"plain": True`, hides every part that is made for health and biology (map, lenses, method check, sample size,
+evidence map, novelty signal). It carries neutral wording for the criteria, the feasibility checks and the plan
+instead. Code reads the flag through the profile (`plain`), never by the pack's key.
+
 ## The format
 
 ```python
