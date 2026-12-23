@@ -240,3 +240,25 @@ export interface GapSummary {
   items: { code: string; text: string; gap_type: GapType | null; paper: string; year: number | null }[];
 }
 export interface GapTypeInfo { label: string; meaning: string; example: string }
+
+// The decision behind the Compare page and the page exported for the supervisor (services/decision.py).
+export type GivenBy = "me" | "claude_accepted" | "claude_unreviewed";
+export interface DecisionScore {
+  key: string; label: string; weight: number; value: number | null; reason: string | null; given_by: GivenBy | null; papers: string[];
+}
+export interface DecisionCheck { label: string; result: "fail" | "open"; why: string }
+export interface DecisionTopic {
+  code: string; title: string; question: string | null; status: TopicStatus; standing: "ranked" | "provisional" | "not_ranked";
+  confidence: Level; risk: number; scored: number; criteria: number; total: number | null; range: [number, number] | null;
+  scores: DecisionScore[]; missing: string[]; checks: DecisionCheck[]; cost: string; samples: string | null;
+}
+export interface WhyNotPoint { label: string; points: number; reason: string; given_by: GivenBy; text: string }
+export interface WhyNot {
+  code: string; title: string; verdict: string; close: boolean; behind: WhyNotPoint[]; ahead: WhyNotPoint[];
+  checks: DecisionCheck[]; missing: string[];
+}
+export interface Decision {
+  date: string; leader: string | null; summary: string; topics: DecisionTopic[]; why_not: WhyNot[];
+  dropped: { code: string; title: string; reason: string | null }[];
+  papers: { code: string; title: string; year: number | null; link: string | null; reference: string }[];
+}

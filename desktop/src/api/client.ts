@@ -36,7 +36,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(path, {
@@ -47,9 +47,23 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   } catch {
     throw new ApiError("Cannot reach the Prevalens data service.", 0);
   }
+  if (res.ok) return res;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError((data && data.error) || `Request failed (${res.status})`, res.status);
-  return data as T;
+  throw new ApiError((data && data.error) || `Request failed (${res.status})`, res.status);
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  return (await send(method, path, body)).json().catch(() => ({})) as Promise<T>;
+}
+
+/** Saves a file made by the backend. The desktop window asks where to put it; a browser uses its downloads folder. */
+export async function download(path: string, filename: string): Promise<void> {
+  const url = URL.createObjectURL(await (await send("GET", path)).blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export const api = {
