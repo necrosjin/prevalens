@@ -1,4 +1,4 @@
-"""Command line for Prevalens.
+"""Command line for the app.
 
     python -m thesis_studio init          create the database and import hub_data.json (first run)
     python -m thesis_studio status        phase, counts and what needs attention
@@ -101,7 +101,7 @@ def cmd_restore(args) -> None:
     from .dataio.restore import restore
     config.assert_writable(config.DB_PATH)
     if not args.yes:
-        print("Close Prevalens first, and quit Claude so the research chat is not writing.")
+        print(f"Close {config.APP_NAME} first, and quit Claude so the research chat is not writing.")
         print(f"This replaces the data in {config.DB_PATH} with {args.source}.")
         print("The current data is saved to data\\backups first. Run again with --yes to go ahead.")
         return
@@ -121,7 +121,7 @@ def cmd_history(args) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="thesis_studio", description="Prevalens command line")
+    parser = argparse.ArgumentParser(prog="thesis_studio", description=f"{config.APP_NAME} command line")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("init", help="create the database and import hub_data.json")
     p.add_argument("--hub", help="path to hub_data.json (default: Thesis/data/hub_data.json)")

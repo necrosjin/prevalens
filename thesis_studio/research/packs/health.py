@@ -1,4 +1,4 @@
-"""Field pack: epidemiology and health (the original Prevalens content; the disease map was reworded for
+"""Field pack: epidemiology and health (the original content; the disease map was reworded for
 human public health on 2026-12-03, as in migration 0005)."""
 
 PACK = {'key': 'health',

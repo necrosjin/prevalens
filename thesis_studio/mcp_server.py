@@ -1,4 +1,4 @@
-"""Prevalens MCP server (connector id "thesis-studio"): lets the research chat read and write the Prevalens database.
+"""The MCP server (connector id "thesis-studio"): lets the research chat read and write the app's database.
 
     python -m thesis_studio.mcp_server          (stdio; started by the Claude desktop app)
 
@@ -58,12 +58,12 @@ GAP_TYPE_HELP = ("Miles (2017): evidence (findings disagree), knowledge (not stu
 
 NOT_SET_UP = f"""\
 {config.APP_NAME} (connector thesis-studio) helps a student choose a thesis topic. This database is not set
-up yet: ask the student to open the Prevalens desktop app and complete the setup screen (name, country,
+up yet: ask the student to open the {config.APP_NAME} desktop app and complete the setup screen (name, country,
 field). Until then the tools have nothing to work on.
 """
 
 INSTRUCTIONS_TEMPLATE = """\
-Prevalens (formerly Thesis Studio; the connector is still called thesis-studio) holds {student}'s thesis topic
+{app} (formerly Thesis Studio; the connector is still called thesis-studio) holds {student}'s thesis topic
 research ({degree}{programme}{university}; supervisor {supervisor}). Field: {field}. Country: {country}.
 Its desktop app shows {student} everything you write here, live.
 
@@ -234,6 +234,7 @@ def instructions(db_path: str | Path) -> str:
                 country=p.get("country_name") or "not set", method_note=METHOD_NOT_CHECKED, budget=amount,
                 skills_line=(f" Prefer topics that use the student's skills ({p['skills']})." if p["skills"] else ""))
         return INSTRUCTIONS_TEMPLATE.format(
+            app=config.APP_NAME,
             student=p["student"] or "the student",
             degree=p["programme"] if p["programme"].startswith(p["degree"] or "~") else
                    " ".join(x for x in (p["degree"], p["programme"]) if x) or "degree",
@@ -298,7 +299,7 @@ PAPER_SUMMARY_FIELDS = ("code", "title", "authors", "year", "journal", "country"
 
 
 def build_server(db_path: str | Path) -> MCPServer:
-    server = MCPServer(name="thesis-studio", title="Prevalens", version=__version__,
+    server = MCPServer(name="thesis-studio", title=config.APP_NAME, version=__version__,
                        instructions=instructions(db_path))
 
     @contextmanager
@@ -1033,7 +1034,7 @@ def main() -> None:
     except Exception:
         log.exception("Database preparation failed")
         raise
-    log.info("Prevalens MCP server %s starting on stdio (database %s)", __version__, config.DB_PATH)
+    log.info("%s MCP server %s starting on stdio (database %s)", config.APP_NAME, __version__, config.DB_PATH)
     build_server(config.DB_PATH).run("stdio")
 
 

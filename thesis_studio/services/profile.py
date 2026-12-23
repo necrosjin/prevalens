@@ -1,7 +1,7 @@
 """The student's profile: who they are, where they study, and which field pack the app is set up for.
 
 Everything that used to be written into the app for one student (the university, the supervisor, the
-country, the currency, the provinces) now comes from here, so any biology student can use Prevalens.
+country, the currency, the provinces) now comes from here, so any biology student can use the app.
 """
 from __future__ import annotations
 

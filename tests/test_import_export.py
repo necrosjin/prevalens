@@ -6,6 +6,7 @@ import json
 import pytest
 
 from conftest import BUILD_HUB_CURRENT, BUILD_HUB_ORIGINAL, HUB_ORIGINAL
+from thesis_studio.config import APP_NAME
 from thesis_studio.dataio.export import export_csv, export_json, user_tables
 from thesis_studio.dataio.hub_export import build_hub_data, export_hub
 from thesis_studio.dataio.hub_import import AlreadyImported, import_hub
@@ -154,7 +155,7 @@ def test_export_hub_writes_files_and_keeps_original(db, thesis_dir):
     backup = thesis_dir / "data" / "hub_data.original.json"
     assert backup.read_text(encoding="utf-8") == original_text
     written = json.loads((thesis_dir / "data" / "hub_data.json").read_text(encoding="utf-8"))
-    assert written["_generated"]["by"] == "Prevalens"
+    assert written["_generated"]["by"] == APP_NAME
     html = (thesis_dir / "Thesis Hub.html").read_text(encoding="utf-8")
     assert "Supervisor fit (Dr. Example Supervisor)" in html and "PKR 150,000, provisional" in html
     # A second export never overwrites the kept original, and skips writing when nothing changed.
@@ -168,7 +169,7 @@ def test_export_hub_writes_files_and_keeps_original(db, thesis_dir):
 
 
 def test_studio_written_hub_can_be_imported_again(db, thesis_dir, tmp_path):
-    """If the database is ever recreated, first-run import reads the hub_data.json Prevalens wrote."""
+    """If the database is ever recreated, first-run import reads the hub_data.json the app wrote."""
     from thesis_studio.db import open_database
     export_hub(db, thesis_dir, force=True)
     fresh = open_database(tmp_path / "fresh.db")

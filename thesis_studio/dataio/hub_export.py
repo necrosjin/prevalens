@@ -12,6 +12,7 @@ import shutil
 import sqlite3
 from pathlib import Path
 
+from ..config import APP_NAME
 from ..services.cards import list_topics
 from ..services.common import now_iso, today_iso
 from ..services.framework import STATUS_LABELS
@@ -111,8 +112,8 @@ def build_hub_data(conn: sqlite3.Connection) -> dict:
         "open_questions": [{"id": q["id"], "question": q["question"], "owner": q["owner"],
                             "status": QUESTION_LABELS[q["status"]]} for q in list_open_questions(conn)],
         "folders": get_setting(conn, "folders") or [],
-        "_generated": {"by": "Prevalens", "at": now_iso(),
-                       "note": "Written from studio/data/thesis_studio.db. Edit in Prevalens, not here."},
+        "_generated": {"by": APP_NAME, "at": now_iso(),
+                       "note": f"Written from the app's database. Edit in {APP_NAME}, not here."},
     }
 
 

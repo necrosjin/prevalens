@@ -161,7 +161,7 @@ def _top_level(query: str) -> list[str]:
     return out
 
 
-QUERY_EXAMPLE = "typhoid AND (wastewater OR sewage)"
+QUERY_EXAMPLE = "insomnia AND (smartphone OR tablet)"
 
 
 def query_warnings(query: str | None, example: str = QUERY_EXAMPLE) -> list[str]:

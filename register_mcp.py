@@ -1,4 +1,4 @@
-"""Connects (or disconnects) the Prevalens MCP server to the Claude desktop app.
+"""Connects (or disconnects) the app's MCP server to the Claude desktop app.
 
 Run it with the app's own Python (the .venv that setup made):
 

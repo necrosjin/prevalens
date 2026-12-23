@@ -1,4 +1,4 @@
-"""Opening the Prevalens database: connect, migrate (with a backup first)."""
+"""Opening the app's database: connect, migrate (with a backup first)."""
 from __future__ import annotations
 
 import sqlite3

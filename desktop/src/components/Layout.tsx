@@ -5,6 +5,7 @@ import { QuickSearch } from "./QuickSearch";
 import { useData, useLiveUpdates } from "../lib/hooks";
 import type { SetupInfo, Status } from "../api/types";
 import { mapName, useProfile } from "../lib/profile";
+import { productName as APP_NAME } from "../../package.json";
 
 type Item = { to: string; label: string; icon: string; count?: number; soon?: string };
 
@@ -64,10 +65,10 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className={`app ${collapsed ? "collapsed" : ""}`}>
       <div className="water" aria-hidden="true"><span /><span /><span /></div>
       <aside className="sidebar">
-        <div className="brand" title="Prevalens">
+        <div className="brand" title={APP_NAME}>
           <BrandMark />
           <div className="nav-text">
-            <div className="brand-name">Prevalens</div>
+            <div className="brand-name">{APP_NAME}</div>
             <div className="brand-sub">{[p?.programme || p?.degree, p?.university].filter(Boolean).join(" · ") || "Thesis topic studio"}</div>
           </div>
         </div>

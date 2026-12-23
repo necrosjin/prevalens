@@ -1,4 +1,4 @@
-"""Field packs: what makes Prevalens fit one area of biology.
+"""Field packs: what makes the app fit one area of biology.
 
 A pack gives a field its own topic map (a grid of rows x columns, like the health pack's severity x body
 system), its own wording for the seven topic lenses, and its own starter lens items. Everything else

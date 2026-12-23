@@ -1,4 +1,4 @@
-# Prevalens, Python 3.12. Install with:
+# Python 3.12. Install with:
 #   .venv\Scripts\python.exe -m pip install -r requirements.txt
 # Pinned so a global pip upgrade can never break the app or the MCP server.
 

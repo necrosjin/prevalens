@@ -30,7 +30,7 @@ def e(x):
 
 
 def criterion_key(w):
-    """Prevalens writes a "key" for each weight; older data only has the label."""
+    """The app writes a "key" for each weight; older data only has the label."""
     return w.get("key") or SCORE_KEYS.get(w["criterion"])
 
 

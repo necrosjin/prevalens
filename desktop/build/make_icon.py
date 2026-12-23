@@ -1,4 +1,4 @@
-"""Draws the Prevalens icon (the severity x system grid, centre cell lit) and writes icon.ico.
+"""Draws the app's icon (the severity x system grid, centre cell lit) and writes icon.ico.
 
 Pure Python, no image libraries:  python make_icon.py
 """

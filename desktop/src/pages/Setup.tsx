@@ -4,11 +4,12 @@ import type { SetupInfo } from "../api/types";
 import { ErrorBox, Field, Loading } from "../components/ui";
 import { BrandMark, Icon } from "../components/Icon";
 import { useAction } from "../lib/hooks";
+import { productName as APP_NAME } from "../../package.json";
 
 /** First run for a new student, in four short steps: who you are, where you study, your field, and an
  * optional contact email. Everything else (the topic map, the lenses, the scoring rules) is built from these. */
 export function SetupPage({ info }: { info: SetupInfo | undefined }) {
-  if (!info) return <div className="setup"><div className="page"><Loading what="Opening Prevalens" /></div></div>;
+  if (!info) return <div className="setup"><div className="page"><Loading what={`Opening ${APP_NAME}`} /></div></div>;
   return <SetupForm info={info} />;
 }
 
@@ -37,7 +38,7 @@ function SetupForm({ info }: { info: SetupInfo }) {
     setF({ ...f, country: code, currency: c?.currency ?? "", region_label: sub?.label ?? "Region",
       regions: sub ? sub.regions.join("\n") : "" });
   };
-  const save = useAction((b: object) => api.post("/api/setup", b), "Prevalens is set up");
+  const save = useAction((b: object) => api.post("/api/setup", b), `${APP_NAME} is set up`);
   const done = [!!f.student.trim(), !!f.country, !!f.field_pack, true];
   const missing = ["your name", "your country", "your field", ""][step];
   const ready = done.every(Boolean);
@@ -52,8 +53,8 @@ function SetupForm({ info }: { info: SetupInfo }) {
       <div className="water" aria-hidden="true"><span /><span /><span /></div>
       <div className="setup-shell">
         <aside className="setup-intro">
-          <div className="row" style={{ gap: 12 }}><BrandMark /><span className="brand-name">Prevalens</span></div>
-          <h1 className="title">Set up Prevalens for your thesis</h1>
+          <div className="row" style={{ gap: 12 }}><BrandMark /><span className="brand-name">{APP_NAME}</span></div>
+          <h1 className="title">Set up {APP_NAME} for your thesis</h1>
           <p className="subtitle">It keeps the papers you find, checks each topic idea against the evidence, the method
             and the budget, and ranks your topics openly. Four short steps; you can change everything except the field
             later in Settings.</p>
@@ -150,7 +151,7 @@ function SetupForm({ info }: { info: SetupInfo }) {
             {!done[step] && <span className="small muted">Needs {missing}.</span>}
             {step < STEPS.length - 1
               ? <button className="btn btn-primary" disabled={!done[step]} onClick={next}>Continue<Icon name="expand" size={14} /></button>
-              : <button className="btn btn-primary" disabled={!ready || save.busy} onClick={submit}>{save.busy ? "Setting up…" : "Set up Prevalens"}</button>}
+              : <button className="btn btn-primary" disabled={!ready || save.busy} onClick={submit}>{save.busy ? "Setting up…" : `Set up ${APP_NAME}`}</button>}
           </div>
         </main>
       </div>

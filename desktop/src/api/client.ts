@@ -45,7 +45,7 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError("Cannot reach the Prevalens data service.", 0);
+    throw new ApiError("Cannot reach the app's data service.", 0);
   }
   if (res.ok) return res;
   const data = await res.json().catch(() => ({}));

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs or repairs Prevalens on macOS or Linux: the Python environment, the desktop app's packages and
+# Installs or repairs the app on macOS or Linux: the Python environment, the desktop app's packages and
 # the built pages. Safe to run again; your data (in the user-data folder, see README.md) is never touched.
 #
 #   ./setup.sh
@@ -29,7 +29,7 @@ echo "[3/3] Building the pages"
 
 cat <<'EOF'
 
-Prevalens is ready.
+The app is ready.
   Start it:            ./start.sh
   Connect Claude:      .venv/bin/python3 register_mcp.py
   Daily backup (cron): 0 21 * * * cd /path/to/prevalens && .venv/bin/python3 backup_routine.py

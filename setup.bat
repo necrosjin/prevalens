@@ -1,6 +1,6 @@
 @echo off
-rem Installs or repairs Prevalens: Python environment, desktop app packages, the built pages,
-rem the "Prevalens" shortcut and the daily backup task. Safe to run again; your data is never touched.
+rem Installs or repairs the app: Python environment, desktop app packages, the built pages,
+rem the shortcut and the daily backup task. Safe to run again; your data is never touched.
 setlocal
 cd /d "%~dp0"
 
@@ -29,7 +29,7 @@ echo [5/5] Daily backup (Task Scheduler; off-site copies are optional, see READM
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0register_backup_task.ps1" || goto :fail
 
 echo.
-echo Prevalens is ready. Double-click the "Prevalens" shortcut, or run "Start Prevalens.bat".
+echo The app is ready. Double-click its shortcut, or the "Start" file in this folder.
 echo To connect Claude Desktop: .venv\Scripts\python.exe register_mcp.py
 pause
 exit /b 0

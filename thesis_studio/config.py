@@ -1,10 +1,11 @@
 """File locations.
 
-A fresh install keeps its data in the operating system's user-data folder, never inside the app's folder:
+A fresh install keeps its data in a folder called DATA_FOLDER (below) in the operating system's user-data
+folder, never inside the app's folder:
 
-  Windows  %APPDATA%\\Prevalens
-  macOS    ~/Library/Application Support/Prevalens
-  Linux    $XDG_DATA_HOME/Prevalens   (~/.local/share/Prevalens when XDG_DATA_HOME is unset)
+  Windows  %APPDATA%
+  macOS    ~/Library/Application Support
+  Linux    $XDG_DATA_HOME   (~/.local/share when XDG_DATA_HOME is unset)
 
 Inside it: thesis_studio.db, backups/, logs/, cache/, exports/ and papers/ (PDFs you attach).
 
@@ -27,12 +28,18 @@ folders, wherever they are), or for a legacy installation the folder that contai
 """
 from __future__ import annotations
 
+import json
 import os
+import re
 import sys
 from pathlib import Path
 
-APP_NAME = "Prevalens"
 STUDIO_DIR = Path(__file__).resolve().parent.parent          # the app's folder (the repository)
+# The name people see. It is typed once, as "productName" in desktop/package.json, where the window reads it too.
+APP_NAME = json.loads((STUDIO_DIR / "desktop" / "package.json").read_text(encoding="utf-8"))["productName"]
+APP_TOKEN = re.sub(r"[^A-Za-z0-9.-]", "", APP_NAME) or "app"      # for web requests: headers take plain letters only
+# Never change this, even when APP_NAME changes: people's data is in this folder, and a new name would leave it behind.
+DATA_FOLDER = "Prevalens"
 
 
 def user_data_dir() -> Path:
@@ -43,7 +50,7 @@ def user_data_dir() -> Path:
         base = Path.home() / "Library" / "Application Support"
     else:
         base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
-    return base / APP_NAME
+    return base / DATA_FOLDER
 
 
 def _env_path(name: str) -> Path | None:

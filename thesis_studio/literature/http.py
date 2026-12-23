@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import __version__
+from ..config import APP_TOKEN
 
 TIMEOUT_S = 20
 RETRIES = 3                       # attempts after the first
@@ -97,7 +98,7 @@ class Http:
             if hit is not None:
                 return hit
         full = url + "?" + urllib.parse.urlencode(params)
-        req = urllib.request.Request(full, headers={"User-Agent": f"Prevalens/{__version__} (thesis topic research)",
+        req = urllib.request.Request(full, headers={"User-Agent": f"{APP_TOKEN}/{__version__} (thesis topic research)",
                                                     "Accept": "application/json"})
         host = urllib.parse.urlsplit(url).hostname or ""
         last_error = "no answer"

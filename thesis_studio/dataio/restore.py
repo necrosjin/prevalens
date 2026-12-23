@@ -11,6 +11,7 @@ import json
 import sqlite3
 from pathlib import Path
 
+from ..config import APP_NAME
 from ..db import connect, open_database
 from .backup import backup_database, verify_backup
 from .export import user_tables
@@ -38,7 +39,7 @@ def build_from_snapshot(data: dict, target: str | Path) -> dict:
     if target.exists():
         raise FileExistsError(f"{target} already exists")
     if data.get("format") != "thesis-studio-snapshot":
-        raise ValueError("Not a Prevalens snapshot.")
+        raise ValueError(f"Not a {APP_NAME} snapshot.")
     conn = open_database(target)          # current schema, empty tables
     try:
         known = set(user_tables(conn))

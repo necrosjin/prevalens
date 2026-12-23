@@ -20,6 +20,7 @@ from dataclasses import asdict
 from typing import Callable
 
 from .. import __version__
+from ..config import APP_TOKEN
 from ..ranking.novelty import GapMetrics
 
 BASE = "https://api.openalex.org/"
@@ -41,7 +42,7 @@ def http_fetch(email: str | None) -> Fetch:
         if email:
             q["mailto"] = email
         url = BASE + path + "?" + urllib.parse.urlencode(q)
-        req = urllib.request.Request(url, headers={"User-Agent": f"Prevalens/{__version__}"})
+        req = urllib.request.Request(url, headers={"User-Agent": f"{APP_TOKEN}/{__version__}"})
         for attempt in range(3):
             try:
                 with urllib.request.urlopen(req, timeout=25) as r:

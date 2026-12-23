@@ -1,4 +1,4 @@
-# Windows only. Sets up the daily Prevalens backup:
+# Windows only. Sets up the daily backup:
 #   1. a Windows Task Scheduler task that runs backup_routine.py every day (21:00 by default), or at the next
 #      start if the PC was off at that time. It runs as you, only while you are logged in, with no window.
 #   2. optionally (-RepoUrl), a local clone of a PRIVATE git repository that receives a readable snapshot of
@@ -14,6 +14,7 @@
 param([switch]$Remove, [string]$Time = "21:00", [string]$RepoUrl = "")
 
 $studio   = $PSScriptRoot
+$appName  = (Get-Content (Join-Path $studio "desktop\package.json") -Raw -Encoding UTF8 | ConvertFrom-Json).productName
 $taskName = "Thesis Studio daily backup"   # kept for existing installations
 $python   = Join-Path $studio ".venv\Scripts\python.exe"
 $pythonw  = Join-Path $studio ".venv\Scripts\pythonw.exe"
@@ -39,25 +40,25 @@ if ($RepoUrl) {
             # A new, empty repository: give it a README and a main branch.
             git -C $offsite checkout -q -b main 2>$null
             $readme = @'
-# Prevalens data (private)
+# {app} data (private)
 
-Daily snapshots of a Prevalens database, written by its backup routine.
+Daily snapshots of the {app} database, written by its backup routine.
 `thesis_studio_data.json` is the whole database as readable JSON; git keeps every day's version.
 Keep this repository private: it holds your research records.
 
 ## Restore
 
-1. Close Prevalens and quit Claude.
+1. Close {app} and quit Claude.
 2. Download `thesis_studio_data.json` (or check out an older commit for an earlier day).
-3. In the Prevalens folder:
+3. In the {app} folder:
 
        .venv\Scripts\python.exe -m thesis_studio restore path\to\thesis_studio_data.json --yes
 
 The current database is backed up before anything is replaced.
 '@
-            Set-Content -Path (Join-Path $offsite "README.md") -Value $readme -Encoding UTF8
+            Set-Content -Path (Join-Path $offsite "README.md") -Value $readme.Replace("{app}", $appName) -Encoding UTF8
             git -C $offsite add README.md
-            git -C $offsite commit -q -m "Start the off-site snapshots for Prevalens"
+            git -C $offsite commit -q -m "Start the off-site snapshots for $appName"
             git -C $offsite push -q -u origin main 2>$null
             if ($LASTEXITCODE -ne 0) { Write-Error "Could not push the first commit to $RepoUrl"; exit 1 }
         }
@@ -78,7 +79,7 @@ $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatt
 $principal = New-ScheduledTaskPrincipal -UserId ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name) `
     -LogonType Interactive -RunLevel Limited
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Principal $principal `
-    -Description "Backs up the Prevalens database, checks it, thins old copies and, if set up, pushes a snapshot to a private repository." `
+    -Description "Backs up the $appName database, checks it, thins old copies and, if set up, pushes a snapshot to a private repository." `
     -Force | Out-Null
 $info = Get-ScheduledTaskInfo -TaskName $taskName
 Write-Output "Scheduled '$taskName' daily at $Time. Next run: $($info.NextRunTime)"

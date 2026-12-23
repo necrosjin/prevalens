@@ -1,4 +1,4 @@
-"""The literature sources Prevalens can query itself: Europe PMC, PubMed, Crossref and OpenAlex.
+"""The literature sources the app can query itself: Europe PMC, PubMed, Crossref and OpenAlex.
 
 Each source answers one query in its own way, and says how (``scope``), so counts are never compared
 blindly:
@@ -25,6 +25,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
+from ..config import APP_TOKEN
 from .http import Http, SourceError
 
 LABELS = {"europepmc": "Europe PMC", "pubmed": "PubMed", "crossref": "Crossref", "openalex": "OpenAlex"}
@@ -143,7 +144,7 @@ EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 
 
 def _ncbi_params(**p) -> dict:
-    p["tool"] = "Prevalens"
+    p["tool"] = APP_TOKEN
     if os.environ.get("THESIS_STUDIO_NCBI_EMAIL"):
         p["email"] = os.environ["THESIS_STUDIO_NCBI_EMAIL"]
     if os.environ.get("NCBI_API_KEY"):

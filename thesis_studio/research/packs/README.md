@@ -1,6 +1,6 @@
 # Field packs
 
-A field pack makes Prevalens fit one area of biology. It has three parts:
+A field pack makes the app fit one area of biology. It has three parts:
 
 1. **A topic map**: a grid the student checks cell by cell before building topics, like the health pack's
    severity x body system. Rows and columns are chosen so that every cell is a meaningful research area

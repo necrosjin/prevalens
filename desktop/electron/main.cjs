@@ -1,4 +1,4 @@
-// Prevalens: Electron main process.
+// Electron main process.
 // Starts the Python backend (thesis_studio.server) with a fresh token, waits for it to report its
 // port, opens the window on it, and stops the backend when the window closes.
 const { app, BrowserWindow, Menu, dialog, ipcMain, nativeTheme, shell } = require("electron");
@@ -10,6 +10,11 @@ const path = require("path");
 
 const os = require("os");
 
+const APP_NAME = require("../package.json").productName;
+const DATA_FOLDER = "Prevalens";                                  // fixed: see DATA_FOLDER in thesis_studio/config.py
+// Electron names its own profile folder after productName, so that is fixed too.
+if (!app.commandLine.hasSwitch("user-data-dir")) app.setPath("userData", path.join(app.getPath("appData"), DATA_FOLDER));
+
 const STUDIO_DIR = path.resolve(__dirname, "..", "..");           // the app's folder (the repository)
 const PYTHON = process.platform === "win32"
   ? path.join(STUDIO_DIR, ".venv", "Scripts", "python.exe")
@@ -18,9 +23,9 @@ const PYTHON = process.platform === "win32"
 // The same folder rules as thesis_studio/config.py: a fresh install keeps its data in the user-data
 // folder; an older installation with data/thesis_studio.db inside the app folder keeps it there.
 function userDataDir() {
-  if (process.platform === "win32") return path.join(process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"), "Prevalens");
-  if (process.platform === "darwin") return path.join(os.homedir(), "Library", "Application Support", "Prevalens");
-  return path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"), "Prevalens");
+  if (process.platform === "win32") return path.join(process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"), DATA_FOLDER);
+  if (process.platform === "darwin") return path.join(os.homedir(), "Library", "Application Support", DATA_FOLDER);
+  return path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"), DATA_FOLDER);
 }
 const LEGACY = !process.env.THESIS_STUDIO_DATA && fs.existsSync(path.join(STUDIO_DIR, "data", "thesis_studio.db"));
 const DATA_DIR = process.env.THESIS_STUDIO_DATA || (LEGACY ? path.join(STUDIO_DIR, "data") : userDataDir());
@@ -85,7 +90,7 @@ function startBackend() {
       log(`backend exited with ${code}`);
       backend = null;
       if (!quitting && win) {
-        dialog.showErrorBox("Prevalens", `The data service stopped unexpectedly (code ${code}).\n` +
+        dialog.showErrorBox(APP_NAME, `The data service stopped unexpectedly (code ${code}).\n` +
           `See ${path.join(LOG_DIR, "server.log")}. The window will close.`);
         app.quit();
       }
@@ -113,7 +118,7 @@ function stopBackend() {
 function createWindow(url) {
   win = new BrowserWindow({
     width: 1400, height: 900, minWidth: 1000, minHeight: 660,
-    title: "Prevalens",
+    title: APP_NAME,
     icon: fs.existsSync(ICON) ? ICON : undefined,
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#151514" : "#f5f2ea",
     show: false,
@@ -199,7 +204,7 @@ if (!app.requestSingleInstanceLock()) {
       }
     } catch (err) {
       log(`startup failed: ${err && err.stack ? err.stack : err}`);
-      dialog.showErrorBox("Prevalens could not start",
+      dialog.showErrorBox(`${APP_NAME} could not start`,
         `${err.message}\n\nDetails are in ${path.join(LOG_DIR, "server.log")} and electron.log.`);
       await stopBackend();
       app.exit(1);

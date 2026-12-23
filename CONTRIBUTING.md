@@ -48,6 +48,21 @@ On Windows PowerShell set the variable with `$env:THESIS_STUDIO_DATA = "$env:TEM
   folder before adding one.
 - Keep the wording plain: the app is written for students who are new to research.
 
+## Changing the app's name
+
+Change `"productName"` in `desktop/package.json`, then run the setup file again. It rebuilds the pages and makes
+a shortcut with the new name; delete the old shortcut yourself. Use only characters a file name can hold.
+
+These places cannot read that value, so edit them by hand:
+
+- `README.md`, `DESIGN.md`, this file, `LICENSE` and `.github/ISSUE_TEMPLATE/bug_report.md`;
+- `name`, `authors` and the links in `pyproject.toml`, and `name` and `author` in `desktop/package.json`;
+- the file name `Start Prevalens.bat`.
+
+Do not change `DATA_FOLDER` in `thesis_studio/config.py` and `desktop/electron/main.cjs`: people's data is in that
+folder, and the README's paths to it stay as they are. The package `thesis_studio`, the connector
+`thesis-studio`, the backup task and the `PREVALENS_...` settings also keep their names.
+
 ## Pull requests
 
 - One topic per pull request, with a short description of what changed and why.

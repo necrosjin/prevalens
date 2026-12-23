@@ -3,7 +3,7 @@
   "productName": "Prevalens",
   "private": true,
   "version": "0.10.0",
-  "description": "Prevalens desktop app: Electron window, React pages, Python backend",
+  "description": "Desktop app: Electron window, React pages, Python backend",
   "license": "MIT",
   "author": "Prevalens contributors",
   "main": "electron/main.cjs",
