@@ -58,13 +58,13 @@ GAP_TYPE_HELP = ("Miles (2017): evidence (findings disagree), knowledge (not stu
 
 NOT_SET_UP = f"""\
 {config.APP_NAME} (connector thesis-studio) helps a student choose a thesis topic. This database is not set
-up yet: ask the student to open the {config.APP_NAME} desktop app and complete the setup screen (name, country,
-field). Until then the tools have nothing to work on.
+up yet: ask the student to open the {config.APP_NAME} desktop app and answer the questions on the setup screen (subject,
+degree, country). Until then the tools have nothing to work on.
 """
 
 INSTRUCTIONS_TEMPLATE = """\
 {app} (formerly Thesis Studio; the connector is still called thesis-studio) holds {student}'s thesis topic
-research ({degree}{programme}{university}; supervisor {supervisor}). Field: {field}. Country: {country}.
+research ({degree}{university}; supervisor {supervisor}). Field: {field}. Country: {country}.
 Its desktop app shows {student} everything you write here, live.
 
 Start each session with get_status, and read get_settings before scoring (it has the rubrics).
@@ -91,11 +91,12 @@ Method (agreed; follow it):
    itself states in stated_gaps, with the gap type when it is clear. Link papers to topics or cells with
    link_evidence and a role.
 5. Feasibility gate: set each judged check with set_gate_result and a justification. The budget check is
-   computed from set_cost_breakdown ({budget}). Unknown is never a pass.
+   computed from set_cost_breakdown ({budget}). Unknown is never a pass.{finish_line}
 6. Scores: propose_scores with a value from 0 to 5 in steps of 0.5, the rubric step it matches, a
    justification, and at least one supporting paper code. Never score "interest": only {student} does.
+   A criterion with weight 0 needs no score.
    Before rating novelty 4 or higher, run and log a disconfirmation search (is_disconfirmation=true)
-   looking for work that already does the topic. {student} reviews your scores; once reviewed, new
+   looking for work that already does the topic. {Student} reviews your scores; once reviewed, new
    proposals are kept as suggestions.
 7. You cannot change weights, rubrics, gate rules, the budget or the profile, and nothing is ever deleted.
 
@@ -142,7 +143,7 @@ R5. scan_field shows who works on a topic (groups in {country}, researchers abro
    in the chat, add what you find with add_papers (source_tool naming the source), and log the search.
 9. Ranking: get_rankings (robust order: chance of staying top 3 over 10,000 simulated weightings and
    score errors, with confidence), run_sensitivity (what single change would move a topic) and
-   get_final_three (safe, ambitious, balanced, with reasons, risks and questions for {supervisor}). Only
+   get_final_three (safe, ambitious, balanced, with reasons, risks and questions for {the_supervisor}). Only
    topics whose scores {student} has reviewed can reach the final three; head-to-head judgements of the
    finalists are made in the app.
    get_rankings also lists 'provisional' topics: held back only by open items (gate checks undecided, question
@@ -180,11 +181,12 @@ How to work (agreed; follow it):
    stated_gaps. Link papers to topics with link_evidence and a role. Record a source that is not a paper (a data
    set, a report, an archive, a law) with add_source and link_source.
 4. Feasibility checks: set each judged check with set_gate_result and a justification. The budget check is computed
-   from set_cost_breakdown ({budget}). Unknown is never a pass.
+   from set_cost_breakdown ({budget}). Unknown is never a pass.{finish_line}
 5. Scores: propose_scores with a value from 0 to 5 in steps of 0.5, the rubric step it matches, a justification,
-   and at least one supporting paper code. Never score "interest": only {student} does. Before rating novelty 4 or
+   and at least one supporting paper code. Never score "interest": only {student} does. A criterion with weight 0
+   needs no score. Before rating novelty 4 or
    higher, run and log a disconfirmation search (is_disconfirmation=true) looking for work that already does the
-   topic. {student} reviews your scores; once reviewed, new proposals are kept as suggestions.
+   topic. {Student} reviews your scores; once reviewed, new proposals are kept as suggestions.
 6. You cannot change weights, rubrics, checks, the budget or the profile, and nothing is ever deleted.
 7. Literature: search_literature and check_novelty use OpenAlex and Crossref for this subject. They miss many books,
    theses and papers in some subjects, so also use the databases {student}'s library gives, log those searches, and
@@ -198,7 +200,7 @@ How to work (agreed; follow it):
    budget ceiling, but only the student marks funding secured. Draft each topic's outputs plan with set_outputs_plan.
 10. Ranking: get_rankings (chance of staying top 3 over 10,000 simulated weightings and score errors, with
    confidence), run_sensitivity (what single change would move a topic) and get_final_three (safe, ambitious,
-   balanced, with reasons, risks and questions for {supervisor}). Only topics whose scores {student} has reviewed
+   balanced, with reasons, risks and questions for {the_supervisor}). Only topics whose scores {student} has reviewed
    can reach the final three; head-to-head judgements of the finalists are made in the app. 'provisional' topics are
    held back only by open items: present them as interim. No ranking says that a method is sound.
 
@@ -225,22 +227,22 @@ def instructions(db_path: str | Path) -> str:
                   f"budget {money(p, b['amount_pkr'])}{', provisional' if b['provisional'] else ''}"
                   if b["amount_pkr"] is not None else
                   "no budget is set yet, so cost is not checked and does not hold a topic back; still record the costs")
+        words = {
+            "app": config.APP_NAME, "student": p["student"] or "the student", "Student": p["student"] or "The student",
+            "supervisor": p["supervisor"] or "not named yet", "the_supervisor": p["supervisor"] or "the supervisor",
+            "finish_line": (" The time check is worked out from\n   the student's finish date and the topic's "
+                            "duration_months: give duration_months for every topic." if p["finish_by"] else "")}
         if p["plain"]:
-            named = p["programme"] or ("" if p["degree"] == "Other" else p["degree"])
             return PLAIN_INSTRUCTIONS.format(
-                app=config.APP_NAME, student=p["student"] or "the student", degree=named or "thesis",
+                **words, degree=p["studies"] or "thesis",
                 university=f", {p['university']}" if p["university"] and p["university"] not in p["programme"] else "",
-                supervisor=p["supervisor"] or "not named yet", field=named or m["label"],
+                field=p["programme"] or m["label"],
                 country=p.get("country_name") or "not set", method_note=METHOD_NOT_CHECKED, budget=amount,
                 skills_line=(f" Prefer topics that use the student's skills ({p['skills']})." if p["skills"] else ""))
         return INSTRUCTIONS_TEMPLATE.format(
-            app=config.APP_NAME,
-            student=p["student"] or "the student",
-            degree=p["programme"] if p["programme"].startswith(p["degree"] or "~") else
-                   " ".join(x for x in (p["degree"], p["programme"]) if x) or "degree",
-            programme="",
+            **words, degree=p["studies"] or "degree",
             university=f", {p['university']}" if p["university"] and p["university"] not in p["programme"] else "",
-            supervisor=p["supervisor"] or "not named yet", field=m["label"] or "not chosen",
+            field=m["label"] or "not chosen",
             country=p.get("country_name") or "not set", map_name=m["name"], map_title=m["title"] or "",
             rows_label=(m["rows_label"] or "rows").lower(), columns_label=(m["columns_label"] or "columns").lower(),
             lens_list=", ".join(f"{x['label'].lower()} ({x['prefix']})" for x in lenses) or "none yet",

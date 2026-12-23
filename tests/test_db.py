@@ -210,7 +210,7 @@ def test_migration_0005_is_idempotent_and_leaves_other_maps_alone(db, tmp_path, 
     db.executescript("BEGIN IMMEDIATE;\n" + sql + "\nCOMMIT;")
     assert snap(db) == first                              # a second run changes nothing, logs nothing
     other_db = open_database(tmp_path / "microbiology.db")
-    setup.set_up(other_db, me, profile={"student": "X", "country": "KE", "field_pack": "microbiology"})
+    setup.set_up(other_db, me, profile={"student": "X", "degree": "MSc", "country": "KE", "field_pack": "microbiology"})
     other = snap(other_db)
     _apply_0005(_as_before_0005(other_db))
     assert snap(other_db) == other                        # another field's map is untouched

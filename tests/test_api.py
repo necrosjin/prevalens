@@ -214,7 +214,7 @@ def test_setup_through_the_api(tmp_path, thesis_dir):
     c.environ_base["HTTP_X_STUDIO_TOKEN"] = TOKEN
     s = c.get("/api/setup").get_json()
     assert s["set_up"] is False and len(s["packs"]) == 5 and any(x["code"] == "KE" for x in s["countries"])
-    r = c.post("/api/setup", json={"profile": {"student": "Wanjiru", "country": "KE", "field_pack": "ecology"},
+    r = c.post("/api/setup", json={"profile": {"degree": "PhD", "country": "KE", "field_pack": "ecology"},
                                     "budget": "50000"})
     assert r.status_code == 200, r.get_json()
     fw = c.get("/api/framework").get_json()

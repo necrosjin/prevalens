@@ -237,7 +237,7 @@ function ScoreLine({ c, share, conf, onEdit, onReview }: {
   c: ScoreRow; share: number; conf?: ScoreConfidence; onEdit: () => void; onReview: (accept: boolean) => void;
 }) {
   const statusBadge = c.status === "reviewed" ? <Badge tone="tone-ok">Reviewed</Badge>
-    : c.status === "unreviewed" ? <Badge tone="tone-intermediate">Unreviewed</Badge> : <Badge>Not scored</Badge>;
+    : c.status === "unreviewed" ? <Badge tone="tone-intermediate">Unreviewed</Badge> : <Badge>{c.weight ? "Not scored" : "Not needed"}</Badge>;
   return (
     <>
       <tr>
@@ -352,7 +352,7 @@ function GateTab({ t }: { t: TopicCard }) {
           <tbody>
             {t.gate.checks.map((c) => (
               <tr key={c.key}>
-                <td style={{ width: 300 }}><div className="strong">{c.label}</div>{c.mode === "computed" && <div className="small muted">Worked out from the cost and the budget</div>}</td>
+                <td style={{ width: 300 }}><div className="strong">{c.label}</div>{c.mode === "computed" && <div className="small muted">Worked out from {c.key === "timeline" ? "your finish date and the topic's duration" : "the cost and the budget"}</div>}</td>
                 <td className="nowrap" style={{ width: 120 }}>{c.result ? <Badge tone={GATE_RESULT[c.result].tone} dot>{GATE_RESULT[c.result].label}</Badge> : <Badge>Not assessed</Badge>}</td>
                 <td>
                   <div className="small">{c.justification ?? <span className="muted">—</span>}</div>

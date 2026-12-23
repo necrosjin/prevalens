@@ -5,7 +5,9 @@ country, the currency, the provinces) now comes from here, so any biology studen
 """
 from __future__ import annotations
 
+import re
 import sqlite3
+from datetime import date
 from typing import Any
 
 from ..db.connection import write_tx
@@ -13,13 +15,15 @@ from ..research import countries as C
 from .audit import log_change
 from .common import Actor, RuleViolation, dumps, loads, now_iso
 
-DEGREES = ("BS", "MS", "M.Phil", "MSc", "PhD", "Other")
+# Setup offers the first three; the others stay for profiles saved with them.
+DEGREES = ("Bachelor's", "Master's", "PhD", "BS", "MS", "M.Phil", "MSc", "Other")
 FIELDS = ("student", "degree", "programme", "university", "department", "supervisor", "country", "currency",
-          "region_label", "regions", "field_pack", "skills", "goal", "onboarded")
+          "region_label", "regions", "field_pack", "skills", "goal", "finish_by",
+          "onboarded")
 
 BLANK = {"student": "", "degree": "", "programme": "", "university": "", "department": "", "supervisor": "",
          "country": "", "currency": "", "region_label": "Region", "regions": [], "field_pack": "", "skills": "",
-         "goal": "", "onboarded": False}
+         "goal": "", "finish_by": "", "onboarded": False}
 
 
 def _raw(conn: sqlite3.Connection) -> dict | None:
@@ -28,14 +32,18 @@ def _raw(conn: sqlite3.Connection) -> dict | None:
 
 
 def get_profile(conn: sqlite3.Connection) -> dict:
-    """The profile with every field present, plus what follows from it: country_name, world_region, and plain
-    (the field pack has no map, lenses or method check). plain is never stored."""
+    """The profile with every field present, plus what follows from it: country_name, world_region, studies (the
+    degree and its subject in words) and plain (the field pack has no map, lenses or method check). None of these
+    is stored."""
     p = {**BLANK, **(_raw(conn) or {})}
     try:
         c = C.country(p["country"])
         p["country_name"], p["world_region"] = c["name"], c["region"]
     except KeyError:
         p["country_name"], p["world_region"] = "", ""
+    degree = "" if p["degree"] == "Other" else p["degree"]
+    p["studies"] = (p["programme"] if p["programme"].startswith(degree) else
+                    ", ".join(x for x in (degree, p["programme"]) if x))
     from ..research import packs
     p["plain"] = p["field_pack"] in packs.PACK_KEYS and bool(packs.load(p["field_pack"]).get("plain"))
     return p
@@ -68,9 +76,17 @@ def clean_profile(value: dict, *, old: dict | None = None) -> dict:
     if not isinstance(value, dict):
         raise RuleViolation("The profile is a set of named values.")
     p = {**BLANK, **(old or {}), **{k: v for k, v in value.items() if k in FIELDS}}
-    for k in ("student", "degree", "programme", "university", "department", "supervisor", "region_label", "skills",
-              "goal"):
+    for k in ("student", "degree", "programme", "university", "department", "supervisor", "region_label", "goal"):
         p[k] = " ".join(str(p.get(k) or "").split())
+    # Lines become one line, since the answer is quoted inside sentences.
+    skills = "\n".join(" ".join(x.split()) for x in str(p.get("skills") or "").splitlines() if x.strip())
+    p["skills"] = re.sub(r"[,;]?\n", "; ", re.sub(r"(?<=[.!?:])\n", " ", skills))
+    finish = str(p.get("finish_by") or "").strip()
+    if finish and not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", finish):
+        raise RuleViolation("The finish date is a month such as 2027-06.")
+    if finish and finish != (old or {}).get("finish_by") and finish < f"{date.today():%Y-%m}":
+        raise RuleViolation("The finish date is already in the past.")
+    p["finish_by"] = finish
     code = str(p.get("country") or "").strip().upper()
     if code:
         try:

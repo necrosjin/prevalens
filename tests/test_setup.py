@@ -65,7 +65,7 @@ def test_set_up_words_rules_for_the_student(empty_db, me):
     assert crit["supervisor_fit"]["label"] == "Supervisor fit (Dr. Mensah)"
     assert "impact" in crit and "vet_appeal" not in crit
     assert "Ghana" in crit["novelty"]["rubric"]["0"] and "Western Africa" in crit["novelty"]["rubric"]["3"]
-    assert crit["edge"]["label"] == "Uses your skills (bioinformatics)"
+    assert crit["edge"]["label"] == "Uses your skills" and "bioinformatics" in crit["edge"]["description"]
     gates = {g["key"]: g["label"] for g in get_gate_checks(empty_db)}
     assert "Ghana" in gates["samples"] and "University of Ghana" in gates["tests"]
     assert get_setting(empty_db, "budget")["amount_pkr"] == 2000

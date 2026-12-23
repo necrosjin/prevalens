@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -11,7 +12,7 @@ from ..ranking import gate as gate_rules
 from .audit import diff, log_change
 from .common import Actor, NotFound, RuleViolation, clean, dumps, loads, next_code, now_iso, row_to_dict
 from .framework import get_cell, get_cell_by_id
-from .profile import is_plain
+from .profile import get_profile, is_plain
 from .settings import budget, cost_band_range, get_gate_checks, get_setting
 
 TOPIC_STATUSES = ("idea", "candidate", "shortlisted", "finalist", "chosen", "dropped")
@@ -315,6 +316,9 @@ def set_gate_result(conn: sqlite3.Connection, actor: Actor, code: str, check: st
         checks = {c["key"]: c for c in get_gate_checks(conn)}
         if check not in checks:
             raise NotFound(f"No gate check {check!r}. Checks: {', '.join(checks)}.")
+        if checks[check]["mode"] == "computed" and check == "timeline":
+            raise RuleViolation("The time check is worked out from the finish date in the profile and the months the topic "
+                                "needs; set the topic's duration_months instead.")
         if checks[check]["mode"] == "computed":
             raise RuleViolation(f"The {check} check is computed from the cost estimate and the budget; "
                                 "set the cost breakdown instead.")
@@ -353,7 +357,7 @@ def gate_status(conn: sqlite3.Connection, topic: dict) -> dict:
                                        + ", so cost is not checked."})
             continue
         if c["mode"] == "computed" and c["key"] == "budget":
-            from .profile import get_profile, money
+            from .profile import money
             prof = get_profile(conn)
             result, why = gate_rules.budget_check(cost["low_pkr"], cost["high_pkr"], tb["total"], prof["currency"],
                                                   provisional=bool(b["provisional"]))
@@ -362,6 +366,10 @@ def gate_status(conn: sqlite3.Connection, topic: dict) -> dict:
                         f" on top of the thesis budget{' of ' + money(prof, tb['base']) if tb['base'] is not None else ''}.")
             if b["provisional"] and "provisional" not in why:
                 why += " (Budget is provisional.)"
+            checks.append({"key": c["key"], "label": c["label"], "mode": "computed", "result": result,
+                           "justification": why, "evidence": None, "set_by": "system", "set_at": None})
+        elif c["mode"] == "computed" and c["key"] == "timeline":
+            result, why = gate_rules.timeline_check(topic["duration_months"], get_profile(conn)["finish_by"], date.today())
             checks.append({"key": c["key"], "label": c["label"], "mode": "computed", "result": result,
                            "justification": why, "evidence": None, "set_by": "system", "set_at": None})
         else:

@@ -214,6 +214,10 @@ export interface Profile {
   student: string; degree: string; programme: string; university: string; department: string; supervisor: string;
   country: string; currency: string; region_label: string; regions: string[]; field_pack: string; skills: string;
   goal: string; onboarded: boolean; country_name: string; world_region: string; map?: MapInfo;
+  /** The month the thesis must be finished, such as 2027-06, or "" when not known. */
+  finish_by: string;
+  /** The degree and its subject in words, such as "Bachelor's, History". */
+  studies: string;
   /** The field has no topic map, lenses, method check, sample size, evidence map or novelty signal. */
   plain: boolean;
   field_change_blockers?: string[];

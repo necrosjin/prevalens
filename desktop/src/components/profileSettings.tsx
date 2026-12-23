@@ -15,7 +15,7 @@ export function ProfileSettings() {
 function ProfileForm({ p, info }: { p: Profile; info: SetupInfo }) {
   const [f, setF] = useState({
     student: p.student, degree: p.degree, programme: p.programme, university: p.university, department: p.department,
-    supervisor: p.supervisor, country: p.country, currency: p.currency, region_label: p.region_label,
+    supervisor: p.supervisor, country: p.country, currency: p.currency, region_label: p.region_label, finish_by: p.finish_by,
     regions: p.regions.join("\n"), skills: p.skills, goal: p.goal,
   });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -27,23 +27,26 @@ function ProfileForm({ p, info }: { p: Profile; info: SetupInfo }) {
         <div className="form-grid">
           <Field label="Your name"><input type="text" value={f.student} onChange={set("student")} /></Field>
           <Field label="Degree"><select value={f.degree} onChange={set("degree")}><option value="">Choose…</option>{info.degrees.map((d) => <option key={d}>{d}</option>)}</select></Field>
-          <Field label="Programme"><input type="text" value={f.programme} onChange={set("programme")} /></Field>
+          <Field label={p.plain ? "Your subject" : "Programme"}><input type="text" value={f.programme} onChange={set("programme")} /></Field>
           <Field label="University"><input type="text" value={f.university} onChange={set("university")} /></Field>
           <Field label="Department"><input type="text" value={f.department} onChange={set("department")} /></Field>
           <Field label="Supervisor"><input type="text" value={f.supervisor} onChange={set("supervisor")} /></Field>
-          <Field label="Your particular skills"><input type="text" value={f.skills} onChange={set("skills")} /></Field>
+          <Field label="When must you finish?" hint="Each topic's duration is checked against it. Leave it empty if you are not sure yet.">
+            <input type="month" value={f.finish_by} onChange={set("finish_by")} /></Field>
           <Field label="Where you want to go next"><input type="text" value={f.goal} onChange={set("goal")} /></Field>
+          <Field label="What can you already use?" hint="Skills, data, archives, people" full>
+            <textarea rows={3} value={f.skills} onChange={set("skills")} /></Field>
           <Field label="Country">
             <select value={f.country} onChange={set("country")}>{info.countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></Field>
           <Field label="Currency" hint="Changing it does not convert amounts already entered"><input type="text" value={f.currency} onChange={set("currency")} /></Field>
           <Field label="Name for regions"><input type="text" value={f.region_label} onChange={set("region_label")} /></Field>
-          <FieldChoice p={p} info={info} current={field?.label ?? p.field_pack} />
+          <FieldChoice p={p} info={info} current={(p.plain && p.programme) || (field?.label ?? p.field_pack)} />
           <Field label={`${f.region_label || "Region"}s`} full hint={`One per line${p.plain ? "" : "; used for where studies were done on the evidence map"}`}>
             <textarea rows={4} value={f.regions} onChange={set("regions")} /></Field>
         </div>
         <div className="small muted">Criteria labels and gate wording were written from your profile at setup; edit them under Criteria
           and Feasibility gate below if your supervisor or university changes.</div>
-        <div><button className="btn btn-primary" disabled={save.busy || !f.student.trim()}
+        <div><button className="btn btn-primary" disabled={save.busy}
           onClick={() => save.run({ ...f, regions: f.regions.split("\n").map((r) => r.trim()).filter(Boolean) }).catch(() => {})}>Save profile</button></div>
       </div>
     </Section>
@@ -74,7 +77,7 @@ function FieldChoice({ p, info, current }: { p: Profile; info: SetupInfo; curren
       {confirm && target && (
         <Modal title={`Change the field to ${target.label}?`} onClose={() => setConfirm(false)}
           subtitle={p.plain || target.map_title === null
-            ? `${target.map_title === null ? "This field has no topic map or lenses: the ones you have now are taken away." : "This field adds a topic map and lenses."} Papers, searches and settings stay. The wording of the criteria, checks and plan follows the new field. What is replaced is kept in History.`
+            ? `${target.map_title === null ? "This field has no topic map or lenses: the ones you have now are taken away." : "This field adds a topic map and lenses."} Papers, searches and settings stay. The wording of the criteria, checks and plan follows the new field.${target.map_title === null ? " Write your subject in the profile afterwards." : ""} What is replaced is kept in History.`
             : "The topic map and the lens items are replaced with this field's. Papers, searches, settings and scoring rules stay. The old map and lens items are kept in History."}
           actions={<>
             <button className="btn btn-ghost" onClick={() => setConfirm(false)}>Cancel</button>

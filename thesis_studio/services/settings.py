@@ -275,10 +275,16 @@ def update_criterion(conn: sqlite3.Connection, actor: Actor, key: str, **fields)
 
 # ------------------------------------------------------------------ gate checks
 def get_gate_checks(conn: sqlite3.Connection, active_only: bool = True) -> list[dict]:
+    """The checks in order. With a finish date in the profile the time check is computed, not judged."""
+    from .profile import get_profile
     sql = "SELECT * FROM gate_checks"
     if active_only:
         sql += " WHERE active = 1"
-    return [dict(r) for r in conn.execute(sql + " ORDER BY sort_order")]
+    rows = [dict(r) for r in conn.execute(sql + " ORDER BY sort_order")]
+    for r in rows:
+        if r["key"] == "timeline" and get_profile(conn)["finish_by"]:
+            r["mode"] = "computed"
+    return rows
 
 
 def update_gate_check(conn: sqlite3.Connection, actor: Actor, key: str, **fields) -> dict:

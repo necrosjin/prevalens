@@ -176,7 +176,7 @@ function TopicHead({ t, leads, busy, onStatus }: { t: DecisionTopic; leads: bool
 }
 
 function ScoreCell({ code, s, papers, best }: { code: string; s: DecisionScore; papers: Decision["papers"]; best: boolean }) {
-  if (s.value == null || !s.given_by) return <><span className="mono tiny muted">{code}</span><div className="muted">Not scored yet</div></>;
+  if (s.value == null || !s.given_by) return <><span className="mono tiny muted">{code}</span><div className="muted">{s.weight ? "Not scored yet" : "No score needed"}</div></>;
   const by = GIVEN_BY[s.given_by];
   return (
     <>

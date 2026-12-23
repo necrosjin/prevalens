@@ -178,7 +178,7 @@ def test_human_health_items_only_for_the_epidemiology_field(tmp_path, me):
     from thesis_studio.services import setup
     from thesis_studio.services.upgrades import add_human_health_lens_items
     c = open_database(tmp_path / "micro.db")
-    setup.set_up(c, me, profile={"student": "X", "country": "KE", "field_pack": "microbiology"})
+    setup.set_up(c, me, profile={"student": "X", "degree": "MSc", "country": "KE", "field_pack": "microbiology"})
     n = c.execute("SELECT count(*) FROM lens_items").fetchone()[0]
     assert add_human_health_lens_items(c) == 0 and c.execute("SELECT count(*) FROM lens_items").fetchone()[0] == n
     c.close()

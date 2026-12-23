@@ -34,8 +34,15 @@ PHASES = [
 
 NEXT_STEP = "Check the first cells of the topic map."
 
+# Where the student starts: a proposal they can change in Settings. WEIGHTS is for a master's and every other degree.
 WEIGHTS = {"novelty": 20, "publishability": 15, "supervisor_fit": 15, "phd_fit": 10, "edge": 15, "interest": 15,
            "impact": 10}
+WEIGHTS_BY_DEGREE = {
+    "Bachelor's": {"novelty": 15, "publishability": 0, "supervisor_fit": 20, "phd_fit": 0, "edge": 20, "interest": 25,
+                   "impact": 20},
+    "PhD": {"novelty": 30, "publishability": 20, "supervisor_fit": 15, "phd_fit": 10, "edge": 10, "interest": 10,
+            "impact": 5},
+}
 
 
 def impact_criterion() -> dict:
@@ -94,10 +101,9 @@ def criteria_for(p: dict) -> list[dict]:
              "1": "Only a loose link.",
              "3": "Matches the themes of several groups or employers you would like to join.",
              "5": "Closely matches named groups' or employers' current work; a strong writing sample for applications."}},
-        {"key": "edge", "label": f"Uses your skills ({skills})" if skills else "Uses your skills", "kind": "judged",
-         "scored_by": "anyone", "floor": None,
-         "description": "How central your particular skills" + (f" ({skills})" if skills else "")
-                        + " are to the contribution.",
+        {"key": "edge", "label": "Uses your skills", "kind": "judged", "scored_by": "anyone", "floor": None,
+         "description": "How central your particular skills are to the contribution."
+                        + (f" What you can already use: {skills}" if skills else ""),
          "rubric": {
              "0": "Uses none of your particular skills.",
              "1": "Uses them only in a small, routine way.",
@@ -167,12 +173,14 @@ def set_up(conn: sqlite3.Connection, actor: Actor, *, profile: dict, budget: flo
     if is_set_up(conn):
         raise RuleViolation("This database is already set up.")
     p = clean_profile({**profile, "onboarded": True})
-    for k, what in (("student", "your name"), ("country", "your country"), ("field_pack", "your field")):
+    for k, what in (("field_pack", "your subject"), ("degree", "your degree"), ("country", "your country")):
         if not p.get(k):
             raise RuleViolation(f"Setup needs {what}.")
     if budget is not None and budget < 0:
         raise RuleViolation("The budget cannot be negative.")
     pack = packs.load(p["field_pack"])
+    if pack.get("plain") and not p["programme"]:
+        raise RuleViolation("Setup needs the name of your subject.")
     problems = packs.validate(pack)
     if problems:
         raise RuleViolation(f"The {pack['label']} field pack has problems: {problems[0]}")
@@ -212,7 +220,7 @@ def set_up(conn: sqlite3.Connection, actor: Actor, *, profile: dict, budget: flo
                              VALUES ('Starting weights', 'proposed', 1, ?, ?, 'setup')""",
                           ("The app's suggested weights. Change and approve them in Settings.", ts)).lastrowid
         conn.executemany("INSERT INTO criterion_weights (weight_set_id, criterion_key, weight) VALUES (?, ?, ?)",
-                         [(ws, k, w) for k, w in WEIGHTS.items()])
+                         [(ws, k, w) for k, w in WEIGHTS_BY_DEGREE.get(p["degree"], WEIGHTS).items()])
         for i, g in enumerate(gates_for(full)):
             conn.execute("INSERT INTO gate_checks (key, label, description, mode, sort_order, active) VALUES (?, ?, ?, ?, ?, 1)",
                          (g["key"], g["label"], g["description"], g["mode"], i))
@@ -316,11 +324,8 @@ def change_field(conn: sqlite3.Connection, actor: Actor, pack_key: str) -> dict:
             conn.execute(f"DELETE FROM {table}")
         cells = _insert_map(conn, pack.get("map"), ts)
         reworded, now = _reword_rules(conn, p, {**p, "field_pack": pack_key})
-        new_profile = {**{k: p[k] for k in p if k in ("student", "degree", "programme", "university", "department",
-                                                      "supervisor", "country", "currency", "region_label", "regions",
-                                                      "skills", "goal", "onboarded")}, "field_pack": pack_key}
         conn.execute("UPDATE settings SET value = ?, updated_at = ? WHERE key = 'profile'",
-                     (dumps(clean_profile(new_profile)), ts))
+                     (dumps(clean_profile({"field_pack": pack_key}, old=p)), ts))
         items = seed_lenses(conn, pack_key)
         log_change(conn, actor, "setup", pack_key, "update", before | ({"rules": reworded} if reworded else {}),
                    {"field_pack": pack_key, "field": pack["label"], "map": (pack.get("map") or {}).get("title"),

@@ -4,6 +4,7 @@ Every check is pass, fail or unknown. Unknown is never treated as a pass.
 """
 from __future__ import annotations
 
+from datetime import date
 from typing import Iterable, Mapping
 
 PASS, FAIL, UNKNOWN = "pass", "fail", "unknown"
@@ -37,6 +38,25 @@ def budget_check(cost_low: float | None, cost_high: float | None,
         return FAIL, f"Even the low estimate {_pkr(low)} is over the budget of {_pkr(budget)}."
     return UNKNOWN, (f"Estimate {_pkr(low)}–{_pkr(high)} straddles the budget of {_pkr(budget)}; "
                      "narrow the estimate or get a quote.")
+
+
+def months_left(finish_by: str, today: date) -> int:
+    """Whole months from today to the end of the finish month ("2027-10"); 0 once it is too late for one."""
+    year, month = map(int, finish_by.split("-"))
+    return max(0, (year - today.year) * 12 + month - today.month + (today.day == 1))
+
+
+def timeline_check(duration_months: float | None, finish_by: str, today: date) -> tuple[str, str]:
+    """Computed time check: pass when the topic fits in the months left, fail when it does not, and unknown
+    while nobody has said how long the topic takes."""
+    left = months_left(finish_by, today)
+    month = f"{date.fromisoformat(finish_by + '-01'):%B %Y}"
+    room = (f"the finish date, {month}, has passed" if finish_by < f"{today:%Y-%m}" else
+            f"{left} left until the end of {month}")
+    if duration_months is None:
+        return UNKNOWN, f"Add how many months this topic needs; {room}."
+    return (PASS if duration_months <= left else FAIL,
+            f"Needs {duration_months:g} month{'' if duration_months == 1 else 's'}; {room}.")
 
 
 def overall(results: Mapping[str, str], active_checks: Iterable[str]) -> str:

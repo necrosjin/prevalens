@@ -43,7 +43,7 @@ def decision(conn: sqlite3.Connection, codes: list[str] | None = None) -> dict:
     p = get_profile(conn)
     return {
         "date": today_iso(),
-        "prepared_by": {k: p[k] for k in ("student", "degree", "programme", "university", "supervisor")},
+        "prepared_by": {k: p[k] for k in ("student", "studies", "university", "supervisor")},
         "leader": lead and lead["code"], "summary": _summary(topics, lead, why_not), "topics": topics, "why_not": why_not,
         "dropped": [{"code": r["code"], "title": r["title"], "reason": clean(r["status_reason"])} for r in conn.execute(
             "SELECT code, title, status_reason FROM topics WHERE archived = 0 AND status = 'dropped' ORDER BY code")],

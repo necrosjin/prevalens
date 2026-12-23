@@ -140,7 +140,7 @@ def test_one_countable_source_is_not_called_agreement(promising, claude):
 
 # ------------------------------------------------------------------ a blank budget
 def _ready_to_rank(conn, me, budget):
-    set_up(conn, me, profile={"student": "Sam", "country": "GB", "field_pack": "health"}, budget=budget)
+    set_up(conn, me, profile={"student": "Sam", "degree": "MSc", "country": "GB", "field_pack": "health"}, budget=budget)
     cell = conn.execute("SELECT code FROM framework_cells LIMIT 1").fetchone()[0]
     code = add_topic(conn, me.with_(reason="for the test"), {"cell": cell, "title": "Women munitions workers"})
     framing.set_framing(conn, me, code, GOOD)

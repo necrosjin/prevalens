@@ -69,7 +69,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <BrandMark />
           <div className="nav-text">
             <div className="brand-name">{APP_NAME}</div>
-            <div className="brand-sub">{[p?.programme || p?.degree, p?.university].filter(Boolean).join(" · ") || "Thesis topic studio"}</div>
+            <div className="brand-sub">{[p?.studies, p?.university].filter(Boolean).join(" · ") || "Thesis topic studio"}</div>
           </div>
         </div>
         <QuickSearch />

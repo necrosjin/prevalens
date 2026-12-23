@@ -67,7 +67,7 @@ footer { margin-top: 34px; border-top: 1px solid #cfdfe2; padding-top: 10px; }
 {% set who = d.prepared_by %}
 {% set papers = {} %}{% for p in d.papers %}{% set _ = papers.update({p.code: p}) %}{% endfor %}
 <h1>Which thesis topic, and why</h1>
-<p class="muted">{{ [who.student, who.programme or who.degree, who.university] | select | join(", ") }}
+<p class="muted">{{ [who.student, who.studies, who.university] | select | join(", ") }}
 {% if who.supervisor %}<br>For {{ who.supervisor }}{% endif %}<br>{{ day }}</p>
 <p class="summary">{{ d.summary }}</p>
 
@@ -88,7 +88,7 @@ footer { margin-top: 34px; border-top: 1px solid #cfdfe2; padding-top: 10px; }
 <tr class="name"><th colspan="{{ d.topics | length }}">{{ c.label | voice }}
 <span class="muted small">{{ "counts for %g of 100" | format(c.weight) if c.weight else "not counted" }}</span></th></tr>
 <tr>{% for t in d.topics %}{% set s = t.scores[row] %}<td>
-{% if s.value is none %}Not scored yet{% else %}
+{% if s.value is none %}{{ "Not scored yet" if c.weight else "No score needed" }}{% else %}
 <span class="score">{{ "%g" | format(s.value) }}</span> out of 5<br>
 {{ s.reason }}
 <p class="small muted" style="margin: 6px 0 0">Given by: {{ given_by[s.given_by] }}<br>

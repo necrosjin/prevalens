@@ -132,7 +132,7 @@ def list_topics(conn: sqlite3.Connection, *, status: str | None = None, cell: st
             "code": t["code"], "title": t["title"], "cell": t["cell_code"], "tier": t["tier_key"],
             "system": t["system_name"], "design": t["study_design"], "route": t["route"], "status": t["status"],
             "gate": g["overall"], "point_score": point_score(values, weights),
-            "scored": len([k for k in weights if k in values]), "criteria": len(weights),
+            "scored": sum(k in values for k, w in weights.items() if w > 0), "criteria": sum(w > 0 for w in weights.values()),
             "awaiting_review": unreviewed, "cost_low_pkr": cost["low_pkr"], "cost_high_pkr": cost["high_pkr"],
             "cost_band": cost["band"],
             "lens_items": [r[0] for r in conn.execute(

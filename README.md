@@ -72,19 +72,20 @@ have them. For the daily backup, add a cron job (see [Backups](#backups-and-rest
 
 ## First run
 
-The first time it opens, Prevalens shows a setup screen. Everything the app says about you, your supervisor,
-your country and your money comes from these answers, and you can change all of them later in
-**Settings** except the field:
+The first time it opens, Prevalens asks five questions on one screen. You can change every answer later in
+**Settings**, but the subject only until work is built on it:
 
 | Question | Used for |
 |---|---|
-| Your name, degree, programme, university, department | Titles, reports, the wording of the rules |
-| Supervisor (optional) | The "Supervisor fit (*name*)" criterion; without a name it is just "Supervisor fit" |
-| Your particular skills, where you want to go next | The "uses your skills" and "further study and career fit" criteria |
-| Country, and its regions (provinces, states, counties...) | "Research from your country" counts, the evidence map's regions, the wording of the feasibility checks |
-| Currency and thesis budget (optional) | Every cost is entered and shown in this currency; the budget gate check. With no budget, cost is not checked |
-| Field | Your topic map and the seven topic lenses, worded for your subject (cannot be changed once work starts) |
-| Contact email (optional) | Sent only to OpenAlex and Crossref, which answer faster when a request carries one. Leave it blank if you prefer |
+| Subject | Your topic map and the seven topic lenses, worded for your field. "Another subject" works without them: you type its name |
+| Degree (Bachelor's, Master's or PhD) | The starting weights: a proposal you can change. Changing the degree later leaves your weights alone |
+| Country | Your currency, the regions, "research from your country" counts, the wording of the feasibility checks |
+| When you must finish (optional) | The time check: a topic passes when the months it needs fit in the months left. With no date, you or Claude judge it by hand |
+| What you can already use (optional) | The "uses your skills" criterion, and what Claude builds topic ideas on |
+
+The rest can wait in **Settings**: your name, university, department and supervisor (titles, reports and the wording of
+the rules), where you want to go next, currency, regions, the thesis budget (with none, cost is not checked), and a
+contact email (sent only to OpenAlex and Crossref, which answer faster when a request carries one).
 
 A new database starts with the app's vocabulary (the topic map for your field, the lenses and their starter
 items, the seven criteria with rubrics, the feasibility checks and default settings) and **none** of anyone's
