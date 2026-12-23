@@ -45,7 +45,7 @@ export interface FramingResponse {
 
 export const VERDICT: Record<Verdict, { label: string; tone: string }> = {
   fits: { label: "Design suits the question type", tone: "tone-ok" }, caution: { label: "Design suits it, with cautions", tone: "tone-warn" },
-  not_checked: { label: "Not checked", tone: "tone-intermediate" },
+  not_checked: { label: "Method not checked", tone: "tone-intermediate" },
   does_not_fit: { label: "Design does not fit", tone: "tone-bad" }, incomplete: { label: "Not fully framed", tone: "tone-intermediate" },
 };
 

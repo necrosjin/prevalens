@@ -536,7 +536,7 @@ def check(f: Framing) -> dict:
     unjudged = [label for label, _ in _typed(f, None)]
     if unjudged:
         issues.append(_issue("info", f"Not checked: {', '.join(unjudged)}.",
-                             why="The app can read only the Latin alphabet, so it cannot tell whether this answers the question.",
+                             why="The app can read only the Latin alphabet, so it cannot tell whether this is an answer.",
                              fix="Ask your supervisor to check it, or write it in English."))
 
     levels = {i["level"] for i in issues}
