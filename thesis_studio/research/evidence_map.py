@@ -11,12 +11,6 @@ import re
 
 from ..services.common import normalize_text
 
-# The sub-national regions (the "province" field) come from the student's profile.
-# Common short forms that papers use for some countries' regions:
-PROVINCE_ALIASES = {"kp": "Khyber Pakhtunkhwa", "kpk": "Khyber Pakhtunkhwa", "nwfp": "Khyber Pakhtunkhwa",
-                    "ajk": "Azad Jammu and Kashmir", "azad kashmir": "Azad Jammu and Kashmir",
-                    "ict": "Islamabad Capital Territory", "islamabad": "Islamabad Capital Territory",
-                    "gb": "Gilgit-Baltistan", "gilgit baltistan": "Gilgit-Baltistan", "fata": "Khyber Pakhtunkhwa"}
 STUDY_SETTINGS = {"farm": "Farm or herd", "market": "Live-animal market or shop", "abattoir": "Abattoir or slaughterhouse",
                   "veterinary_clinic": "Veterinary clinic or hospital", "hospital": "Human hospital or clinic",
                   "laboratory": "Laboratory or diagnostic records", "community": "Community or households",
@@ -36,15 +30,6 @@ OUTSIDE_HOME = "Outside your country"     # the default; build() words it for th
 
 def split(value: str | None) -> list[str]:
     return [v.strip() for v in re.split(r"[;\n]", value or "") if v.strip()]
-
-
-def province(value: str) -> str | None:
-    """A province name in its standard form, or None if it is not one."""
-    key = normalize_text(value)
-    for p in PROVINCES:
-        if normalize_text(p) == key:
-            return p
-    return PROVINCE_ALIASES.get(key)
 
 
 def wilson(k: int, n: int, z: float = 1.959964) -> tuple[float, float, float]:

@@ -4,7 +4,7 @@ Queries match titles and abstracts only (full-text matching was about 7x broader
 accept OR, AND, NOT, quotes and parentheses. Six requests per refresh:
   core query, grouped by year -> total, last 5 years, the 5 before
   + an author in your country -> pk;  + an author in your world region -> south_asia
-    (the field names are from the first version, which was for Pakistan and South Asia)
+    (the field names are kept from the first version)
   + type review in the last 5 years -> reviews_recent
   + type preprint in the last 2 years -> preprints_recent
   method query (core + AI / GIS terms), if given -> method
@@ -24,7 +24,6 @@ from ..ranking.novelty import GapMetrics
 
 BASE = "https://api.openalex.org/"
 API = BASE + "works"
-SOUTH_ASIA = "PK|IN|BD|NP|LK|AF|BT|MV"
 
 Fetch = Callable[[dict], dict]
 

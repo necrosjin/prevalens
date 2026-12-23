@@ -128,7 +128,7 @@ def test_full_research_flow(mcp):
     assert r["counts"] == {"created": 1, "unchanged": 1, "error": 1}
     assert mcp.ok("find_papers", {"text": "salmonella"})["count"] == 1
     assert "at least one promising anchor" in mcp.error(
-        "add_topic", {"topic": {"cell": "RESP-S", "title": "Avian influenza risk mapping"}})
+        "add_topic", {"topic": {"cell": "RESP-S", "title": "Childhood asthma risk mapping"}})
     code = mcp.ok("add_topic", {"topic": {"cell": "GI-I", "title": "Spatial Salmonella risk in live-bird markets"}})["code"]
     assert code == "T-001"
     mcp.ok("link_evidence", {"papers": ["P-0001"], "role": "names_gap", "topic": code, "gap": "G-0001"})
@@ -166,8 +166,8 @@ def test_research_design_tools(mcp):
     _promote(mcp)
     guide = mcp.ok("get_research_guide")
     assert "prevalence" in guide["framing"]["question_types"] and "proportion" in guide["sample_size_methods"]
-    mcp.ok("add_papers", {"papers": [{"title": "Brucellosis in buffaloes of Okara", "doi": "10.5555/rd.1", "year": 2022}]})
-    code = mcp.ok("add_topic", {"topic": {"cell": "GI-I", "title": "Brucella seroprevalence in Okara buffaloes"}})["code"]
+    mcp.ok("add_papers", {"papers": [{"title": "Brucellosis in buffaloes of Exampletown", "doi": "10.5555/rd.1", "year": 2022}]})
+    code = mcp.ok("add_topic", {"topic": {"cell": "GI-I", "title": "Brucella seroprevalence in Exampletown buffaloes"}})["code"]
 
     assert "must be one of" in mcp.error("frame_research_question", {"topic": code, "framing": {"design": "survey"}})
     out = mcp.ok("frame_research_question", {"topic": code, "framing": {

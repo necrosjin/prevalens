@@ -21,7 +21,7 @@ const STEPS = [
 
 function SetupForm({ info }: { info: SetupInfo }) {
   const [f, setF] = useState({
-    student: "", degree: "M.Phil", programme: "", university: "", department: "", supervisor: "", country: "",
+    student: "", degree: "", programme: "", university: "", department: "", supervisor: "", country: "",
     currency: "", field_pack: "", skills: "", goal: "", region_label: "Region", regions: "",
   });
   const [budget, setBudget] = useState("");
@@ -77,7 +77,7 @@ function SetupForm({ info }: { info: SetupInfo }) {
           {step === 0 && (
             <div className="form-grid">
               <Field label="Your name *" full><input type="text" autoFocus value={f.student} onChange={set("student")} /></Field>
-              <Field label="Degree"><select value={f.degree} onChange={set("degree")}>{info.degrees.map((d) => <option key={d}>{d}</option>)}</select></Field>
+              <Field label="Degree"><select value={f.degree} onChange={set("degree")}><option value="">Choose…</option>{info.degrees.map((d) => <option key={d}>{d}</option>)}</select></Field>
               <Field label="Programme" hint="e.g. MS Microbiology, MA History"><input type="text" value={f.programme} onChange={set("programme")} /></Field>
               <Field label="University"><input type="text" value={f.university} onChange={set("university")} /></Field>
               <Field label="Department"><input type="text" value={f.department} onChange={set("department")} /></Field>

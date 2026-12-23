@@ -17,7 +17,7 @@ DEGREES = ("BS", "MS", "M.Phil", "MSc", "PhD", "Other")
 FIELDS = ("student", "degree", "programme", "university", "department", "supervisor", "country", "currency",
           "region_label", "regions", "field_pack", "skills", "goal", "onboarded")
 
-BLANK = {"student": "", "degree": "M.Phil", "programme": "", "university": "", "department": "", "supervisor": "",
+BLANK = {"student": "", "degree": "", "programme": "", "university": "", "department": "", "supervisor": "",
          "country": "", "currency": "", "region_label": "Region", "regions": [], "field_pack": "", "skills": "",
          "goal": "", "onboarded": False}
 
@@ -123,7 +123,7 @@ def profile_from_hub_meta(meta: dict) -> dict:
     department = next((x for x in sup_parts[1:] if x.lower().startswith("department")), "")
     country = str(meta.get("country") or "").strip().upper()
     sub = C.SUBNATIONAL.get(country) or {}
-    value = {"student": meta.get("student") or "", "degree": meta.get("degree") or "M.Phil", "programme": programme,
+    value = {"student": meta.get("student") or "", "degree": meta.get("degree") or "", "programme": programme,
              "university": meta.get("university") or university, "department": department,
              "supervisor": supervisor_name, "country": country, "currency": meta.get("currency") or "",
              "region_label": sub.get("label") or "Region", "regions": sub.get("regions") or [],

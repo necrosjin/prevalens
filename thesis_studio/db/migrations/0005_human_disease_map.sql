@@ -1,6 +1,4 @@
--- Human public health content for the epidemiology field's disease map (brief of 2026-12-03,
--- Thesis\DISEASE_MAP_MIGRATION_BRIEF.md). The research moved from zoonoses and livestock to human public
--- health (TB, typhoid, foodborne and blood-borne infection), and the first topic fitted no cell.
+-- Human public health content for the epidemiology field's disease map, which was mostly about animals.
 --
 --   * adds the body system BBV "Blood-borne and systemic" after GI, with cells BBV-S, BBV-I, BBV-L;
 --   * renames VECT "Blood and vector-borne" to "Vector-borne" (the code stays VECT);

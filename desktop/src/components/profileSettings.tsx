@@ -26,7 +26,7 @@ function ProfileForm({ p, info }: { p: Profile; info: SetupInfo }) {
       <div className="card stack">
         <div className="form-grid">
           <Field label="Your name"><input type="text" value={f.student} onChange={set("student")} /></Field>
-          <Field label="Degree"><select value={f.degree} onChange={set("degree")}>{info.degrees.map((d) => <option key={d}>{d}</option>)}</select></Field>
+          <Field label="Degree"><select value={f.degree} onChange={set("degree")}><option value="">Choose…</option>{info.degrees.map((d) => <option key={d}>{d}</option>)}</select></Field>
           <Field label="Programme"><input type="text" value={f.programme} onChange={set("programme")} /></Field>
           <Field label="University"><input type="text" value={f.university} onChange={set("university")} /></Field>
           <Field label="Department"><input type="text" value={f.department} onChange={set("department")} /></Field>

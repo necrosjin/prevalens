@@ -242,7 +242,7 @@ HUMAN: dict[str, list[dict]] = {
         _i("Wastewater surveillance",
            "Testing sewage or drains for pathogens or resistance genes to track infection in a population.",
            "Covers whole communities, including people who never see a doctor.",
-           "Salmonella Typhi in urban wastewater; resistance genes in hospital effluent.",
+           "Norovirus or SARS-CoV-2 in community sewage; resistance genes in hospital effluent.",
            role=M, question_type="distribution", design="cross_sectional", unit="sample_isolate"),
     ],
     "cost": [

@@ -16,11 +16,10 @@ budget) comes from the profile made at setup; version 0.10.0 moved new databases
 | 2 | Shape of the final 3 | A portfolio: one **safe**, one **balanced**, one **ambitious**, no two sharing a pathogen or disease-map cell. |
 | 3 | Criteria | Add **Supervisor fit (*supervisor's name*)** as a 7th criterion. Weights are re-proposed and stay a proposal until you approve them in Settings. |
 | 4 | Budget | A provisional ceiling for the gate, shown as provisional until the real budget is known. |
-| 5 | Old hub | The app takes over `data\hub_data.json` and `Thesis Hub.html`. The database is the source of truth; the app rewrites both in the old format so `build_hub.py` keeps working. The original is kept as `data\hub_data.original.json` and in git. |
-| 6 | Storage | E: is not cloud-synced. The database lives in `studio\data\`, with an automatic backup on start (keep 14) and a one-click backup. |
-| 7 | References | Zotero-compatible papers library (BibTeX/CSL-JSON, matched by DOI). PDFs stay in `03 Papers\` and are linked, not copied. |
+| 5 | Old hub | The app takes over `data\hub_data.json` and `Thesis Hub.html`. The database is the source of truth; the app rewrites both in the old format so `build_hub.py` keeps working. The original is kept as `data\hub_data.original.json`. |
+| 6 | Storage | The database lives on the student's own computer, with an automatic backup on start (keep 14) and a one-click backup. |
+| 7 | References | Zotero-compatible papers library (BibTeX/CSL-JSON, matched by DOI). PDFs stay where they are and are linked, not copied. |
 | 8 | OpenAlex | The app calls OpenAlex itself, with the contact email stored in Settings. |
-| – | Version control | Git repository at `Thesis\`. Every build step is committed. Each stage is built on its own branch and merged into `main` at the checkpoint. The repository stays local and private. |
 | – | Desktop app (2026-11-27, before stage 2) | Option B: an **Electron** window with **React + TypeScript** pages (Vite), talking to a Python JSON API. Replaces the Flask + HTMX + pywebview plan. All logic stays in Python. |
 
 ## Architecture
@@ -33,7 +32,7 @@ budget) comes from the profile made at setup; version 0.10.0 moved new databases
 - **Own virtual environment** in `studio\.venv` with pinned versions.
 
 ```
-Thesis\studio\
+(app folder)\
   DESIGN.md  README.md  requirements.txt  pyproject.toml
   thesis_studio\
     db\          connection, migrations
@@ -179,7 +178,7 @@ pure, tested modules under `thesis_studio/research/`; migration 0002 adds `topic
   high; all low: low). Your own judgement overrides with a reason; Claude cannot set it. Confidence
   points are multiplied by the setting `evidence_quality` (low 1, moderate 0.8, high 0.5, unappraised 1).
 - **Evidence map** (`research/evidence_map.py`): any two dimensions; multi-valued host, pathogen and
-  province split on ';'; all seven provinces always shown; coverage of unextracted papers reported.
+  province split on ';'; all the home country's regions always shown; coverage of unextracted papers reported.
 - **Field scan** (`gapmetrics/field.py`): 7-8 OpenAlex requests; institutions kept only if in the home country,
   home authors only if a last-known institution is in the home country (shown with that affiliation).
 
@@ -219,8 +218,7 @@ and method development. The MCP instructions are built from the profile at start
 
 ## Human disease map (migration 0005, 2026-12-04)
 
-From `Thesis\DISEASE_MAP_MIGRATION_BRIEF.md`: the research moved from zoonoses and livestock to human public
-health, so the epidemiology field's disease map was reworded. Migration 0005 adds the body system BBV
+The epidemiology field's disease map was reworded for human public health. Migration 0005 adds the body system BBV
 "Blood-borne and systemic" after GI (cells BBV-S/I/L, to verify), renames VECT to "Vector-borne" and rewrites
 the examples of the 21 existing cells. It changes only examples, the VECT name and the order; statuses,
 notes, summaries, timestamps, topics and links are untouched, no cell is set promising, and the old map is
@@ -241,7 +239,7 @@ automatic backup.
 
 ## Literature from several sources (migration 0006, 2026-12-04)
 
-From `Thesis\LITERATURE_CONNECTORS_BRIEF.md`. `thesis_studio/literature` holds the network side (one HTTP
+`thesis_studio/literature` holds the network side (one HTTP
 layer with timeout, retry, per-host pacing and a disk cache; one client per source) and pure merge/compare
 functions; `services/literature.py` writes the results (staged papers, automatic search-log rows, novelty
 checks). Europe PMC, PubMed, Crossref and OpenAlex are queried; medRxiv/bioRxiv (no keyword search) and

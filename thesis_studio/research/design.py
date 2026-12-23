@@ -46,7 +46,7 @@ QUESTION_TYPES: dict[str, dict] = {
     "prediction": {"label": "Prediction: who or where is at risk next?", "group": "Methods",
                    "example": "Can climate and livestock density predict CCHF cases by district?"},
     "spatial": {"label": "Spatial: clusters, hotspots, risk maps", "group": "Methods",
-                "example": "Are there spatial clusters of lumpy skin disease outbreaks in Sindh?"},
+                "example": "Are there spatial clusters of dengue cases across a city?"},
     "economic": {"label": "Economic: costs or cost-effectiveness", "group": "Methods",
                  "example": "What does a brucellosis outbreak cost a smallholder dairy farm?"},
     "method_development": {"label": "Method development: build or improve a method, assay, strain or process", "group": "Methods",

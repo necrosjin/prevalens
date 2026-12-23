@@ -20,7 +20,7 @@ class FakeOpenAlex:
         self.calls.append((path, params))
         f = params.get("filter", "")
         if path == "institutions":
-            return {"results": [{"id": A + "I1", "display_name": "University of Veterinary and Animal Sciences",
+            return {"results": [{"id": A + "I1", "display_name": "Example University",
                                  "country_code": "PK", "type": "education"},
                                 {"id": A + "I2", "display_name": "Friedrich-Loeffler-Institut", "country_code": "DE",
                                  "type": "government"}]}
@@ -46,7 +46,7 @@ class FakeOpenAlex:
             return {"meta": {"count": 1051}, "group_by": [{"key": A + "A2", "count": 19}, {"key": A + "A1", "count": 3},
                                                          {"key": A + "A3", "count": 2}]}
         if params.get("sort"):
-            return {"results": [{"id": A + "W1", "display_name": "Seroprevalence of brucellosis in Okara",
+            return {"results": [{"id": A + "W1", "display_name": "Seroprevalence of brucellosis in cattle",
                                  "publication_year": 2026, "publication_date": "2026-03-01", "doi": "https://doi.org/10.1/x"}]}
         raise AssertionError(params)
 
@@ -55,7 +55,7 @@ def test_scan_keeps_pakistan_and_separates_abroad():
     fake = FakeOpenAlex()
     r = scan("brucellosis, cattle", from_year=2022, to_year=2026, fetch=fake, country="PK")
     assert r["total"] == 1051 and r["home_total"] == 38
-    assert [i["name"] for i in r["institutions"]] == ["University of Veterinary and Animal Sciences"]
+    assert [i["name"] for i in r["institutions"]] == ["Example University"]
     assert [a["name"] for a in r["home_authors"]] == ["Researcher One"]
     assert r["home_authors"][0]["institution"] == "Example University" and r["home_authors"][0]["other_affiliations"] == ["Khazar University"]
     assert [a["name"] for a in r["abroad_authors"]] == ["Researcher Germany"]       # no-affiliation author left out

@@ -904,7 +904,7 @@ def build_server(db_path: str | Path) -> MCPServer:
                                              open_world_hint=True))
     def search_literature(
         query: str = Field(description="Boolean query as you would type it in PubMed, e.g. "
-                           "'(\"Salmonella Typhi\" OR typhoid) AND (wastewater OR sewage)'"),
+                           "'(\"social media\" OR smartphone) AND (insomnia OR sleep)'"),
         sources: list[Literal["europepmc", "pubmed", "crossref", "openalex"]] | None = Field(
             default=None, description="Default: every source used for the student's field"),
         limit: int = Field(default=25, ge=0, le=100, description="Records per source"),

@@ -157,7 +157,7 @@ def test_research_design_routes(client):
     assert bad.status_code == 422 and "below 1" in bad.get_json()["error"]
 
     client.patch("/api/cells/GI-I", json={"status": "promising", "reason": "test"})
-    code = client.post("/api/topics", json={"cell": "GI-I", "title": "Brucella in Okara buffaloes"}).get_json()["code"]
+    code = client.post("/api/topics", json={"cell": "GI-I", "title": "Brucella in Exampletown buffaloes"}).get_json()["code"]
     f = client.put(f"/api/topics/{code}/framing", json={"question_type": "prevalence", "design": "cross_sectional"}).get_json()
     assert f["verdict"] == "incomplete"
     assert client.put(f"/api/topics/{code}/framing", json={"design": "nonsense"}).status_code == 422

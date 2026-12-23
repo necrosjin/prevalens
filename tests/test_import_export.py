@@ -80,7 +80,7 @@ def test_import_reads_profile_and_budget_from_the_hub(db):
     p = get_profile(db)
     assert (p["student"], p["supervisor"], p["university"]) == ("Example Student", "Dr. Example Supervisor",
                                                                  "Example University")
-    assert (p["country"], p["currency"], p["skills"]) == ("PK", "PKR", "GIS and statistics")
+    assert (p["country"], p["currency"], p["skills"]) == ("PK", "PKR", "statistics and interviewing")
     assert budget(db)["amount_pkr"] == 150000
 
 

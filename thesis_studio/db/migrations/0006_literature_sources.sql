@@ -1,4 +1,4 @@
--- Literature from several sources (brief of 2026-12-04, Thesis\LITERATURE_CONNECTORS_BRIEF.md).
+-- Literature from several sources.
 --
 --   * papers.staged: records a bulk search created that nobody has read yet. They sit under their own
 --     filter on the Papers page until promoted. Every existing paper stays as it is (staged = 0).

@@ -16,10 +16,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 HUB_ORIGINAL = FIXTURES / "hub_data_original.json"
 BUILD_HUB_ORIGINAL = FIXTURES / "build_hub_original.py"
 STUDIO = Path(__file__).resolve().parent.parent
-# The legacy Thesis Hub renderer: the installation's own copy next to the app when there is one,
-# otherwise the copy kept with the tests.
-_OWN_BUILD_HUB = STUDIO.parent / "build_hub.py"
-BUILD_HUB_CURRENT = _OWN_BUILD_HUB if _OWN_BUILD_HUB.exists() else FIXTURES / "build_hub_current.py"
+BUILD_HUB_CURRENT = FIXTURES / "build_hub_current.py"          # the legacy Thesis Hub renderer
 
 ME = Actor("me", "app", tool="test")
 CLAUDE = Actor("claude", "mcp", tool="test", source="PubMed")

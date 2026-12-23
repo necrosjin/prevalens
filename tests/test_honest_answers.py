@@ -20,7 +20,7 @@ from thesis_studio.services.settings import get_criteria, set_setting
 from thesis_studio.services.topics import add_topic, gate_status, get_topic_row, set_gate_result
 
 ROOT = Path(__file__).resolve().parent.parent
-GOOD = dict(question_type="distribution", population="Dairy buffaloes on smallholder farms", setting="Okara",
+GOOD = dict(question_type="distribution", population="Dairy buffaloes on smallholder farms", setting="Exampletown",
             time_frame="Jan to Jun 2027", outcome="Brucella seropositivity", outcome_measurement="RBPT and iELISA",
             measure="counts_description", design="records_analysis", unit="record")
 

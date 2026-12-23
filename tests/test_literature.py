@@ -16,10 +16,10 @@ from thesis_studio.services.common import RuleViolation
 from thesis_studio.services.papers import add_papers, find_papers, update_paper
 from thesis_studio.services.searches import list_searches
 
-A = {"title": "Salmonella Typhi in wastewater of Karachi", "doi": "10.1234/typhi.1", "pmid": "111", "year": 2025,
+A = {"title": "Vitamin D in night-shift workers of Exampletown", "doi": "10.1234/shift.1", "pmid": "111", "year": 2025,
      "journal": "PLoS NTD", "evidence_type": "primary"}
-B = {"title": "Environmental surveillance for typhoid", "doi": "10.1234/typhi.2", "year": 2024, "evidence_type": "preprint"}
-C = {"title": "Sewage sampling for enteric fever", "pmid": "333", "year": 2023, "journal": "J Appl Microbiol"}
+B = {"title": "Shift work and vitamin D status", "doi": "10.1234/shift.2", "year": 2024, "evidence_type": "preprint"}
+C = {"title": "Sunlight exposure in night workers", "pmid": "333", "year": 2023, "journal": "J Appl Microbiol"}
 
 
 def fake(source, total, records=(), home=None, region=None, error=None):
@@ -38,9 +38,9 @@ def fake(source, total, records=(), home=None, region=None, error=None):
 def searchers(**over):
     base = {
         "europepmc": fake("europepmc", 51, [A, B], home=1, region=14),
-        "pubmed": fake("pubmed", 43, [{**A, "doi": None, "title": "Salmonella Typhi in wastewater of Karachi."}, C],
+        "pubmed": fake("pubmed", 43, [{**A, "doi": None, "title": "Vitamin D in night-shift workers of Exampletown."}, C],
                        home=1, region=20),
-        "crossref": fake("crossref", 2_600_000, [{**B, "title": "ENVIRONMENTAL SURVEILLANCE FOR TYPHOID"}]),
+        "crossref": fake("crossref", 2_600_000, [{**B, "title": "SHIFT WORK AND VITAMIN D STATUS"}]),
         "openalex": fake("openalex", 63, [A], home=3, region=23),
     }
     return base | over
@@ -84,10 +84,10 @@ def test_disagreement_flags_and_crossref_is_not_compared():
 
 
 def test_query_warnings():
-    assert lit.query_warnings("typhoid OR wastewater")
-    assert lit.query_warnings('("Salmonella Typhi" OR typhoid) AND (wastewater OR sewage)') == []
-    assert any("capitals" in w for w in lit.query_warnings("typhoid and wastewater"))
-    assert any("Brackets" in w for w in lit.query_warnings("(typhoid AND sewage"))
+    assert lit.query_warnings("calcifediol OR sunlight")
+    assert lit.query_warnings('("vitamin D" OR calcifediol) AND (sunlight OR daylight)') == []
+    assert any("capitals" in w for w in lit.query_warnings("calcifediol and sunlight"))
+    assert any("Brackets" in w for w in lit.query_warnings("(calcifediol AND daylight"))
 
 
 # ------------------------------------------------------------------ the HTTP layer
@@ -126,8 +126,8 @@ def test_http_caches_by_query(monkeypatch, tmp_path):
         return FakeResponse({"hitCount": 5})
     monkeypatch.setattr("urllib.request.urlopen", urlopen)
     h = Http(tmp_path, sleep=lambda s: None)
-    assert h.get_json("X", "https://a.example/s", {"q": "typhoid"}) == {"hitCount": 5}
-    assert h.get_json("X", "https://a.example/s", {"q": "typhoid"}) == {"hitCount": 5}
+    assert h.get_json("X", "https://a.example/s", {"q": "calcifediol"}) == {"hitCount": 5}
+    assert h.get_json("X", "https://a.example/s", {"q": "calcifediol"}) == {"hitCount": 5}
     assert len(calls) == 1
     h.get_json("X", "https://a.example/s", {"q": "cholera"})
     assert len(calls) == 2
@@ -147,9 +147,9 @@ def test_http_does_not_retry_a_bad_request(monkeypatch, tmp_path):
 
 # ------------------------------------------------------------------ the services
 def test_search_literature_logs_every_source_and_stages_new_papers(db, claude, promising):
-    add_papers(db, claude, [{"title": "Sewage sampling for enteric fever", "pmid": "333", "year": 2023}])
+    add_papers(db, claude, [{"title": "Sunlight exposure in night workers", "pmid": "333", "year": 2023}])
     before = {r["code"] for r in list_searches(db)}
-    out = literature.search_literature(db, claude, "typhoid AND wastewater", add=True, searchers=searchers(),
+    out = literature.search_literature(db, claude, "calcifediol AND sunlight", add=True, searchers=searchers(),
                                        purpose="test")
     logged = [s for s in list_searches(db) if s["code"] not in before]
     assert len(logged) == 4 and {s["tool"] for s in logged} == {
@@ -174,7 +174,7 @@ def test_search_literature_logs_every_source_and_stages_new_papers(db, claude, p
 
 def test_records_only_crossref_returned_are_shown_but_never_added(db, claude):
     only_cr = {"title": "Loosely related relevance match", "doi": "10.1234/loose.1"}
-    out = literature.search_literature(db, claude, "typhoid AND wastewater", add=True,
+    out = literature.search_literature(db, claude, "calcifediol AND sunlight", add=True,
                                        searchers=searchers(crossref=fake("crossref", 10, [only_cr])))
     assert any(r["title"] == only_cr["title"] and r["found_in"] == ["Crossref"] for r in out["records"])
     assert out["not_added_crossref_only"] == 1
@@ -182,7 +182,7 @@ def test_records_only_crossref_returned_are_shown_but_never_added(db, claude):
 
 
 def test_search_literature_with_a_failed_source_still_logs_the_others(db, claude):
-    out = literature.search_literature(db, claude, "typhoid AND wastewater",
+    out = literature.search_literature(db, claude, "calcifediol AND sunlight",
                                        searchers=searchers(crossref=fake("crossref", 0, error="answered HTTP 503")))
     assert out["missing"] == ["Crossref: answered HTTP 503"]
     failed = [s for s in list_searches(db) if s["tool"] == "Crossref (search_literature)"][0]
@@ -192,9 +192,9 @@ def test_search_literature_with_a_failed_source_still_logs_the_others(db, claude
 
 def test_check_novelty_logs_disconfirmation_searches_and_keeps_the_check(db, claude, promising):
     from thesis_studio.services.topics import add_topic
-    t = add_topic(db, claude, {"cell": "GI-I", "title": "Typhoid wastewater surveillance"})
+    t = add_topic(db, claude, {"cell": "GI-I", "title": "Sunlight and vitamin D"})
     add_papers(db, claude, [{"title": "Earlier manual find", "doi": "10.5555/m.1", "source_tool": "Consensus"}])
-    out = literature.check_novelty(db, claude, "typhoid AND wastewater", topic=t, searchers=searchers())
+    out = literature.check_novelty(db, claude, "calcifediol AND sunlight", topic=t, searchers=searchers())
     assert out["code"] == "N-001"
     rows = [s for s in list_searches(db, topic=t) if s["tool"].endswith("(check_novelty)")]
     assert len(rows) == 4 and all(r["is_disconfirmation"] for r in rows)
@@ -213,18 +213,18 @@ BLOCKED = "could not be reached (Tunnel connection failed: 403 host is not on th
 def test_check_novelty_saves_nothing_when_no_source_answers(db, claude, promising):
     from thesis_studio.services.common import StudioError
     from thesis_studio.services.topics import add_topic
-    t = add_topic(db, claude, {"cell": "GI-I", "title": "Typhoid wastewater surveillance"})
+    t = add_topic(db, claude, {"cell": "GI-I", "title": "Sunlight and vitamin D"})
     down = {k: fake(k, 0, error=f"{LABELS[k]}: {BLOCKED}") for k in ("europepmc", "pubmed", "crossref", "openalex")}
     with pytest.raises(StudioError, match="No source answered.*network filter.*Nothing was saved"):
-        literature.check_novelty(db, claude, "typhoid AND wastewater", topic=t, searchers=searchers(**down))
+        literature.check_novelty(db, claude, "calcifediol AND sunlight", topic=t, searchers=searchers(**down))
     assert db.execute("SELECT count(*) FROM novelty_checks").fetchone()[0] == 0
     assert not [s for s in list_searches(db, topic=t) if s["tool"].endswith("(check_novelty)")]
 
 
 def test_a_failed_source_is_never_a_disconfirmation_search(db, claude, promising):
     from thesis_studio.services.topics import add_topic
-    t = add_topic(db, claude, {"cell": "GI-I", "title": "Typhoid wastewater surveillance"})
-    literature.check_novelty(db, claude, "typhoid AND wastewater", topic=t,
+    t = add_topic(db, claude, {"cell": "GI-I", "title": "Sunlight and vitamin D"})
+    literature.check_novelty(db, claude, "calcifediol AND sunlight", topic=t,
                              searchers=searchers(pubmed=fake("pubmed", 0, error=f"PubMed: {BLOCKED}")))
     rows = {s["tool"]: s for s in list_searches(db, topic=t)}
     assert not rows["PubMed (check_novelty)"]["is_disconfirmation"]
@@ -238,15 +238,15 @@ def test_a_failed_source_is_never_a_disconfirmation_search(db, claude, promising
 
 def test_disputed_signal_is_shown_and_not_used_by_the_ranking(db, me, claude, promising):
     from thesis_studio.services.topics import add_topic
-    t = add_topic(db, claude, {"cell": "GI-I", "title": "Typhoid wastewater surveillance"})
+    t = add_topic(db, claude, {"cell": "GI-I", "title": "Sunlight and vitamin D"})
 
     def fetch(params, path="works"):
         if "group_by" in params:
             return {"meta": {"count": 960}, "group_by": [{"key": "2024", "count": 100}]}
         return {"meta": {"count": 30}}
-    gaps.refresh(db, claude, topic=t, core="typhoid OR wastewater", fetch=fetch, current_year=2026)
+    gaps.refresh(db, claude, topic=t, core="calcifediol OR sunlight", fetch=fetch, current_year=2026)
     m = gaps.latest(db, topic_id=db.execute("SELECT id FROM topics WHERE code = ?", (t,)).fetchone()["id"])
-    assert m["query_core"] == "typhoid OR wastewater" and m["query_warnings"] and not m["disputed"]
+    assert m["query_core"] == "calcifediol OR sunlight" and m["query_warnings"] and not m["disputed"]
     with pytest.raises(RuleViolation):
         gaps.dispute(db, claude, topic=t, reason="")
     d = gaps.dispute(db, claude, topic=t, reason="Europe PMC finds 3 Pakistani studies the query missed")

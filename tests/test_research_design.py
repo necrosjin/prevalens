@@ -36,7 +36,7 @@ PLAN = {"method": "proportion", "n_total": 385, "design_effect": 1}
 
 
 def prevalence(**over):
-    base = dict(question_type="prevalence", population="Dairy buffaloes on smallholder farms", setting="Okara",
+    base = dict(question_type="prevalence", population="Dairy buffaloes on smallholder farms", setting="Exampletown",
                 outcome="Brucella seropositivity", outcome_measurement="RBPT confirmed by iELISA",
                 measure="prevalence", design="cross_sectional", unit="animal", sampling="simple_random",
                 sample_plan=dict(PLAN))
@@ -53,7 +53,7 @@ def test_a_complete_prevalence_survey_fits():
     assert c["verdict"] == "fits" and c["missing"] == []
     assert c["reporting_guideline"].startswith("STROBE")
     assert c["sentence"] == ("What is the prevalence of Brucella seropositivity among Dairy buffaloes on smallholder "
-                             "farms in Okara?")
+                             "farms in Exampletown?")
     assert any("Rogan-Gladen" in i["fix"] for i in c["issues"])          # teaching note, not a problem
 
 
@@ -247,14 +247,14 @@ def test_answers_are_validated():
 
 
 # ------------------------------------------------------------------ on the database
-FRAMED = {"question_type": "prevalence", "population": "Dairy buffaloes", "setting": "Okara",
+FRAMED = {"question_type": "prevalence", "population": "Dairy buffaloes", "setting": "Exampletown",
           "outcome": "Brucella seropositivity", "outcome_measurement": "RBPT then iELISA", "measure": "prevalence",
           "design": "cross_sectional", "unit": "animal", "sampling": "cluster_multistage"}
 
 
 @pytest.fixture
 def topic(promising, claude):
-    return add_topic(promising, claude, {"cell": "GI-I", "title": "Brucella seroprevalence in Okara buffaloes"})
+    return add_topic(promising, claude, {"cell": "GI-I", "title": "Brucella seroprevalence in Exampletown buffaloes"})
 
 
 def test_framing_is_validated_and_logged(promising, claude, topic):

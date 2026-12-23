@@ -145,7 +145,7 @@ footer{{margin-top:48px;font-size:12px;color:var(--muted)}}
     # Framework
     tier_cls = {"severe": "bad", "intermediate": "warn", "low": "ok"}
     a('<h2 id="framework">Disease map: severity × body system</h2>')
-    a('<p class="small sub">Examples in each cell are starting points until marked verified. Phase 1 checks each cell for burden in Pakistan, research volume, sample sources and test costs.</p>')
+    a('<p class="small sub">Examples in each cell are starting points until marked verified. Check each one before relying on it.</p>')
     a('<div class="fw"><div></div>')
     for t in tiers:
         a(f'<div class="h {tier_cls[t["id"]]}" title="{e(t["definition"])}">{e(t["label"])}<div class="small" style="font-weight:400">{e(t["definition"])}</div></div>')
@@ -163,7 +163,7 @@ footer{{margin-top:48px;font-size:12px;color:var(--muted)}}
     sc = d["scoring"]
     a(f'<h2 id="scoring">Scoring rules</h2><p class="small">{status_badge(sc["status"])} {e(sc["rule"])}</p>')
     a('<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">')
-    a('<div class="card"><h3>Gate: doable in Pakistan (pass or fail)</h3><ul class="plain small">')
+    a('<div class="card"><h3>Gate (pass or fail)</h3><ul class="plain small">')
     for g in sc["gate"]:
         a(f"<li>{e(g)}</li>")
     a("</ul></div>")
