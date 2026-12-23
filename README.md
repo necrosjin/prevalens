@@ -3,13 +3,15 @@
 **Choose a thesis topic you can defend.** Prevalens is a desktop app for postgraduate students in health
 and the biological sciences (epidemiology, microbiology, biotechnology, zoology, botany, ecology). It keeps
 the papers you find and the searches you run, helps you check ideas cell by cell on a topic map, frames each
-candidate's research question and study design, costs it against your budget, and ranks your topics
-openly: every score has a rubric step, a justification and the papers behind it, and a robustness check
-shows which topics stay on top when the weights and scores move.
+candidate's research question and study design, costs it against your budget if you set one, and ranks your
+topics openly. Every score has a written reason. A score Claude proposes must also name the rubric step it
+matches and at least one paper; for your own scores, papers are optional. A robustness check shows which
+topics stay on top when the weights and scores move.
 
-It works on its own, and it is built to work with **Claude Desktop**: a local MCP server lets Claude search
-the literature, add papers, check cells and propose scores in the same database, while the rules that
-matter (weights, budget, your interest score, reviewing scores, the final choice) stay yours.
+You can use the app without Claude: add or import papers, get publication counts from OpenAlex, score and rank
+topics. **Searching for papers needs Claude Desktop today.** A local MCP server lets Claude search the
+literature, add papers, check cells and propose scores in the same database, while the rules that matter
+(weights, budget, your interest score, reviewing scores, the final choice) stay yours.
 
 *Prevalens* joins *prevalence* and *lens*. The app was called Thesis Studio before version 0.8, which is why
 the Python package is `thesis_studio` and the MCP connector is `thesis-studio`.
@@ -72,7 +74,7 @@ have them. For the daily backup, add a cron job (see [Backups](#backups-and-rest
 
 The first time it opens, Prevalens shows a setup screen. Everything the app says about you, your supervisor,
 your country and your money comes from these answers, and you can change all of them later in
-**Settings > Profile** except the field:
+**Settings** except the field:
 
 | Question | Used for |
 |---|---|
@@ -80,7 +82,7 @@ your country and your money comes from these answers, and you can change all of 
 | Supervisor (optional) | The "Supervisor fit (*name*)" criterion; without a name it is just "Supervisor fit" |
 | Your particular skills, where you want to go next | The "uses your skills" and "further study and career fit" criteria |
 | Country, and its regions (provinces, states, counties...) | "Research from your country" counts, the evidence map's regions, the wording of the feasibility checks |
-| Currency and thesis budget (optional) | Every cost is entered and shown in this currency; the budget gate check |
+| Currency and thesis budget (optional) | Every cost is entered and shown in this currency; the budget gate check. With no budget, cost is not checked |
 | Field | Your topic map and the seven topic lenses, worded for your subject (cannot be changed once work starts) |
 | Contact email (optional) | Sent only to OpenAlex and Crossref, which answer faster when a request carries one. Leave it blank if you prefer |
 
@@ -162,18 +164,24 @@ your system). The sidebar folds down to icons with the button at its foot or **C
 ## How the ranking works
 
 1. **Gate.** Only topics that pass every feasibility check, have every weighted criterion scored, meet the minimum
-   scores (interest and publishability at least 2) and have a framed question whose design fits are ranked.
-   "Unknown" is never a pass. A topic still missing something is shown as *provisional* with its score range.
+   scores (interest and publishability at least 2) and have a framed question whose study design can answer that
+   type of question are ranked. This method check judges only your menu choices. It rejects keyboard mash such as
+   "asdf", but it cannot tell whether your wording makes sense; your supervisor can. "Unknown" is never a pass,
+   and with no budget set cost is shown as not checked. A topic still missing something is shown as
+   *provisional* with its score range.
 2. **Weighted score** out of 100, from 0-5 scores and the weights in Settings (seven criteria: novelty,
    publishability, supervisor fit, further study and career fit, uses your skills, your interest, impact).
-3. **Confidence** of each score, from its papers (systematic review 2 points, review or primary study 1, preprint
-   0.5, grey literature 0.3; older than 5 years x 0.6; moderate risk of bias x 0.8, high x 0.5), your review, and
-   for novelty a logged disconfirmation search. A novelty score far from the OpenAlex novelty signal drops a level.
+3. **Confidence:** how far a score can be trusted, from its papers if it has any (systematic review 2 points,
+   review or primary study 1, preprint 0.5, grey literature 0.3; older than 5 years x 0.6; moderate risk of bias
+   x 0.8, high x 0.5), your review, and for novelty a logged disconfirmation search. A novelty score far from the OpenAlex novelty signal drops a level.
+   Without papers only your own interest score can be high.
+   A search that finds nothing gives no signal ("No score yet"): it may only be a misspelled query.
 4. **Robustness.** 10,000 runs vary every weight by up to 30% and every score by its confidence; topics are
    ordered by their chance of staying in the top three.
 5. **Tipping points.** The single weight or score change that would move a topic in or out of the top three.
 6. **Finalists** (up to 8, all scores reviewed by you) are compared in pairs; your judgement counts 40%.
-7. **The final three:** safe, balanced and ambitious, never two from the same map cell or organism.
+7. **The final three:** safe, balanced and ambitious, from different map cells and organisms where possible;
+   when two overlap, the report says so.
 
 ## Where your data lives
 

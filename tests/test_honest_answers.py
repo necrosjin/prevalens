@@ -179,3 +179,15 @@ def test_an_answer_that_was_not_checked_does_not_stop_ranking(empty_db, me):
     assert [x["code"] for x in r["ranked"]] == [code]
     assert "Method not checked: the app cannot read some of the answers." in ranking.pick_report(
         empty_db, r, {"slot": "safe", "code": code})["risks"]
+
+
+# ------------------------------------------------------------------ the README
+def test_the_readme_promises_only_what_every_score_has(empty_db, me):
+    """Your own score needs a reason but no paper, so the README must not promise papers behind every score."""
+    code = _ready_to_rank(empty_db, me, None)
+    s = current_scores(empty_db, get_topic_row(empty_db, code)["id"])["novelty"]
+    assert s["evidence"] == [] and s["justification"] and s["rubric_anchor"] is None
+    text = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    for sentence in re.split(r"(?<=[.!?:;])\s", text):
+        if re.search(r"\b(every|each|all) scores?\b", sentence, re.I):
+            assert not re.search(r"\bpapers?\b|rubric step", sentence, re.I), sentence
