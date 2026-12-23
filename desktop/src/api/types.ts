@@ -84,7 +84,7 @@ export interface CostItem {
 }
 export interface Cost { low_pkr: number | null; high_pkr: number | null; band: string | null; basis: "breakdown" | "estimate" | null; quoted_share?: number; items: CostItem[] }
 export interface GateCheckResult { key: string; label: string; mode: "judged" | "computed"; result: GateResult | null; justification: string | null; evidence: string | null; set_by: string | null; set_at: string | null }
-export interface Gate { overall: GateOverall; checks: GateCheckResult[] }
+export interface Gate { overall: GateOverall; checks: GateCheckResult[]; not_checked: { key: string; label: string; why: string }[] }
 export interface Suggestion { value: number; justification: string; rubric_anchor: number | null; evidence: string[]; created_at: string }
 export interface ScoreRow {
   key: string; label: string; weight: number; scored_by_rule: "anyone" | "me"; value: number | null;

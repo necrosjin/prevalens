@@ -172,7 +172,8 @@ def instructions(db_path: str | Path) -> str:
         amount = ("no budget limit applies, so this check is left out of the gate; still record the costs"
                   if not b["applies"] else
                   f"budget {money(p, b['amount_pkr'])}{', provisional' if b['provisional'] else ''}"
-                  if b["amount_pkr"] is not None else "no budget set yet")
+                  if b["amount_pkr"] is not None else
+                  "no budget is set yet, so cost is not checked and does not hold a topic back; still record the costs")
         return INSTRUCTIONS_TEMPLATE.format(
             student=p["student"] or "the student",
             degree=p["programme"] if p["programme"].startswith(p["degree"] or "~") else
@@ -506,7 +507,8 @@ def build_server(db_path: str | Path) -> MCPServer:
     def set_cost_breakdown(topic: str, items: list[CostItemIn], source: str | None = None) -> dict[str, Any]:
         """Replace the topic's cost breakdown (in the profile's currency). Each item: category (samples, tests, travel, consumables,
         equipment, software, publication, ethics, other), description, quantity, unit_cost_low_pkr,
-        unit_cost_high_pkr, source, is_quote. The budget gate check is computed from the total."""
+        unit_cost_high_pkr, source, is_quote. The budget gate check is computed from the total; it is null
+        when there is no budget to check against."""
         with session() as conn:
             t = topics.get_topic_row(conn, topic)
             cost = topics.set_cost_breakdown(conn, claude("set_cost_breakdown", source), t["code"], list(items))

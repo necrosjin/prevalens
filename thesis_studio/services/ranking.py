@@ -169,6 +169,7 @@ def pick_report(conn: sqlite3.Connection, result: dict, pick: dict) -> dict:
     p = get_profile(conn)
     row = next(r for r in result["ranked"] if r["code"] == code)
     labels = result["labels"]
+    b = budget(conn)
     t = get_topic_row(conn, code)
     cost = topic_cost(conn, t)
     ev = evidence_for(conn, topic_id=t["id"])
@@ -200,6 +201,11 @@ def pick_report(conn: sqlite3.Connection, result: dict, pick: dict) -> dict:
     if parts["cost"] >= 0.6:
         high = money(p, cost["high_pkr"])
         risks.append(f"Cost is close to or above the budget (high estimate {high}).")
+    verdict, note = framing.verdict(conn, t)
+    if verdict == "not_checked":
+        risks.append(f"Method {note}.")
+    if b["applies"]:
+        risks += [c["why"] for c in gate_status(conn, t)["not_checked"]]
     if parts["samples"] >= 1:
         risks.append("Samples are hard to get.")
     if parts["dependency"]:
@@ -228,14 +234,14 @@ def pick_report(conn: sqlite3.Connection, result: dict, pick: dict) -> dict:
     opps = list_opportunities(conn, topic=code)
     if not outputs:
         risks.append("No outputs planned beyond the thesis yet.")
-    b = budget(conn)
     questions = []
     uni = p.get("university") or "your university"
     sf = row["confidence"]["by_criterion"].get("supervisor_fit")
     if sf and sf["level"] != "high":
         questions.append("Does this fit your current projects, data or lab work, and would you supervise it?")
     if cost["basis"] != "breakdown" or (cost.get("quoted_share") or 0) < 0.5:
-        questions.append(f"Can the tests be run at {uni}, and at what price? (Most of the cost is still an estimate.)")
+        known = "Most of the cost is still an estimate" if cost["basis"] else "No cost is recorded yet"
+        questions.append(f"Can the tests be run at {uni}, and at what price? ({known}.)")
     if clean(t["external_dependency"]):
         questions.append(f"Can we get access to {t['external_dependency']}, and how long would it take?")
     if t["route"] in ("field", "lab", "mixed"):

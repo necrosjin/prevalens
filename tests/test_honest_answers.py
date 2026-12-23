@@ -136,3 +136,46 @@ def test_empty_searches_and_checks_saved_by_older_versions_are_read_the_same_way
 def test_one_countable_source_is_not_called_agreement(promising, claude):
     out = check_novelty(promising, claude, "munitions", searchers=_searchers(openalex=100))
     assert "agree" not in out["headline"]
+
+
+# ------------------------------------------------------------------ a blank budget
+def _ready_to_rank(conn, me, budget):
+    set_up(conn, me, profile={"student": "Sam", "country": "GB", "field_pack": "health"}, budget=budget)
+    cell = conn.execute("SELECT code FROM framework_cells LIMIT 1").fetchone()[0]
+    code = add_topic(conn, me.with_(reason="for the test"), {"cell": cell, "title": "Women munitions workers"})
+    framing.set_framing(conn, me, code, GOOD)
+    for check in ("samples", "tests", "ethics", "timeline"):
+        set_gate_result(conn, me, code, check, "pass", "Checked")
+    for c in get_criteria(conn):
+        set_score(conn, me, code, {"criterion": c["key"], "value": 3, "justification": "My reason"})
+    return code
+
+
+def test_a_blank_budget_does_not_stop_ranking(empty_db, me):
+    code = _ready_to_rank(empty_db, me, None)
+    assert [r["code"] for r in ranking.compute(empty_db)["ranked"]] == [code]
+    gate = gate_status(empty_db, get_topic_row(empty_db, code))
+    assert "budget" not in [c["key"] for c in gate["checks"]]               # left out, never called a pass
+    assert gate["not_checked"] == [{"key": "budget", "label": "Total cost fits the budget",
+                                    "why": "No budget is set, so cost is not checked."}]
+    report = ranking.pick_report(empty_db, ranking.compute(empty_db), {"slot": "safe", "code": code})
+    assert "No budget is set, so cost is not checked." in report["risks"]
+    assert any("No cost is recorded yet" in q for q in report["questions_for_supervisor"])
+
+
+def test_a_budget_that_is_set_is_still_checked(empty_db, me):
+    code = _ready_to_rank(empty_db, me, 1000)
+    gate = gate_status(empty_db, get_topic_row(empty_db, code))
+    assert gate["overall"] == "pending" and gate["not_checked"] == []       # no cost estimate yet: unknown
+    set_setting(empty_db, me, "budget", {"applies": True, "amount_pkr": "", "provisional": True})
+    assert gate_status(empty_db, get_topic_row(empty_db, code))["overall"] == "pass"
+
+
+def test_an_answer_that_was_not_checked_does_not_stop_ranking(empty_db, me):
+    code = _ready_to_rank(empty_db, me, None)
+    framing.set_framing(empty_db, me, code, {"population": "دودھ دینے والی بھینسیں"})
+    assert framing.get_framing(empty_db, code)["verdict"] == "not_checked"
+    r = ranking.compute(empty_db)
+    assert [x["code"] for x in r["ranked"]] == [code]
+    assert "Method not checked: the app cannot read some of the answers." in ranking.pick_report(
+        empty_db, r, {"slot": "safe", "code": code})["risks"]

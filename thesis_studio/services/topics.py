@@ -333,19 +333,24 @@ def set_gate_result(conn: sqlite3.Connection, actor: Actor, code: str, check: st
 
 
 def gate_status(conn: sqlite3.Connection, topic: dict) -> dict:
-    """Per-check results (judged ones from the database, computed ones worked out now) and the overall result."""
+    """Per-check results (judged ones from the database, computed ones worked out now) and the overall result.
+    With no ceiling to compare against, the budget check is left out (not a pass, not unknown) and named in
+    not_checked, so a blank budget does not stop a topic and is not mistaken for a check that passed."""
     stored = {r["check_key"]: dict(r) for r in conn.execute(
         "SELECT * FROM gate_results WHERE topic_id = ?", (topic["id"],))}
     b = budget(conn)
     cost = topic_cost(conn, topic)
-    checks = []
+    from .opportunities import topic_budget
+    tb = topic_budget(conn, topic["id"])
+    checks, not_checked = [], []
     for c in get_gate_checks(conn):
-        if c["key"] == "budget" and not b["applies"]:
-            continue                         # no budget limit: the check is not part of the gate (not pass, not unknown)
+        if c["key"] == "budget" and (not b["applies"] or tb["total"] is None):
+            not_checked.append({"key": c["key"], "label": c["label"],
+                                "why": ("No budget is set" if b["applies"] else "No budget limit applies")
+                                       + ", so cost is not checked."})
+            continue
         if c["mode"] == "computed" and c["key"] == "budget":
-            from .opportunities import topic_budget
             from .profile import get_profile, money
-            tb = topic_budget(conn, topic["id"])
             prof = get_profile(conn)
             result, why = gate_rules.budget_check(cost["low_pkr"], cost["high_pkr"], tb["total"], prof["currency"],
                                                   provisional=bool(b["provisional"]))
@@ -364,7 +369,7 @@ def gate_status(conn: sqlite3.Connection, topic: dict) -> dict:
                            "evidence": s["evidence"] if s else None,
                            "set_by": s["set_by"] if s else None, "set_at": s["set_at"] if s else None})
     overall = gate_rules.overall({c["key"]: c["result"] for c in checks}, [c["key"] for c in checks])
-    return {"overall": overall, "checks": checks}
+    return {"overall": overall, "checks": checks, "not_checked": not_checked}
 
 
 def openalex_queries(topic: dict) -> dict:

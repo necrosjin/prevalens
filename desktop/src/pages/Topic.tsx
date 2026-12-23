@@ -34,7 +34,7 @@ export function TopicPage() {
     ...(s.missing.length ? [[`${s.missing.length} criteria not scored`, "scores", ""] as [string, Tab, string]] : []),
     ...(gateFailed ? [[`${gateFailed} feasibility ${gateFailed === 1 ? "check" : "checks"} failed`, "gate", "bad"] as [string, Tab, string]] : []),
     ...(gateOpen ? [[`${gateOpen} feasibility ${gateOpen === 1 ? "check" : "checks"} still open`, "gate", ""] as [string, Tab, string]] : []),
-    ...(t.cost.basis !== "breakdown" ? [["No cost breakdown yet", "cost", ""] as [string, Tab, string]] : []),
+    ...(t.cost.basis !== "breakdown" && !t.gate.not_checked.length ? [["No cost breakdown yet", "cost", ""] as [string, Tab, string]] : []),
     ...(t.disconfirmation_searches === 0 ? [["No disconfirmation search yet", "evidence", ""] as [string, Tab, string]] : []),
   ];
   const go = (to: Tab) => { setTab(to); setTimeout(() => document.querySelector(".topic-tabs")?.scrollIntoView({ block: "start" }), 40); };
@@ -82,7 +82,7 @@ export function TopicPage() {
           <span className="kicker">Feasibility gate</span>
           <span className="row wrap" style={{ gap: 6 }}><Badge tone={GATE[t.gate.overall].tone} dot>{GATE[t.gate.overall].label}</Badge><FramingBadge code={t.code} /></span>
           <span className="gate-dots" aria-hidden="true">{t.gate.checks.map((c) => <i key={c.key} className={c.result ?? "none"} title={`${c.label}: ${c.result ?? "not set"}`} />)}</span>
-          <span className="small muted">{t.gate.checks.filter((c) => c.result === "pass").length} of {t.gate.checks.length} checks passed</span>
+          <span className="small muted">{t.gate.checks.filter((c) => c.result === "pass").length} of {t.gate.checks.length} checks passed{t.gate.not_checked.length > 0 && " · cost not checked"}</span>
         </button>
         <button onClick={() => go("cost")}>
           <span className="kicker">Estimated cost</span>
@@ -332,7 +332,7 @@ function GateTab({ t }: { t: TopicCard }) {
   return (
     <div className="stack">
       <div className={`callout ${t.gate.overall === "fail" ? "bad" : t.gate.overall === "pending" ? "warn" : ""} small`}>
-        {t.gate.overall === "pass" ? "Every check passed: this topic can be ranked."
+        {t.gate.overall === "pass" ? `Every check ${t.gate.not_checked.length ? "that was made " : ""}passed: the gate does not hold this topic back.`
           : t.gate.overall === "fail" ? "At least one check failed: this topic is kept but never ranked."
             : "Some checks are unknown or not yet assessed. Unknown is never treated as a pass."}
       </div>
@@ -351,6 +351,13 @@ function GateTab({ t }: { t: TopicCard }) {
                 <td style={{ width: 90, textAlign: "right" }}>
                   {c.mode === "judged" && <button className="btn btn-sm" onClick={() => setEditing(c)}>Set</button>}
                 </td>
+              </tr>
+            ))}
+            {t.gate.not_checked.map((c) => (
+              <tr key={c.key}>
+                <td><div className="strong">{c.label}</div></td>
+                <td className="nowrap"><Badge>Not checked</Badge></td>
+                <td className="small" colSpan={2}>{c.why}</td>
               </tr>
             ))}
           </tbody>
@@ -456,8 +463,8 @@ function CostTab({ t }: { t: TopicCard }) {
           onClick={() => save.run({ items: items.map((i) => ({ category: i.category, description: i.description, quantity: Number(i.quantity), unit_cost_low_pkr: Number(i.unit_cost_low_pkr), unit_cost_high_pkr: Number(i.unit_cost_high_pkr) || Number(i.unit_cost_low_pkr), source: i.source || null, is_quote: !!i.is_quote, scales_with: i.scales_with || null, per_unit: i.scales_with ? Number(i.per_unit) || 0 : 1 })) }).then(() => setDirty(false), () => {})}>
           Save breakdown</button>
       </div>
-      {budget && budget.applies === false && <div className="small muted">No budget limit applies, so cost is not part of the feasibility gate; the estimate is still recorded here.</div>}
-      {budget && budget.applies !== false && <div className="small muted">Budget ceiling {pkr(budget.amount_pkr)}{budget.provisional ? " (provisional)" : ""}. The budget gate check passes when the high total is within it.</div>}
+      {t.gate.not_checked.map((c) => <div key={c.key} className="small muted">{c.why} The estimate is still recorded here.</div>)}
+      {budget && !t.gate.not_checked.length && <div className="small muted">Budget ceiling {pkr(t.budget.total)}{budget.provisional ? " (provisional)" : ""}. The budget gate check passes when the high total is within it.</div>}
       <div className="small muted">{plan ? `Lines charged per sample follow the saved sample size (${plan.n_total}${plan.clusters ? `, ${plan.clusters} clusters` : ""}), so changing the sample size changes the cost and the budget check.`
         : "Save a sample size (Sample size tab) to charge lines per sample or per cluster."}</div>
     </div>

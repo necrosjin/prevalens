@@ -118,7 +118,7 @@ function Budget({ s }: { s: SettingsResponse }) {
         {applies && <>
           <Field label={`Ceiling for the gate (${currency() || "amount"})`}
             hint={b.applies !== false && b.amount_pkr != null ? `Now ${pkr(b.amount_pkr)}. A topic passes the budget check when its high estimate is within this.`
-              : "Leave it blank until you know it; the budget check stays unknown until then."}>
+              : "Leave it blank until you know it; cost is not checked until then."}>
             <input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
           </Field>
           <label className="check"><input type="checkbox" checked={provisional} onChange={(e) => setProvisional(e.target.checked)} />Provisional (shown on every budget check)</label>
