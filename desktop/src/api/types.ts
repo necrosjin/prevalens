@@ -246,7 +246,7 @@ export type GivenBy = "me" | "claude_accepted" | "claude_unreviewed";
 export interface DecisionScore {
   key: string; label: string; weight: number; value: number | null; reason: string | null; given_by: GivenBy | null; papers: string[];
 }
-export interface DecisionCheck { label: string; result: "fail" | "open"; why: string }
+export interface DecisionCheck { label: string; result: "fail" | "open" | "not_checked"; why: string }
 export interface DecisionTopic {
   code: string; title: string; question: string | null; status: TopicStatus; standing: "ranked" | "provisional" | "not_ranked";
   confidence: Level; risk: number; scored: number; criteria: number; total: number | null; range: [number, number] | null;

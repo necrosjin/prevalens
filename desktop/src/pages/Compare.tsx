@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api, download, qs } from "../api/client";
-import type { Decision, DecisionScore, DecisionTopic, GivenBy, TopicRow, TopicStatus, WhyNot } from "../api/types";
+import type { Decision, DecisionCheck, DecisionScore, DecisionTopic, GivenBy, TopicRow, TopicStatus, WhyNot } from "../api/types";
 import { Badge, Dots, Empty, ErrorBox, Field, Loading, PageHeader, Section } from "../components/ui";
 import { ConfidenceBadge } from "../components/gaps";
 import { Icon } from "../components/Icon";
@@ -15,6 +15,10 @@ const GIVEN_BY: Record<GivenBy, { label: string; tone: string }> = {
   me: { label: "You", tone: "tone-accent" },
   claude_accepted: { label: "Claude, accepted by you", tone: "tone-ok" },
   claude_unreviewed: { label: "Claude, not reviewed yet", tone: "tone-warn" },
+};
+
+const CHECK: Record<DecisionCheck["result"], { label: string; tone: string }> = {
+  fail: { label: "Failed", tone: "tone-bad" }, open: { label: "Not settled", tone: "tone-warn" }, not_checked: { label: "Not checked", tone: "" },
 };
 
 /** The index of the only highest value in a row, or -1 when it cannot be told apart. */
@@ -134,7 +138,7 @@ function Table({ d, busy, onStatus }: { d: Decision; busy: boolean; onStatus: (c
           return row(c.key, <>{c.label} <span className="muted">{c.weight ? `counts for ${score(c.weight)} of 100` : "not counted"}</span></>,
             d.topics.map((t, i) => <ScoreCell key={t.code} code={t.code} s={t.scores[k]} papers={d.papers} best={i === best} />));
         })}
-        {row("checks", "Checks that failed or are still open", d.topics.map((t) => <Checks items={t.checks} />))}
+        {row("checks", "Checks not passed", d.topics.map((t) => <Checks items={t.checks} />))}
         {row("confidence", <>Confidence <span className="muted">how strong the papers behind the scores are</span></>, d.topics.map((t) => <ConfidenceBadge level={t.confidence} />))}
         {row("risk", <>Risk <span className="muted">lower is better</span></>, d.topics.map((t) => `${Math.round(t.risk * 100)}%`))}
         {row("cost", "Cost", d.topics.map((t) => t.cost))}
@@ -196,7 +200,7 @@ function Checks({ items }: { items: DecisionTopic["checks"] }) {
   if (!items.length) return <span className="ink-2">None. Every check is passed.</span>;
   return (
     <ul className="cmp-list">
-      {items.map((c) => <li key={c.label + c.why}><Badge tone={c.result === "fail" ? "tone-bad" : "tone-warn"}>{c.result === "fail" ? "Failed" : "Not settled"}</Badge> {c.label}
+      {items.map((c) => <li key={c.label + c.why}><Badge tone={CHECK[c.result].tone}>{CHECK[c.result].label}</Badge> {c.label}
         <div className="ink-2">{c.why}</div></li>)}
     </ul>
   );

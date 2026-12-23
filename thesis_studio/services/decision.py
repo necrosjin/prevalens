@@ -76,27 +76,33 @@ def _topic(conn: sqlite3.Connection, t: dict, ranked: dict, weights: dict[str, f
         "scored": sum(s["value"] is not None for s in weighted), "criteria": len(weighted),
         "total": part and part["point_score"], "range": part and part["score_range"], "scores": scores,
         "missing": [s["label"] for s in weighted if s["value"] is None],
-        "checks": _open_checks(conn, t, gate_status(conn, t)["checks"], weighted, params),
+        "checks": _open_checks(conn, t, weighted, params),
         "cost": "No estimate" if low is None else money(prof, low) + (f" to {high:,.0f}" if high != low else ""),
         "samples": ", ".join(x for x in ((t["sample_availability"] or "").capitalize(), clean(t["sample_source"])) if x) or None,
     }
 
 
-def _open_checks(conn: sqlite3.Connection, t: dict, gate: list[dict], scores: list[dict], params: Params) -> list[dict]:
-    """Everything that failed or is not settled yet: {label, result: fail | open, why}. Failed ones come first."""
+_CHECK_ORDER = ("fail", "open", "not_checked")
+
+
+def _open_checks(conn: sqlite3.Connection, t: dict, scores: list[dict], params: Params) -> list[dict]:
+    """Every check that was not passed: {label, result: fail | open | not_checked, why}, failed ones first.
+    not_checked is one nobody can settle now (no budget to compare with), so it is neither open nor passed."""
+    gate = gate_status(conn, t)
     out = [{"label": c["label"], "result": "fail" if c["result"] == "fail" else "open",
-            "why": c["justification"] or "Not checked yet."} for c in gate if c["result"] != "pass"]
+            "why": c["justification"] or "Not checked yet."} for c in gate["checks"] if c["result"] != "pass"]
+    out += [{"label": c["label"], "result": "not_checked", "why": c["why"]} for c in gate["not_checked"]]
     if params.require_framing:
         verdict, note = framing.verdict(conn, t)
         if verdict not in ("fits", "caution"):
             out.append({"label": "The method can answer the question",
-                        "result": "fail" if verdict == "does_not_fit" else "open", "why": note})
+                        "result": {"does_not_fit": "fail", "not_checked": "not_checked"}.get(verdict, "open"), "why": note})
     for s in scores:
         floor = params.floors.get(s["key"])
         if floor is not None and s["value"] is not None and s["value"] < floor:
             out.append({"label": s["label"], "result": "fail",
                         "why": f"The score of {s['value']:g} is below the minimum of {floor:g} set for it."})
-    return sorted(out, key=lambda c: c["result"] != "fail")
+    return sorted(out, key=lambda c: _CHECK_ORDER.index(c["result"]))
 
 
 def _papers(conn: sqlite3.Connection, codes: set[str]) -> list[dict]:
@@ -134,7 +140,9 @@ def _why_not(t: dict, lead: dict, weights: dict[str, float]) -> dict:
         side.sort(key=lambda x: -x["points"])
     verdict, close = _verdict(t, lead, mine, theirs, weights)
     return {"code": t["code"], "title": t["title"], "verdict": verdict, "close": close, "behind": behind[:WORST],
-            "ahead": ahead, "checks": t["checks"], "missing": t["missing"]}
+            "ahead": ahead, "missing": t["missing"],
+            # A check nobody made says nothing against this topic; the table shows it.
+            "checks": [c for c in t["checks"] if c["result"] != "not_checked"]}
 
 
 def _verdict(t: dict, lead: dict, mine: dict, theirs: dict, weights: dict[str, float]) -> tuple[str, bool]:
@@ -185,7 +193,7 @@ def _summary(topics: list[dict], lead: dict | None, why_not: list[dict]) -> str:
     waiting = sum(s["given_by"] == "claude_unreviewed" for s in lead["scores"])
     if waiting:
         out.append(f"{waiting} of its scores came from Claude and {'has' if waiting == 1 else 'have'} not been reviewed.")
-    n_open = len(lead["checks"])
+    n_open = sum(c["result"] == "open" for c in lead["checks"])
     if n_open:
         out.append(f"{n_open} of its checks {'is' if n_open == 1 else 'are'} still open.")
     return " ".join(out)

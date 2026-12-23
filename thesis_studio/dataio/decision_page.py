@@ -56,6 +56,7 @@ tr { break-inside: avoid; }
 .score { font-weight: 600; font-size: 15px; }
 .fail { color: #9c3b2f; font-weight: 600; }
 .open { color: #7a5405; font-weight: 600; }
+.not_checked { color: #526a72; font-weight: 600; }
 .other { border-top: 1px solid #cfdfe2; padding-top: 14px; margin-top: 16px; }
 footer { margin-top: 34px; border-top: 1px solid #cfdfe2; padding-top: 10px; }
 @media print { body { max-width: none; padding: 0; font-size: 10pt; } h1 { font-size: 18pt; } h2 { font-size: 13pt; }
@@ -96,7 +97,7 @@ footer { margin-top: 34px; border-top: 1px solid #cfdfe2; padding-top: 10px; }
 {% endfor %}
 <tr class="name"><th colspan="{{ d.topics | length }}">Cost</th></tr>
 <tr>{% for t in d.topics %}<td>{{ t.cost }}</td>{% endfor %}</tr>
-<tr class="name"><th colspan="{{ d.topics | length }}">Checks that failed or are still open</th></tr>
+<tr class="name"><th colspan="{{ d.topics | length }}">Checks not passed</th></tr>
 <tr>{% for t in d.topics %}<td>{{ checks(t.checks) or "None. Every check is passed." }}</td>{% endfor %}</tr>
 </tbody>
 </table>
@@ -140,7 +141,7 @@ judgement and its reasons; they do not prove that a topic is new or will succeed
 </html>
 """)
 _CHECKS = _ENV.from_string("""{% if items %}<ul>{% for c in items %}<li><span class="{{ c.result }}">
-{{- "Failed" if c.result == "fail" else "Not settled" }}:</span> {{ c.label | voice }}. <span class="muted">{{ c.why }}</span></li>
+{{- {"fail": "Failed", "open": "Not settled", "not_checked": "Not checked"}[c.result] }}:</span> {{ c.label | voice }}. <span class="muted">{{ c.why }}</span></li>
 {%- endfor %}</ul>{% endif %}""")
 
 

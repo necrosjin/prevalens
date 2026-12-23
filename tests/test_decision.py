@@ -221,6 +221,32 @@ def test_reading_the_decision_writes_nothing(world, me):
     assert (last_change_id(world), world.total_changes) == before
 
 
+# ------------------------------------------------------------------ checks nobody made
+def test_a_blank_budget_is_shown_as_not_checked(empty_db, me):
+    S.set_up(empty_db, me, profile=PROFILE)                      # no budget entered
+    set_setting(empty_db, me, "topic_rules", {"require_promising_cell": False})
+    a = topic(empty_db, me, "Everything settled", flat(4), ready=True)
+    b = topic(empty_db, me, "Second topic", flat(3), ready=True)
+    d = decision(empty_db)
+    line = {"label": "Total cost fits the budget", "result": "not_checked",
+            "why": "No budget is set, so cost is not checked."}
+    assert col(d, a)["checks"] == [line] and col(d, b)["checks"] == [line]
+    assert "still open" not in d["summary"]
+    assert why(d, b)["checks"] == []                             # nobody checked it, so it is no reason against a topic
+    html = render(d)
+    assert "Every check is passed" not in html and "No budget is set, so cost is not checked." in html
+    assert "Not checked:</span>" in html and "Not settled" not in html
+
+
+def test_a_method_the_app_cannot_read_is_not_checked_rather_than_open(world, me):
+    a = topic(world, me, "Everything settled", flat(4), ready=True)
+    assert col(decision(world), a)["checks"] == [] and "Every check is passed" in render(decision(world))
+    set_framing(world, me, a, {"population": "\u0633\u06a9\u0648\u0644"})
+    d = decision(world)
+    assert [(c["label"], c["result"]) for c in col(d, a)["checks"]] == [("The method can answer the question", "not_checked")]
+    assert "still open" not in d["summary"] and col(d, a)["standing"] == "ranked"
+
+
 # ------------------------------------------------------------------ the page for the supervisor
 def test_page_holds_everything_and_escapes_text(world, me, claude):
     a = topic(world, me, "<script>alert('x')</script> & homework", flat(4), research_question="Does <b>homework</b> help?")
