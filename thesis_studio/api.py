@@ -15,11 +15,11 @@ import sqlite3
 from pathlib import Path
 from typing import Any, Callable
 
-from flask import Flask, g, jsonify, request, send_from_directory
+from flask import Flask, Response, g, jsonify, request, send_from_directory
 from pydantic import ValidationError
 
 from . import __version__
-from .dataio import routine
+from .dataio import decision_page, routine
 from .dataio.backup import backup_database
 from .dataio.export import export_csv, export_json
 from .dataio.hub_export import export_hub
@@ -27,8 +27,8 @@ from .db import connect
 from .research import appraisal as appraisal_tools
 from .research import design as research_design
 from .research import samplesize
-from .services import (audit, cards, evidence, extraction, field, framework, framing, gaps, lenses, papers, plan, ranking,
-                       records, references, scoring, searches, settings, topics)
+from .services import (audit, cards, decision, evidence, extraction, field, framework, framing, gaps, lenses, papers, plan,
+                       ranking, records, references, scoring, searches, settings, topics)
 from .services.common import Actor, NotFound, RuleViolation, StudioError
 
 log = logging.getLogger("thesis_studio.api")
@@ -361,6 +361,17 @@ def create_app(db_path: str | Path, *, token: str, thesis_dir: str | Path, backu
     @route("/api/rankings")
     def rankings():
         return jsonify(ranking.compute(db(), report=request.args.get("report") != "0"))
+
+    def _decision() -> dict:
+        return decision.decision(db(), (request.args.get("codes") or "").split(","))
+
+    @route("/api/decision")
+    def get_decision():
+        return jsonify(_decision())
+
+    @route("/api/decision/export")
+    def export_decision():
+        return Response(decision_page.render(_decision()), mimetype="text/html")
 
     @route("/api/rankings/snapshots")
     def snapshots():
