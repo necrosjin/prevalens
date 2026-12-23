@@ -14,6 +14,7 @@ from datetime import date
 from ..db.connection import write_tx
 from .audit import diff, log_change
 from .common import Actor, NotFound, RuleViolation, clean, next_code, now_iso, row_to_dict
+from .profile import is_plain
 
 KINDS = {"funding": "Funding or grant", "scholarship": "Scholarship or fellowship", "conference": "Conference",
          "call_for_papers": "Call for papers or special issue", "training": "Training or workshop",
@@ -23,6 +24,11 @@ STATUSES = {"watching": "Watching", "preparing": "Preparing", "submitted": "Subm
             "unsuccessful": "Unsuccessful", "closed": "Closed"}
 STUDENT_ONLY = {"secured", "unsuccessful", "closed"}
 FIELDS = ("kind", "title", "provider", "url", "amount_pkr", "deadline", "status", "eligibility", "notes")
+
+
+def kinds(conn: sqlite3.Connection) -> dict[str, str]:
+    """The kinds and their labels; a plain field has no laboratory to share."""
+    return {**KINDS, "collaboration": "Collaboration"} if is_plain(conn) else KINDS
 
 
 def _clean_fields(fields: dict) -> dict:
@@ -80,7 +86,7 @@ def _out(conn: sqlite3.Connection, r: dict, today: str | None = None) -> dict:
            WHERE ot.opportunity_id = ? ORDER BY t.code""", (d["id"],))]
     today = today or date.today().isoformat()
     d["days_left"] = (date.fromisoformat(d["deadline"]) - date.fromisoformat(today)).days if d.get("deadline") else None
-    d["kind_label"], d["status_label"] = KINDS.get(d["kind"], d["kind"]), STATUSES.get(d["status"], d["status"])
+    d["kind_label"], d["status_label"] = kinds(conn).get(d["kind"], d["kind"]), STATUSES.get(d["status"], d["status"])
     return d
 
 

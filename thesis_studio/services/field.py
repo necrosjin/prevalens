@@ -9,7 +9,7 @@ from ..gapmetrics.field import scan
 from ..gapmetrics.openalex import OpenAlexError, http_fetch
 from .audit import log_change
 from .common import Actor, RuleViolation, StudioError, clean, dumps, loads, now_iso
-from .profile import get_profile
+from .profile import get_profile, query_example
 from .settings import get_setting
 from .topics import get_topic_row, openalex_queries
 
@@ -31,7 +31,7 @@ def run_scan(conn: sqlite3.Connection, actor: Actor, code: str, *, query: str | 
     query = clean(query) or openalex_queries(t).get("core")
     if not query:
         raise RuleViolation(f"{t['code']} has no OpenAlex query yet. Give one here, or set it when refreshing the gap "
-                            "metrics (for example 'brucellosis AND (cattle OR buffalo)').")
+                            f"metrics (for example '{query_example(conn, 'brucellosis AND (cattle OR buffalo)')}').")
     if not 1 <= int(years) <= 30:
         raise RuleViolation("Years must be between 1 and 30.")
     cfg = get_setting(conn, "openalex") or {}

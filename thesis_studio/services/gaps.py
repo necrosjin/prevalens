@@ -13,7 +13,7 @@ from .audit import log_change
 from .common import Actor, RuleViolation, StudioError, clean, dumps, loads, now_iso
 from .framework import get_cell
 from ..literature import query_warnings
-from .profile import get_profile, region_codes
+from .profile import get_profile, is_plain, query_example, refuse_plain, region_codes
 from .settings import get_setting
 from .topics import get_topic_row, update_topic
 
@@ -49,6 +49,7 @@ def dispute(conn: sqlite3.Connection, actor: Actor, *, topic: str | None = None,
             reason: str | None = None, disputed: bool = True) -> dict:
     """Mark the latest novelty signal of a topic or cell as disputed (checked against other sources and found
     wrong), or clear the mark. Nothing in the counts changes; the reason is kept with the signal."""
+    refuse_plain(conn)
     if bool(topic) == bool(cell):
         raise RuleViolation("Dispute the signal of exactly one topic or one cell.")
     reason = clean(reason)
@@ -74,7 +75,12 @@ def dispute(conn: sqlite3.Connection, actor: Actor, *, topic: str | None = None,
 def latest(conn: sqlite3.Connection, *, topic_id: int | None = None, cell_id: int | None = None) -> dict | None:
     col, val = ("topic_id", topic_id) if topic_id is not None else ("cell_id", cell_id)
     row = conn.execute(f"SELECT * FROM gap_metrics WHERE {col} = ? ORDER BY id DESC LIMIT 1", (val,)).fetchone()
-    return describe(dict(row)) if row else None
+    out = describe(dict(row)) if row else None
+    if out and is_plain(conn):
+        # The signal's limits were set on health papers, so another subject sees the counts only.
+        out |= dict.fromkeys(("saturation", "parts", "novelty_signal", "no_score"))
+        out["query_warnings"] = query_warnings(out["query_core"], query_example(conn, ""))
+    return out
 
 
 def refresh(conn: sqlite3.Connection, actor: Actor, *, topic: str | None = None, cell: str | None = None,
@@ -108,11 +114,12 @@ def refresh(conn: sqlite3.Connection, actor: Actor, *, topic: str | None = None,
         label = c["code"]
     if not core:
         raise RuleViolation(f"{label} has no OpenAlex query yet. Give a core query (for example "
-                            "'brucellosis AND (cattle OR buffalo)') and, optionally, one with AI/GIS terms.")
+                            f"'{query_example(conn, 'brucellosis AND (cattle OR buffalo)')}')"
+                            + ("." if is_plain(conn) else " and, optionally, one with AI/GIS terms."))
     try:
         p = get_profile(conn)
         if not p["country"]:
-            raise RuleViolation("Set your country in Settings first: the novelty signal counts work from your country.")
+            raise RuleViolation("Set your country in Settings first: the counts include work from your country.")
         got = fetch_metrics(core, method, current_year=current_year or date.today().year, fetch=fetch,
                             country=p["country"], region="|".join(region_codes(p)) or p["country"])
     except OpenAlexError as e:
@@ -128,6 +135,6 @@ def refresh(conn: sqlite3.Connection, actor: Actor, *, topic: str | None = None,
                      list(values.values()))
         result = latest(conn, **{k: v for k, v in target.items() if v is not None})
         log_change(conn, actor.with_(source="OpenAlex"), "gap_metrics", label, "create", None,
-                   {"query_core": core, "query_method": method, **result["counts"],
-                    "novelty_signal": result["novelty_signal"]})
+                   {"query_core": core, "query_method": method, **result["counts"]}
+                   | ({} if is_plain(conn) else {"novelty_signal": result["novelty_signal"]}))
     return result

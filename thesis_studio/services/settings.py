@@ -310,13 +310,14 @@ def update_gate_check(conn: sqlite3.Connection, actor: Actor, key: str, **fields
 
 def get_settings_overview(conn: sqlite3.Connection) -> dict:
     """Everything a reader needs to understand how topics are judged (used by get_settings)."""
+    from .profile import is_plain
     return {
         "budget": budget(conn),
         "cost_bands": get_setting(conn, "cost_bands"),
         "weights": active_weight_set(conn),
         "criteria": get_criteria(conn),
         "gate_checks": get_gate_checks(conn),
-        "topic_rules": get_setting(conn, "topic_rules"),
+        "topic_rules": {} if is_plain(conn) else get_setting(conn, "topic_rules"),
         "evidence_weights": get_setting(conn, "evidence_weights"),
         "simulation": get_setting(conn, "simulation"),
         "selection": get_setting(conn, "selection"),

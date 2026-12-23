@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from ..db.connection import write_tx
 from .audit import log_change
 from .common import Actor, NotFound, RuleViolation, next_code, now_iso, today_iso
+from .profile import refuse_plain
 from .papers import resolve_paper_ids
 
 
@@ -54,6 +55,7 @@ def log_search(conn: sqlite3.Connection, actor: Actor, search: SearchIn | dict) 
         if s.cell:
             row = conn.execute("SELECT id FROM framework_cells WHERE code = ?", (s.cell.upper(),)).fetchone()
             if row is None:
+                refuse_plain(conn)
                 raise NotFound(f"No disease-map cell {s.cell!r}.")
             cell_id = row["id"]
         paper_ids = resolve_paper_ids(conn, s.result_papers)

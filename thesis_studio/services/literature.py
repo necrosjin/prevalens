@@ -23,11 +23,12 @@ from ..research import countries as C
 from .audit import log_change
 from .common import Actor, NotFound, RuleViolation, StudioError, clean, dumps, loads, next_code, now_iso
 from .papers import add_papers
-from .profile import get_profile
+from .profile import get_profile, is_plain, query_example, refuse_plain
 from .searches import log_search
 from .settings import get_setting
 
 MAX_LIMIT = 100
+PLAIN_SOURCES = ["crossref", "openalex"]        # Europe PMC and PubMed hold medicine and biology only
 
 
 def _http(http: Http | None) -> Http:
@@ -66,6 +67,7 @@ def _target(conn: sqlite3.Connection, topic: str | None, cell: str | None) -> di
     if cell:
         row = conn.execute("SELECT id, code FROM framework_cells WHERE code = ?", (cell.strip().upper(),)).fetchone()
         if row is None:
+            refuse_plain(conn)
             raise NotFound(f"No map cell {cell!r}.")
         out.update(cell=row["code"], cell_id=row["id"])
     return out
@@ -86,7 +88,8 @@ def _years(from_year, to_year) -> str:
     return f"years {from_year or '...'} to {to_year or 'now'}"
 
 
-def _check(query: str, limit: int, sources: list[str] | None) -> tuple[str, int]:
+def _check(conn: sqlite3.Connection, query: str, limit: int, sources: list[str] | None) -> tuple[str, int, list[str] | None]:
+    """The query, the limit and the sources to use (None means every source), once they are known to be usable."""
     query = clean(query)
     if not query:
         raise RuleViolation("Give a query.")
@@ -96,7 +99,15 @@ def _check(query: str, limit: int, sources: list[str] | None) -> tuple[str, int]
     bad = [s for s in (sources or []) if s not in LABELS]
     if bad:
         raise RuleViolation(f"Unknown source(s) {', '.join(bad)}. Sources: {', '.join(LABELS)}.")
-    return query, limit
+    if is_plain(conn):
+        if set(sources or []) - set(PLAIN_SOURCES):
+            raise RuleViolation("For this subject the app searches OpenAlex and Crossref only.")
+        sources = sources or PLAIN_SOURCES
+    return query, limit, sources
+
+
+def _warnings(conn: sqlite3.Connection, query: str) -> list[str]:
+    return lit.query_warnings(query, query_example(conn, lit.QUERY_EXAMPLE))
 
 
 def no_source_answered(results) -> str:
@@ -135,7 +146,7 @@ def search_literature(conn: sqlite3.Connection, actor: Actor, query: str, *, sou
                       topic: str | None = None, cell: str | None = None, purpose: str | None = None,
                       add: bool = False, staged: bool = True, with_abstracts: bool = False,
                       http: Http | None = None, searchers: dict | None = None) -> dict:
-    query, limit = _check(query, limit, sources)
+    query, limit, sources = _check(conn, query, limit, sources)
     target = _target(conn, topic, cell)
     from ..config import contact_email
     email = contact_email((get_setting(conn, "openalex") or {}).get("email"))
@@ -167,7 +178,7 @@ def search_literature(conn: sqlite3.Connection, actor: Actor, query: str, *, sou
         for r in records:
             r.pop("abstract", None)
     failed = [r.summary() for r in results if not r.ok]
-    return {"query": query, "query_warnings": lit.query_warnings(query),
+    return {"query": query, "query_warnings": _warnings(conn, query),
             "sources": [r.summary() for r in results],
             "missing": [f["error"] for f in failed],
             "records": records, "unique_records": len(records),
@@ -182,12 +193,12 @@ def check_novelty(conn: sqlite3.Connection, actor: Actor, query: str, *, topic: 
                   cell: str | None = None, from_year: int | None = None, to_year: int | None = None,
                   limit: int = 50, purpose: str | None = None, http: Http | None = None,
                   searchers: dict | None = None) -> dict:
-    query, limit = _check(query, limit, None)
+    query, limit, sources = _check(conn, query, limit, None)
     target = _target(conn, topic, cell)
     from ..config import contact_email
     email = contact_email((get_setting(conn, "openalex") or {}).get("email"))
     home = _home(conn)
-    results = lit.run(_http(http), query, limit=limit, from_year=from_year, to_year=to_year, home=home,
+    results = lit.run(_http(http), query, sources=sources, limit=limit, from_year=from_year, to_year=to_year, home=home,
                       email=email, searchers=searchers)
     if not any(r.ok for r in results):
         # Nothing to compare: save no check and log no searches, so an outage never looks like a result.
@@ -205,7 +216,7 @@ def check_novelty(conn: sqlite3.Connection, actor: Actor, query: str, *, topic: 
     if target["topic_id"] or target["cell_id"]:
         from .gaps import latest
         metrics = latest(conn, **({"topic_id": target["topic_id"]} if target["topic_id"] else {"cell_id": target["cell_id"]}))
-    result = {"query": query, "query_warnings": lit.query_warnings(query), "years": _years(from_year, to_year),
+    result = {"query": query, "query_warnings": _warnings(conn, query), "years": _years(from_year, to_year),
               "home": {"country": home.get("name"), "region": home.get("region")}, **cmp,
               "not_machine_queryable": sweeps,
               "openalex_gap_metrics": None if metrics is None else {

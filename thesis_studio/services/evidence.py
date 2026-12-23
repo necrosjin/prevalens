@@ -6,6 +6,7 @@ import sqlite3
 from ..db.connection import write_tx
 from .audit import log_change
 from .common import Actor, NotFound, RuleViolation, clean, now_iso
+from .profile import refuse_plain
 from .papers import get_paper_row
 
 ROLES = {
@@ -28,6 +29,7 @@ def _target(conn: sqlite3.Connection, topic: str | None, cell: str | None) -> tu
         return "topic_id", row["id"], row["code"]
     row = conn.execute("SELECT id, code FROM framework_cells WHERE code = ?", (cell.strip().upper(),)).fetchone()
     if row is None:
+        refuse_plain(conn)
         raise NotFound(f"No map cell {cell!r}.")
     return "cell_id", row["id"], row["code"]
 

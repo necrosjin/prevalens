@@ -14,6 +14,7 @@ from ..research import design as D
 from ..research import samplesize as S
 from .audit import diff, log_change
 from .common import Actor, RuleViolation, dumps, loads, now_iso
+from .profile import METHOD_NOT_CHECKED, is_plain
 from .settings import budget
 from .topics import _validation_message, cost_items, get_topic_row, topic_cost
 
@@ -72,6 +73,8 @@ def framing_of(row: dict | None) -> D.Framing:
 
 def verdict(conn: sqlite3.Connection, topic: dict) -> tuple[str | None, str | None]:
     """(verdict, a short note for the ranking) — (None, ...) when the topic has not been framed at all."""
+    if is_plain(conn):
+        return "not_checked", METHOD_NOT_CHECKED
     row = _row(conn, topic["id"])
     if row is None or not any(row[k] for k in FIELDS):
         return None, "research question not framed yet"

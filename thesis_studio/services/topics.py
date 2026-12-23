@@ -11,6 +11,7 @@ from ..ranking import gate as gate_rules
 from .audit import diff, log_change
 from .common import Actor, NotFound, RuleViolation, clean, dumps, loads, next_code, now_iso, row_to_dict
 from .framework import get_cell, get_cell_by_id
+from .profile import is_plain
 from .settings import budget, cost_band_range, get_gate_checks, get_setting
 
 TOPIC_STATUSES = ("idea", "candidate", "shortlisted", "finalist", "chosen", "dropped")
@@ -55,8 +56,8 @@ class TopicFields(BaseModel):
 
 
 class TopicIn(TopicFields):
-    cell: str | None = Field(default=None, description="Disease-map cell code, e.g. GI-I (optional with lens items)")
-    lens_items: list[str] = Field(default_factory=list, description="Lens item codes, e.g. CR-01, ME-03")
+    cell: str | None = Field(default=None, description="Topic-map cell code, for fields with a map (optional with lens items)")
+    lens_items: list[str] = Field(default_factory=list, description="Lens item codes, e.g. CR-01, ME-03, for fields with lenses")
     title: str = Field(min_length=5)
     variant_of: str | None = Field(default=None, description="Code of the topic this one is a variant of")
     status: Literal["idea", "candidate"] = "idea"
@@ -95,7 +96,9 @@ def get_topic_row(conn: sqlite3.Connection, code: str) -> dict:
 
 
 def _check_anchor_rule(conn: sqlite3.Connection, actor: Actor, cell: dict | None, item_ids: list[int]) -> None:
-    """A topic needs a promising anchor: its disease-map cell or one of its lens items."""
+    """A topic needs a promising anchor: its disease-map cell or one of its lens items. A plain field has neither."""
+    if is_plain(conn):
+        return
     from .lenses import anchor_problem
     if cell is None and not item_ids:
         raise RuleViolation("A topic needs a disease-map cell or at least one lens item.")

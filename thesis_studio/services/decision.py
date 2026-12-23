@@ -14,7 +14,7 @@ from ..ranking.score import MAX_SCORE, normalized_weights, partial_score
 from . import framing
 from .cards import _scores_block
 from .common import RuleViolation, clean, today_iso
-from .profile import get_profile, money
+from .profile import METHOD_NOT_CHECKED, get_profile, money
 from .ranking import compute, params_from_settings
 from .settings import active_weight_set
 from .topics import gate_status, get_topic_row, topic_cost
@@ -92,8 +92,8 @@ def _open_checks(conn: sqlite3.Connection, t: dict, scores: list[dict], params: 
     out = [{"label": c["label"], "result": "fail" if c["result"] == "fail" else "open",
             "why": c["justification"] or "Not checked yet."} for c in gate["checks"] if c["result"] != "pass"]
     out += [{"label": c["label"], "result": "not_checked", "why": c["why"]} for c in gate["not_checked"]]
-    if params.require_framing:
-        verdict, note = framing.verdict(conn, t)
+    verdict, note = framing.verdict(conn, t)
+    if params.require_framing or note == METHOD_NOT_CHECKED:
         if verdict not in ("fits", "caution"):
             out.append({"label": "The method can answer the question",
                         "result": {"does_not_fit": "fail", "not_checked": "not_checked"}.get(verdict, "open"), "why": note})

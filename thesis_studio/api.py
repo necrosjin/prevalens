@@ -250,7 +250,7 @@ def create_app(db_path: str | Path, *, token: str, thesis_dir: str | Path, backu
         from .services import opportunities as O
         include = request.args.get("archived") == "1"
         return jsonify(items=O.list_opportunities(db(), include_archived=include, topic=request.args.get("topic") or None),
-                       kinds=O.KINDS, statuses=O.STATUSES)
+                       kinds=O.kinds(db()), statuses=O.STATUSES)
 
     @route("/api/opportunities", methods=["POST"])
     def add_opp():

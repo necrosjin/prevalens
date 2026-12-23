@@ -161,7 +161,10 @@ def _top_level(query: str) -> list[str]:
     return out
 
 
-def query_warnings(query: str | None) -> list[str]:
+QUERY_EXAMPLE = "typhoid AND (wastewater OR sewage)"
+
+
+def query_warnings(query: str | None, example: str = QUERY_EXAMPLE) -> list[str]:
     """Shapes of query that are known to inflate counts."""
     if not query:
         return []
@@ -170,7 +173,7 @@ def query_warnings(query: str | None) -> list[str]:
     if "OR" in top:
         warnings.append("An OR outside brackets joins whole concepts, so the count includes works about either "
                         "side alone. Put synonyms of one concept in brackets and join concepts with AND, for "
-                        "example: typhoid AND (wastewater OR sewage).")
+                        f"example: {example}.")
     if re.search(r"\b(and|or|not)\b", query) and not re.search(r"\b(AND|OR|NOT)\b", query):
         warnings.append("Lower-case and/or/not are read as words, not operators; write them in capitals.")
     if query.count('"') % 2:

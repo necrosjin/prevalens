@@ -167,6 +167,7 @@ def _net_cost(conn: sqlite3.Connection, t: dict) -> float | None:
 def pick_report(conn: sqlite3.Connection, result: dict, pick: dict) -> dict:
     code = pick["code"]
     p = get_profile(conn)
+    plain = p["plain"]
     row = next(r for r in result["ranked"] if r["code"] == code)
     labels = result["labels"]
     b = budget(conn)
@@ -203,11 +204,11 @@ def pick_report(conn: sqlite3.Connection, result: dict, pick: dict) -> dict:
         risks.append(f"Cost is close to or above the budget (high estimate {high}).")
     verdict, note = framing.verdict(conn, t)
     if verdict == "not_checked":
-        risks.append(f"Method {note}.")
+        risks.append(note if plain else f"Method {note}.")
     if b["applies"]:
         risks += [c["why"] for c in gate_status(conn, t)["not_checked"]]
     if parts["samples"] >= 1:
-        risks.append("Samples are hard to get.")
+        risks.append("Sources or data are hard to get." if plain else "Samples are hard to get.")
     if parts["dependency"]:
         risks.append(f"Depends on {t['external_dependency']}.")
     prior = [e for e in ev if e["role"] == "prior_work"]
@@ -236,16 +237,21 @@ def pick_report(conn: sqlite3.Connection, result: dict, pick: dict) -> dict:
         risks.append("No outputs planned beyond the thesis yet.")
     questions = []
     uni = p.get("university") or "your university"
+    if plain:
+        questions.append("Is my method a sound way to answer this question? The app did not check it.")
     sf = row["confidence"]["by_criterion"].get("supervisor_fit")
     if sf and sf["level"] != "high":
-        questions.append("Does this fit your current projects, data or lab work, and would you supervise it?")
+        questions.append(f"Does this fit your current projects, data or {'sources' if plain else 'lab work'}, and would you "
+                         "supervise it?")
     if cost["basis"] != "breakdown" or (cost.get("quoted_share") or 0) < 0.5:
         known = "Most of the cost is still an estimate" if cost["basis"] else "No cost is recorded yet"
-        questions.append(f"Can the tests be run at {uni}, and at what price? ({known}.)")
+        questions.append(f"Is the cost realistic? ({known}.)" if plain else
+                         f"Can the tests be run at {uni}, and at what price? ({known}.)")
     if clean(t["external_dependency"]):
         questions.append(f"Can we get access to {t['external_dependency']}, and how long would it take?")
     if t["route"] in ("field", "lab", "mixed"):
-        questions.append("What does ethics approval need for this sampling, and how long does it take here?")
+        questions.append(f"What does ethics approval need for this {'work' if plain else 'sampling'}, and how long does it "
+                         "take here?")
     if row["novelty_flag"] or not conn.execute(
             f"SELECT 1 FROM searches s WHERE s.topic_id = ? AND {DISCONFIRMS}", (t["id"],)).fetchone():
         questions.append(f"Do you know of ongoing or unpublished work on this in {country_name(p)}?")

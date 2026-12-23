@@ -167,7 +167,7 @@ def get_status(conn: sqlite3.Connection) -> dict:
             "research_gaps": count("SELECT count(*) FROM research_gaps"),
             "decisions": count("SELECT count(*) FROM decisions"),
             "open_questions": len(list_open_questions(conn, "open")),
-            "cells": {STATUS_LABELS[k]: cells.get(k, 0) for k in STATUS_LABELS},
+            "cells": {} if prof["plain"] else {STATUS_LABELS[k]: cells.get(k, 0) for k in STATUS_LABELS},
             "topics_by_gate": {g: sum(1 for t in topics if t["gate"] == g) for g in ("pass", "pending", "fail")},
         },
         "leaders_by_point_score": [{k: t[k] for k in ("code", "title", "point_score", "cell")} for t in leaders],
