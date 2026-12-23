@@ -41,7 +41,7 @@ def test_new_database_waits_for_setup(empty_db):
     assert prof.get_profile(empty_db)["onboarded"] is False
 
 
-@pytest.mark.parametrize("key", packs.PACK_KEYS)
+@pytest.mark.parametrize("key", [k for k in packs.PACK_KEYS if "map" in packs.load(k)])
 def test_set_up_builds_the_field(empty_db, me, key):
     pack = packs.load(key)
     out = S.set_up(empty_db, me, profile={**PROFILE, "field_pack": key}, budget=2000, openalex_email="a@b.org")

@@ -6,6 +6,7 @@ import sqlite3
 from ..db.connection import write_tx
 from .audit import diff, log_change
 from .common import Actor, NotFound, RuleViolation, clean, now_iso, row_to_dict
+from .profile import refuse_plain
 
 CELL_STATUSES = ("to_verify", "verified", "promising", "dropped")
 CELL_TEXT_FIELDS = ("examples", "burden_note", "research_volume_note", "sample_sources_note",
@@ -34,6 +35,7 @@ def _cell_query() -> str:
 def get_cell(conn: sqlite3.Connection, code: str) -> dict:
     row = conn.execute(_cell_query() + " WHERE fc.code = ?", ((code or "").strip().upper(),)).fetchone()
     if row is None:
+        refuse_plain(conn)
         raise NotFound(f"No topic-map cell {code!r}. Cell codes are the row code, a dash and the column letter "
                        "(for example GI-I). Call get_framework to list them.")
     return dict(row)

@@ -15,6 +15,10 @@ PACK = {
     "lenses": {lens_key: {"label", "question", "description"}},        # all seven lens keys
     "lens_items": {lens_key: [{"name", "description", "why_it_matters", "examples", "framing_hint"}]},
 }
+
+A pack with "plain": True (general.py) has no map and no lenses. It brings its own words for the plan, the
+criteria and the checks instead. services/profile.py turns that flag into profile["plain"], which is what the
+rest of the app reads.
 """
 from __future__ import annotations
 
@@ -26,7 +30,7 @@ LENS_PREFIX = {"causes": "CR", "groups": "GR", "health_system": "HS", "data": "D
                "priorities": "PR"}
 ROLE_FOR = {"causes": "exposure", "groups": "population", "health_system": "setting", "data": "data",
             "methods": "method", "cost": "economic", "priorities": "context"}
-PACK_KEYS = ("health", "microbiology", "biotech", "ecology")
+PACK_KEYS = ("health", "microbiology", "biotech", "ecology", "general")
 
 
 def load(key: str) -> dict:
@@ -43,7 +47,7 @@ def available() -> list[dict]:
         except ModuleNotFoundError:
             continue
         out.append({"key": p["key"], "label": p["label"], "covers": p["covers"], "intro": p["intro"],
-                    "map_title": p["map"]["title"]})
+                    "map_title": (p.get("map") or {}).get("title")})
     return out
 
 
@@ -59,6 +63,11 @@ def validate(pack: dict) -> list[str]:
                 problems.append(f"{where}: missing text '{k}'")
 
     need(pack, ("key", "label", "covers", "intro"), "pack")
+    if pack.get("plain"):
+        need(pack, ("next_step", "query_example"), "pack")
+        unknown = set(pack) - {"key", "label", "covers", "intro", "plain", "query_example", "next_step", "phases", "criteria",
+                               "gates"}
+        return problems + ([f"pack: unknown keys {sorted(unknown)}"] if unknown else [])
     m = pack.get("map") or {}
     need(m, ("title", "intro", "rows_label", "columns_label"), "map")
     cols, rows, cells = m.get("columns") or [], m.get("rows") or [], m.get("cells") or {}

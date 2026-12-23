@@ -1,4 +1,4 @@
-"""Setting up a new student's database: profile, field pack (map and lenses), scoring rules and plan.
+"""Setting up a new student's database: profile, field pack (map and lenses, if it has them), scoring rules and plan.
 
 The first student's database came from the old Thesis Hub (dataio/hub_import.py). Everyone else starts
 here, from the setup screen: they say who they are, where they study and which field they work in, and
@@ -13,6 +13,7 @@ from ..research import packs
 from .audit import log_change
 from .common import Actor, RuleViolation, dumps, now_iso
 from .profile import clean_profile, get_profile, money
+from .settings import get_setting
 
 SETUP_ACTOR = Actor("system", "system", tool="setup")
 
@@ -31,6 +32,8 @@ PHASES = [
      "An approved topic and synopsis"),
 ]
 
+NEXT_STEP = "Check the first cells of the topic map."
+
 WEIGHTS = {"novelty": 20, "publishability": 15, "supervisor_fit": 15, "phd_fit": 10, "edge": 15, "interest": 15,
            "impact": 10}
 
@@ -40,13 +43,24 @@ def impact_criterion() -> dict:
     return {**IMPACT, "rubric": dict(IMPACT["rubric"])}
 
 
+def _in_pack_words(p: dict, kind: str, entries: list[dict]) -> list[dict]:
+    """The entries with the field pack's own words over the shared ones; None in the pack leaves an entry out."""
+    words = packs.load(p["field_pack"]).get(kind, {}) if p.get("field_pack") else {}
+    names = {"country": p.get("country_name") or "your country", "supervisor": p.get("supervisor") or "your supervisor",
+             "goal": f" ({p['goal']})" if p.get("goal") else ""}
+
+    def fill(v):
+        return v.format(**names) if isinstance(v, str) else {k: fill(x) for k, x in v.items()} if isinstance(v, dict) else v
+    return [{**e, **fill(words.get(e["key"], {}))} for e in entries if words.get(e["key"], {}) is not None]
+
+
 def criteria_for(p: dict) -> list[dict]:
-    """The seven criteria, worded for this student's country, supervisor and skills."""
+    """The seven criteria, worded for this student's country, supervisor, skills and field."""
     country = p.get("country_name") or "your country"
     region = p.get("world_region") or "your region"
     sup = p.get("supervisor")
     skills = p.get("skills")
-    return [
+    return _in_pack_words(p, "criteria", [
         {"key": "novelty", "label": "Novelty", "kind": "hybrid", "scored_by": "anyone", "floor": None,
          "description": "How far the topic goes beyond what is already published, judged with the OpenAlex novelty signal.",
          "rubric": {
@@ -94,14 +108,14 @@ def criteria_for(p: dict) -> list[dict]:
          "rubric": {"0": "You would not want to do it.", "1": "Little interest.", "3": "Interested.",
                     "5": "Excited; you would keep working on it after the thesis."}},
         impact_criterion(),
-    ]
+    ])
 
 
 def gates_for(p: dict) -> list[dict]:
     country = p.get("country_name") or "your country"
     uni = p.get("university") or "your university"
     degree = p.get("degree") or "degree"
-    return [
+    return _in_pack_words(p, "gates", [
         {"key": "budget", "mode": "computed", "label": "Total cost fits the budget",
          "description": "Computed from the cost estimate: the high estimate must be within the budget."},
         {"key": "samples", "mode": "judged", "label": f"Samples or data can actually be obtained in {country}",
@@ -112,7 +126,7 @@ def gates_for(p: dict) -> list[dict]:
          "description": None},
         {"key": "timeline", "mode": "judged", "label": f"One student can finish it in the {degree} period",
          "description": None},
-    ]
+    ])
 
 
 def bands_for(budget: float | None) -> list[dict]:
@@ -121,6 +135,24 @@ def bands_for(budget: float | None) -> list[dict]:
     return [{"band": "Low", "min_pkr": 0, "max_pkr": budget},
             {"band": "Medium", "min_pkr": budget, "max_pkr": budget * 3},
             {"band": "High", "min_pkr": budget * 3, "max_pkr": None}]
+
+
+def _insert_map(conn: sqlite3.Connection, m: dict | None, ts: str) -> int:
+    """Writes a pack's topic map; returns how many cells it has (0 for a pack without a map)."""
+    if m is None:
+        return 0
+    for i, col in enumerate(m["columns"]):
+        conn.execute("INSERT INTO tiers (key, label, definition, cost_note, sort_order) VALUES (?, ?, ?, ?, ?)",
+                     (col["key"], col["label"], col["definition"], col.get("cost_note"), i))
+    for i, row in enumerate(m["rows"]):
+        cur = conn.execute("INSERT INTO body_systems (code, name, cross_cutting, sort_order) VALUES (?, ?, 0, ?)",
+                           (row["code"], row["name"], i))
+        for col in m["columns"]:
+            code = f"{row['code']}-{col['code']}"
+            conn.execute("""INSERT INTO framework_cells (code, tier_key, system_id, examples, status, created_at,
+                                                         updated_at) VALUES (?, ?, ?, ?, 'to_verify', ?, ?)""",
+                         (code, col["key"], cur.lastrowid, m["cells"][code], ts, ts))
+    return len(m["rows"]) * len(m["columns"])
 
 
 def is_set_up(conn: sqlite3.Connection) -> bool:
@@ -162,25 +194,14 @@ def set_up(conn: sqlite3.Connection, actor: Actor, *, profile: dict, budget: flo
                      (dumps({"enabled": True, "email": (openalex_email or "").strip() or None}),))
         setting("meta", {"title": f"{p['degree']} thesis topic".strip(), "student": p["student"],
                          "programme": p["programme"], "supervisor": p["supervisor"], "timeline_note": None})
-        setting("plan", {"current_phase": PHASES[0][0], "next_step": "Check the first cells of the topic map."})
+        phases = pack.get("phases", PHASES)
+        setting("plan", {"current_phase": phases[0][0], "next_step": pack.get("next_step", NEXT_STEP)})
 
-        for i, (name, work, output) in enumerate(PHASES):
+        for i, (name, work, output) in enumerate(phases):
             conn.execute("INSERT INTO phases (name, period, status, work, output, sort_order) VALUES (?, ?, ?, ?, ?, ?)",
                          (name, None, "current" if i == 0 else "todo", work, output, i))
 
-        m = pack["map"]
-        for i, col in enumerate(m["columns"]):
-            conn.execute("INSERT INTO tiers (key, label, definition, cost_note, sort_order) VALUES (?, ?, ?, ?, ?)",
-                         (col["key"], col["label"], col["definition"], col.get("cost_note"), i))
-        for i, row in enumerate(m["rows"]):
-            cur = conn.execute("INSERT INTO body_systems (code, name, cross_cutting, sort_order) VALUES (?, ?, 0, ?)",
-                               (row["code"], row["name"], i))
-            for col in m["columns"]:
-                conn.execute("""INSERT INTO framework_cells (code, tier_key, system_id, examples, status, created_at,
-                                                             updated_at) VALUES (?, ?, ?, ?, 'to_verify', ?, ?)""",
-                             (f"{row['code']}-{col['code']}", col["key"], cur.lastrowid,
-                              m["cells"][f"{row['code']}-{col['code']}"], ts, ts))
-
+        cells = _insert_map(conn, pack.get("map"), ts)
         crit = criteria_for(full)
         for i, c in enumerate(crit):
             conn.execute("""INSERT INTO criteria (key, label, description, kind, scored_by, floor, rubric, sort_order, active)
@@ -196,12 +217,11 @@ def set_up(conn: sqlite3.Connection, actor: Actor, *, profile: dict, budget: flo
             conn.execute("INSERT INTO gate_checks (key, label, description, mode, sort_order, active) VALUES (?, ?, ?, ?, ?, 1)",
                          (g["key"], g["label"], g["description"], g["mode"], i))
         log_change(conn, actor, "setup", p["field_pack"], "create", None,
-                   {"profile": p, "field_pack": pack["label"], "map": m["title"],
-                    "cells": len(m["rows"]) * len(m["columns"]), "criteria": [c["key"] for c in crit],
+                   {"profile": p, "field_pack": pack["label"], "map": (pack.get("map") or {}).get("title"),
+                    "cells": cells, "criteria": [c["key"] for c in crit],
                     "budget": money(full, budget) if budget else None})
         items = seed_lenses(conn, p["field_pack"])
-    return {"profile": get_profile(conn), "field_pack": pack["label"], "cells": len(m["rows"]) * len(m["columns"]),
-            "lens_items": items}
+    return {"profile": get_profile(conn), "field_pack": pack["label"], "cells": cells, "lens_items": items}
 
 
 # ------------------------------------------------------------------ changing the field
@@ -232,10 +252,41 @@ def field_change_blockers(conn: sqlite3.Connection) -> list[str]:
     return out
 
 
+def _reword_rules(conn: sqlite3.Connection, old: dict, new: dict) -> tuple[dict, dict]:
+    """Gives the criteria, checks and plan the new field's words, wherever the two packs word them differently.
+    old and new are the full profile with each field. Returns what was replaced and what replaced it."""
+    before, after = {}, {}
+    was = {c["key"]: c for c in criteria_for(old)}
+    for c in criteria_for(new):
+        if c != was[c["key"]]:
+            row = conn.execute("SELECT label, description, rubric, floor FROM criteria WHERE key = ?", (c["key"],)).fetchone()
+            values = (c["label"], c["description"], dumps(c["rubric"]), c["floor"])
+            if row is not None and tuple(row) != values:
+                before[c["key"]], after[c["key"]] = tuple(row), values
+                conn.execute("UPDATE criteria SET label = ?, description = ?, rubric = ?, floor = ? WHERE key = ?",
+                             (*values, c["key"]))
+    if gates_for(old) != gates_for(new):
+        before["checks"] = [r["label"] for r in conn.execute("SELECT label FROM gate_checks ORDER BY sort_order")]
+        after["checks"] = [g["label"] for g in gates_for(new)]
+        conn.execute("DELETE FROM gate_checks")             # safe: a field changes only while no topic exists
+        conn.executemany("INSERT INTO gate_checks (key, label, description, mode, sort_order, active) VALUES (?, ?, ?, ?, ?, 1)",
+                         [(g["key"], g["label"], g["description"], g["mode"], i) for i, g in enumerate(gates_for(new))])
+    a, b = packs.load(old["field_pack"]) if old["field_pack"] else {}, packs.load(new["field_pack"])
+    plan = get_setting(conn, "plan") or {}
+    for x, y in zip(a.get("phases", PHASES), b.get("phases", PHASES)):
+        if x != y and conn.execute("UPDATE phases SET name = ?, work = ?, output = ? WHERE name = ? AND work = ? AND output = ?",
+                                   (*y, *x)).rowcount and plan.get("current_phase") == x[0]:
+            plan["current_phase"] = y[0]
+    if plan.get("next_step") == a.get("next_step", NEXT_STEP):
+        plan["next_step"] = b.get("next_step", NEXT_STEP)
+    conn.execute("UPDATE settings SET value = ? WHERE key = 'plan'", (dumps(plan),))
+    return before, after
+
+
 def change_field(conn: sqlite3.Connection, actor: Actor, pack_key: str) -> dict:
     """Swap the topic map and lenses for another field's, while nothing has been built on them yet.
-    Papers, searches, settings, criteria and the rest are kept. The old map and lens items are recorded in
-    History before they are replaced."""
+    Papers, searches, settings and the rest are kept, and so are the criteria, checks and plan unless the new
+    field words them differently. What is replaced is recorded in History first."""
     if actor.is_claude:
         raise RuleViolation("Only the student changes the field.")
     if pack_key not in packs.PACK_KEYS:
@@ -245,7 +296,7 @@ def change_field(conn: sqlite3.Connection, actor: Actor, pack_key: str) -> dict:
         raise RuleViolation("That is already your field.")
     blockers = field_change_blockers(conn)
     if blockers:
-        raise RuleViolation("The field can change only before any work is built on the map or lenses: "
+        raise RuleViolation("The field can change only before any work is built on it: "
                             + "; ".join(blockers) + ". Start a new database instead (see the README).")
     pack = packs.load(pack_key)
     problems = packs.validate(pack)
@@ -263,26 +314,15 @@ def change_field(conn: sqlite3.Connection, actor: Actor, pack_key: str) -> dict:
         }
         for table in ("lens_items", "lenses", "framework_cells", "body_systems", "tiers"):
             conn.execute(f"DELETE FROM {table}")
-        m = pack["map"]
-        for i, col in enumerate(m["columns"]):
-            conn.execute("INSERT INTO tiers (key, label, definition, cost_note, sort_order) VALUES (?, ?, ?, ?, ?)",
-                         (col["key"], col["label"], col["definition"], col.get("cost_note"), i))
-        for i, row in enumerate(m["rows"]):
-            cur = conn.execute("INSERT INTO body_systems (code, name, cross_cutting, sort_order) VALUES (?, ?, 0, ?)",
-                               (row["code"], row["name"], i))
-            for col in m["columns"]:
-                code = f"{row['code']}-{col['code']}"
-                conn.execute("""INSERT INTO framework_cells (code, tier_key, system_id, examples, status, created_at,
-                                                             updated_at) VALUES (?, ?, ?, ?, 'to_verify', ?, ?)""",
-                             (code, col["key"], cur.lastrowid, m["cells"][code], ts, ts))
+        cells = _insert_map(conn, pack.get("map"), ts)
+        reworded, now = _reword_rules(conn, p, {**p, "field_pack": pack_key})
         new_profile = {**{k: p[k] for k in p if k in ("student", "degree", "programme", "university", "department",
                                                       "supervisor", "country", "currency", "region_label", "regions",
                                                       "skills", "goal", "onboarded")}, "field_pack": pack_key}
         conn.execute("UPDATE settings SET value = ?, updated_at = ? WHERE key = 'profile'",
                      (dumps(clean_profile(new_profile)), ts))
         items = seed_lenses(conn, pack_key)
-        log_change(conn, actor, "setup", pack_key, "update", before,
-                   {"field_pack": pack_key, "field": pack["label"], "map": m["title"],
-                    "cells": len(m["rows"]) * len(m["columns"]), "lens_items": items})
-    return {"profile": get_profile(conn), "field_pack": pack["label"], "cells": len(m["rows"]) * len(m["columns"]),
-            "lens_items": items}
+        log_change(conn, actor, "setup", pack_key, "update", before | ({"rules": reworded} if reworded else {}),
+                   {"field_pack": pack_key, "field": pack["label"], "map": (pack.get("map") or {}).get("title"),
+                    "cells": cells, "lens_items": items} | ({"rules": now} if now else {}))
+    return {"profile": get_profile(conn), "field_pack": pack["label"], "cells": cells, "lens_items": items}

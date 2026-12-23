@@ -9,8 +9,10 @@ import sqlite3
 
 from ..db.connection import write_tx
 from ..research import lenses as L
+from ..research import packs
 from .audit import diff, log_change
 from .common import Actor, NotFound, RuleViolation, clean, dumps, loads, next_code, now_iso, row_to_dict
+from .profile import refuse_plain
 
 STATUSES = ("to_verify", "verified", "promising", "dropped")
 ITEM_TEXT = ("name", "description", "why_it_matters", "examples", "evidence_note")
@@ -37,7 +39,7 @@ def seed_lenses(conn: sqlite3.Connection, pack_key: str | None = None) -> int:
     if pack_key is None:
         from .profile import get_profile
         pack_key = get_profile(conn).get("field_pack")
-    if not pack_key:
+    if not pack_key or not packs.load(pack_key).get("lenses"):
         return 0
     L.validate(pack_key)
     lenses, starter = L.lenses_for(pack_key), L.starter_for(pack_key)
@@ -341,6 +343,8 @@ def anchor_problem(conn: sqlite3.Connection, cell: dict | None, item_ids: list[i
 
 def resolve_items(conn: sqlite3.Connection, codes: list[str]) -> list[dict]:
     out, seen = [], set()
+    if codes:
+        refuse_plain(conn)
     for c in codes or []:
         it = get_item_row(conn, c)
         if it["archived"]:

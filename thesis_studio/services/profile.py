@@ -28,14 +28,39 @@ def _raw(conn: sqlite3.Connection) -> dict | None:
 
 
 def get_profile(conn: sqlite3.Connection) -> dict:
-    """The profile with every field present, plus derived names (country_name, world_region)."""
+    """The profile with every field present, plus what follows from it: country_name, world_region, and plain
+    (the field pack has no map, lenses or method check). plain is never stored."""
     p = {**BLANK, **(_raw(conn) or {})}
     try:
         c = C.country(p["country"])
         p["country_name"], p["world_region"] = c["name"], c["region"]
     except KeyError:
         p["country_name"], p["world_region"] = "", ""
+    from ..research import packs
+    p["plain"] = p["field_pack"] in packs.PACK_KEYS and bool(packs.load(p["field_pack"]).get("plain"))
     return p
+
+
+# ------------------------------------------------------------------ a subject with no map or method check
+METHOD_NOT_CHECKED = "Your method is not checked. Ask your supervisor."
+
+
+def is_plain(conn: sqlite3.Connection) -> bool:
+    return get_profile(conn)["plain"]
+
+
+def refuse_plain(conn: sqlite3.Connection) -> None:
+    """The one guard on everything that a plain field pack does not have."""
+    if is_plain(conn):
+        raise RuleViolation("The app does not offer this for the student's subject: tell them their method is not checked "
+                            "and to ask their supervisor.")
+
+
+def query_example(conn: sqlite3.Connection, usual: str) -> str:
+    """An example search for a message: the usual one, or one that suits a plain pack's subjects."""
+    from ..research import packs
+    p = get_profile(conn)
+    return packs.load(p["field_pack"])["query_example"] if p["plain"] else usual
 
 
 def clean_profile(value: dict, *, old: dict | None = None) -> dict:
@@ -77,7 +102,7 @@ def save_profile(conn: sqlite3.Connection, actor: Actor, value: dict) -> dict:
     new = clean_profile(value, old=old)
     if old and old.get("field_pack") and new["field_pack"] != old["field_pack"]:
         raise RuleViolation("The field is set when the app is first set up; change it with a new database "
-                            "(Settings > Data) so the map and lenses stay consistent.")
+                            "(Settings > Data) so everything built on it stays consistent.")
     with write_tx(conn):
         conn.execute("""INSERT INTO settings (key, value, updated_at) VALUES ('profile', ?, ?)
                         ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at""",
@@ -176,6 +201,9 @@ def field_info(conn: sqlite3.Connection) -> dict:
         return {"field_pack": None, "label": None, "name": "Topic map", "title": None, "intro": None,
                 "rows_label": "Row", "columns_label": "Column"}
     pk = packs.load(key)
-    m = pk["map"]
+    m = pk.get("map")
+    if m is None:
+        return {"field_pack": key, "label": pk["label"], "name": None, "title": None, "intro": None, "rows_label": None,
+                "columns_label": None}
     return {"field_pack": key, "label": pk["label"], "name": m.get("name") or "Topic map", "title": m["title"],
             "intro": m["intro"], "rows_label": m["rows_label"], "columns_label": m["columns_label"]}
