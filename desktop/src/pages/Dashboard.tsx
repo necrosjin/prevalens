@@ -6,6 +6,7 @@ import { Badge, ErrorBox, Field, Loading, Modal } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { GATE, TOPIC_STATUS, ago, date, pkr, score, tierTone, titleCase } from "../lib/format";
 import { describe as describeChange, useAction, useData } from "../lib/hooks";
+import { useProfile } from "../lib/profile";
 
 const CELL_STATES = [
   { key: "verified", label: "Verified", cls: "verified" },
@@ -21,6 +22,7 @@ export function Dashboard() {
   const rk = useData<RankingResult>(["rankings", "light"], "/api/rankings?report=0");
   const topics = useData<TopicRow[]>(["topics", {}], "/api/topics");
   const [editPlan, setEditPlan] = useState(false);
+  const plain = useProfile()?.plain;
 
   if (status.isLoading) return <div className="page"><Loading /></div>;
   if (status.error) return <div className="page"><ErrorBox error={status.error} /></div>;
@@ -48,11 +50,12 @@ export function Dashboard() {
           <h1 className="title">{s.next_step ?? "Where the thesis stands"}</h1>
           <p className="subtitle">Your next step. Everything here is live, including what the research chat adds.</p>
           <div className="row" style={{ marginTop: 18 }}>
-            <Link className="btn btn-primary" to="/map"><Icon name="map" size={15} />Open the {mapName(mapLabel)}</Link>
+            {plain ? <Link className="btn btn-primary" to="/topics"><Icon name="topics" size={15} />Open your topics</Link>
+              : <Link className="btn btn-primary" to="/map"><Icon name="map" size={15} />Open the {mapName(mapLabel)}</Link>}
             <button className="btn btn-ghost" onClick={() => setEditPlan(true)}><Icon name="edit" size={15} />Edit next step</button>
           </div>
         </div>
-        <WaterLevel level={level} label={`${checked} of ${total} cells checked`} />
+        {!plain && <WaterLevel level={level} label={`${checked} of ${total} cells checked`} />}
       </section>
 
       {/* What is waiting for the student */}
@@ -80,7 +83,7 @@ export function Dashboard() {
               <Link className="btn btn-sm" to="/topics">All topics</Link>
             </div>
             {!topics.data ? <Loading what="Topics" /> : !shown.length ? (
-              <div className="small muted">No topics yet. A topic starts from a promising map cell or topic-lens item.</div>
+              <div className="small muted">No topics yet. {plain ? "Start one with a title and a research question." : "A topic starts from a promising map cell or topic-lens item."}</div>
             ) : (
               <div className="dash-topics">
                 {shown.map((t) => <TopicLine key={t.code} t={t} />)}
@@ -102,8 +105,8 @@ export function Dashboard() {
                   <span><strong>{rk.data.not_ranked.length}</strong> not ranked yet</span>
                 </div>
                 {rk.data.ranked.length === 0 ? (
-                  <div className="small muted">A topic is ranked once it passes every feasibility check, every weighted criterion is
-                    scored and its research question is framed.</div>
+                  <div className="small muted">A topic is ranked once it passes every feasibility check{plain ? " and" : ","} every weighted criterion is
+                    scored{plain ? "" : " and its research question is framed"}.</div>
                 ) : (
                   <>
                     {rk.data.final_three.ready ? (
@@ -119,7 +122,7 @@ export function Dashboard() {
                           <span className="dash-pos">{t.position}</span>
                           <span className="dash-topic-main">
                             <span className="dash-topic-title">{t.title}</span>
-                            <span className="tiny muted">{t.code} · {t.cell} · weighted {score(t.point_score)}</span>
+                            <span className="tiny muted">{t.code}{t.cell ? ` · ${t.cell}` : ""} · weighted {score(t.point_score)}</span>
                           </span>
                           <span className="dash-topic-side"><strong>{Math.round(t.p_top * 100)}%</strong><span className="tiny muted">chance of top 3</span></span>
                         </Link>
@@ -133,7 +136,7 @@ export function Dashboard() {
         </div>
 
         <div className="stack loose">
-          <div className="card stack">
+          {!plain && <div className="card stack">
             <div className="row between">
               <h2 className="card-title">{mapLabel}</h2>
               <span className="small muted">{cells["promising"] ?? 0} promising</span>
@@ -153,7 +156,7 @@ export function Dashboard() {
                 </div>
               </div>
             </div>
-          </div>
+          </div>}
 
           {s.deadlines.length > 0 && (
             <div className="card stack tight">

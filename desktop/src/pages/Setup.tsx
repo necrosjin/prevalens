@@ -15,7 +15,7 @@ export function SetupPage({ info }: { info: SetupInfo | undefined }) {
 const STEPS = [
   { title: "About you", note: "Your name, degree and supervisor" },
   { title: "Where you study", note: "Country, currency and budget" },
-  { title: "Your field", note: "Your topic map and lenses" },
+  { title: "Your field", note: "The subject you study" },
   { title: "Last step", note: "A contact email, then a summary" },
 ];
 
@@ -78,11 +78,11 @@ function SetupForm({ info }: { info: SetupInfo }) {
             <div className="form-grid">
               <Field label="Your name *" full><input type="text" autoFocus value={f.student} onChange={set("student")} /></Field>
               <Field label="Degree"><select value={f.degree} onChange={set("degree")}>{info.degrees.map((d) => <option key={d}>{d}</option>)}</select></Field>
-              <Field label="Programme" hint="e.g. MS Microbiology, M.Phil Zoology"><input type="text" value={f.programme} onChange={set("programme")} /></Field>
+              <Field label="Programme" hint="e.g. MS Microbiology, MA History"><input type="text" value={f.programme} onChange={set("programme")} /></Field>
               <Field label="University"><input type="text" value={f.university} onChange={set("university")} /></Field>
               <Field label="Department"><input type="text" value={f.department} onChange={set("department")} /></Field>
               <Field label="Supervisor" hint="Leave blank if not assigned yet" full><input type="text" value={f.supervisor} onChange={set("supervisor")} /></Field>
-              <Field label="Your particular skills" hint="e.g. GIS, bioinformatics, field surveys"><input type="text" value={f.skills} onChange={set("skills")} /></Field>
+              <Field label="Your particular skills" hint="e.g. GIS, programming, field surveys"><input type="text" value={f.skills} onChange={set("skills")} /></Field>
               <Field label="Where you want to go next" hint="e.g. a PhD abroad, a job in industry"><input type="text" value={f.goal} onChange={set("goal")} /></Field>
             </div>
           )}
@@ -100,15 +100,15 @@ function SetupForm({ info }: { info: SetupInfo }) {
               <Field label="Name for regions" hint="Province, state, county or district"><input type="text" value={f.region_label} onChange={set("region_label")} /></Field>
               <div />
               <Field label={`Your country's ${f.region_label.toLowerCase() || "region"}s`} full
-                hint="One per line; used to map where studies were done. Leave empty to type them freely.">
+                hint="One per line. Leave empty to type them freely.">
                 <textarea rows={4} value={f.regions} onChange={set("regions")} /></Field>
             </div>
           )}
 
           {step === 2 && (
             <div className="stack">
-              <p className="small muted" style={{ margin: 0 }}>Your field gives you a topic map to check cell by cell, and seven lenses
-                worded for your subject, each with starter items to verify. It is fixed once work starts.</p>
+              <p className="small muted" style={{ margin: 0 }}>Most fields give you a topic map to check cell by cell, and seven lenses
+                worded for your subject, each with starter items to verify. "Another subject" works without them. The field is fixed once work starts.</p>
               <div className="setup-packs">
                 {info.packs.map((p) => (
                   <button key={p.key} type="button" className={`card pack-card ${f.field_pack === p.key ? "selected" : ""}`}
@@ -117,7 +117,7 @@ function SetupForm({ info }: { info: SetupInfo }) {
                       {f.field_pack === p.key && <span className="pack-tick"><Icon name="check" size={13} /></span>}</span>
                     <span className="small muted">{p.covers}</span>
                     <span className="small">{p.intro}</span>
-                    <span className="tiny muted">Map: {p.map_title}</span>
+                    {p.map_title && <span className="tiny muted">Map: {p.map_title}</span>}
                   </button>
                 ))}
               </div>

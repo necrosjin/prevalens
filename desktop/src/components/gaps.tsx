@@ -5,6 +5,7 @@ import { Badge, Field, Meter, Modal } from "./ui";
 import { Icon } from "./Icon";
 import { ago, date } from "../lib/format";
 import { useAction } from "../lib/hooks";
+import { useProfile } from "../lib/profile";
 
 export const LEVEL_TONE: Record<Level, string> = { high: "tone-ok", medium: "tone-warn", low: "tone-bad" };
 export const LEVEL_LABEL: Record<Level, string> = { high: "High", medium: "Medium", low: "Low" };
@@ -54,7 +55,7 @@ export function GapMetricsCard({ target, metrics, noveltyScore }: {
             <div className="callout bad small"><strong>Disputed.</strong> {metrics.dispute_reason}
               <div className="tiny muted" style={{ marginTop: 4 }}>Marked {ago(metrics.disputed_at ?? "")}. The ranking does not use a disputed signal.</div></div>
           )}
-          {metrics.no_score ? <div className="callout warn small">{metrics.no_score}</div> : (
+          {metrics.no_score ? <div className="callout warn small">{metrics.no_score}</div> : metrics.novelty_signal != null && (
           <div className="row" style={{ alignItems: "flex-end", gap: 18, opacity: metrics.disputed ? 0.55 : 1 }}>
             <div>
               <div className="score-big" style={{ fontSize: 34, textDecoration: metrics.disputed ? "line-through" : undefined }}>
@@ -77,7 +78,7 @@ export function GapMetricsCard({ target, metrics, noveltyScore }: {
           </div>
           <div className="row between">
             <div className="tiny muted">Fetched {ago(metrics.fetched_at)}. One source only: check it across sources before trusting it.</div>
-            {metrics.disputed
+            {metrics.novelty_signal == null && !metrics.no_score ? null : metrics.disputed
               ? <button className="btn btn-sm btn-ghost" disabled={dispute.busy} onClick={() => dispute.run({ disputed: false }).catch(() => {})}>Clear dispute</button>
               : <button className="btn btn-sm btn-ghost" onClick={() => setDisputing(true)}>Mark disputed</button>}
           </div>
@@ -94,8 +95,9 @@ export function GapMetricsCard({ target, metrics, noveltyScore }: {
 function QueryModal({ metrics, onClose, onSave, busy }: { metrics: GapMetricsView | null; onClose: () => void; onSave: (b: object) => void; busy: boolean }) {
   const [core, setCore] = useState(metrics?.query_core ?? "");
   const [method, setMethod] = useState(metrics?.query_method ?? "");
+  const plain = useProfile()?.plain;
   return (
-    <Modal title="OpenAlex query" subtitle="Matched against titles and abstracts. Make it as specific as the topic: pathogen, host, setting."
+    <Modal title="OpenAlex query" subtitle={`Matched against titles and abstracts. Make it as specific as the topic${plain ? "" : ": pathogen, host, setting"}.`}
       onClose={onClose}
       actions={<>
         <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
@@ -103,12 +105,12 @@ function QueryModal({ metrics, onClose, onSave, busy }: { metrics: GapMetricsVie
           {busy ? "Fetching…" : "Save and fetch"}</button>
       </>}>
       <div className="stack">
-        <Field label="Core query" hint={'Example: salmonella AND poultry AND (market OR "live bird")'}>
+        <Field label="Core query" hint={plain ? 'Example: "online learning" AND (schools OR universities)' : 'Example: salmonella AND poultry AND (market OR "live bird")'}>
           <input type="text" value={core} onChange={(e) => setCore(e.target.value)} />
         </Field>
-        <Field label="With your methods (e.g. GIS, AI, sequencing)" hint={'Example: salmonella AND poultry AND (GIS OR spatial OR "machine learning")'}>
+        {!plain && <Field label="With your methods (e.g. GIS, AI, sequencing)" hint={'Example: salmonella AND poultry AND (GIS OR spatial OR "machine learning")'}>
           <input type="text" value={method} onChange={(e) => setMethod(e.target.value)} />
-        </Field>
+        </Field>}
       </div>
     </Modal>
   );

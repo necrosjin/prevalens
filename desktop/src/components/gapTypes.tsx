@@ -2,6 +2,7 @@ import { api } from "../api/client";
 import type { GapSummary, GapType } from "../api/types";
 import { Section } from "./ui";
 import { useAction } from "../lib/hooks";
+import { useProfile } from "../lib/profile";
 
 // The seven research gap types (Miles, 2017). Naming the type says exactly what a thesis would add.
 export const GAP_TYPES: Record<GapType, { label: string; meaning: string }> = {
@@ -14,11 +15,14 @@ export const GAP_TYPES: Record<GapType, { label: string; meaning: string }> = {
   population: { label: "Population gap", meaning: "A group, species, host or region is left out." },
 };
 
+export const gapMeaning = (k: GapType, plain?: boolean) => (plain && k === "population" ? "A group or region is left out." : GAP_TYPES[k].meaning);
+
 export function GapTypeSelect({ code, value }: { code: string; value: GapType | null }) {
+  const plain = useProfile()?.plain;
   const save = useAction((gap_type: string) => api.patch(`/api/gaps/${code}`, { gap_type: gap_type || null }), "Gap type saved");
   return (
     <select className="small" value={value ?? ""} onChange={(e) => save.run(e.target.value).catch(() => {})}
-      title={value ? GAP_TYPES[value].meaning : "What kind of gap is it?"} style={{ maxWidth: 220 }}>
+      title={value ? gapMeaning(value, plain) : "What kind of gap is it?"} style={{ maxWidth: 220 }}>
       <option value="">Type not set</option>
       {(Object.keys(GAP_TYPES) as GapType[]).map((k) => <option key={k} value={k}>{GAP_TYPES[k].label}</option>)}
     </select>

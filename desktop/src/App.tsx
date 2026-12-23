@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { applyTheme, useData } from "./lib/hooks";
 import type { SettingsResponse, SetupInfo } from "./api/types";
@@ -43,18 +43,20 @@ function Studio({ setup }: { setup: { data?: SetupInfo } }) {
   const { pathname } = useLocation();
   useEffect(() => { document.querySelector(".main")?.scrollTo(0, 0); }, [pathname]);
   if (!profile) return null;
+  // A field without a map, lenses or evidence map: an old link to one of those pages opens the Overview.
+  const guided = (page: React.ReactElement) => (profile.plain ? <Navigate to="/" replace /> : page);
   return (
     <Layout>
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/plan" element={<PlanPage />} />
-        <Route path="/map" element={<DiseaseMap />} />
-        <Route path="/map/:code" element={<CellPage />} />
+        <Route path="/map" element={guided(<DiseaseMap />)} />
+        <Route path="/map/:code" element={guided(<CellPage />)} />
         <Route path="/papers" element={<PapersPage />} />
         <Route path="/papers/:code" element={<PaperPage />} />
         <Route path="/searches" element={<SearchesPage />} />
-        <Route path="/evidence-map" element={<EvidenceMapPage />} />
-        <Route path="/lenses" element={<LensesPage />} />
+        <Route path="/evidence-map" element={guided(<EvidenceMapPage />)} />
+        <Route path="/lenses" element={guided(<LensesPage />)} />
         <Route path="/topics" element={<TopicsPage />} />
         <Route path="/topics/:code" element={<TopicPage />} />
         <Route path="/compare" element={<ComparePage />} />

@@ -5,6 +5,7 @@ import { Field, Section } from "./ui";
 import { Icon } from "./Icon";
 import { currency, pkr } from "../lib/format";
 import { useAction } from "../lib/hooks";
+import { useProfile } from "../lib/profile";
 
 // ------------------------------------------------------------------ cost bands
 export function CostBandsEditor({ s }: { s: SettingsResponse }) {
@@ -79,6 +80,7 @@ function current(s: SettingsResponse): RankingSettings {
 
 export function RankingSettingsEditor({ s }: { s: SettingsResponse }) {
   const [f, setF] = useState<Form>(() => toForm(current(s)));
+  const plain = useProfile()?.plain;
   const save = useAction(async (form: Form) => {
     const n = (k: string) => Number(form[k]);
     await api.put("/api/settings/simulation", { value: { runs: n("runs"), weight_jitter: n("weight_jitter") / 100, seed: n("seed"),
@@ -122,7 +124,7 @@ export function RankingSettingsEditor({ s }: { s: SettingsResponse }) {
             <div className="grid grid-3">
               <Field label="Points for high confidence">{input("high_min_points", "0.5")}</Field>
               <Field label="Points for medium confidence">{input("medium_min_points", "0.5")}</Field>
-              <Field label="Novelty disagreement gap" hint="Score vs OpenAlex signal">{input("flag_gap", "0.5")}</Field>
+              {!plain && <Field label="Novelty disagreement gap" hint="Score vs OpenAlex signal">{input("flag_gap", "0.5")}</Field>}
               <Field label="Systematic review counts">{input("w_systematic_review", "0.1")}</Field>
               <Field label="Review counts">{input("w_review", "0.1")}</Field>
               <Field label="Primary study counts">{input("w_primary", "0.1")}</Field>
@@ -132,7 +134,7 @@ export function RankingSettingsEditor({ s }: { s: SettingsResponse }) {
               <Field label="…count this much">{input("old_factor", "0.1")}</Field>
             </div>
           </div>
-          <div>
+          {!plain && <div>
             <div className="kicker" style={{ marginBottom: 8 }}>Risk of bias and research design</div>
             <div className="grid grid-3">
               <Field label="Paper at low risk of bias counts">{input("q_low", "0.1")}</Field>
@@ -143,7 +145,7 @@ export function RankingSettingsEditor({ s }: { s: SettingsResponse }) {
                 <select value={f.require_framing} onChange={(e) => setF({ ...f, require_framing: e.target.value })}><option value="1">Yes</option><option value="0">No</option></select>
               </Field>
             </div>
-          </div>
+          </div>}
           <div className="row">
             <button className="btn btn-ghost" onClick={() => setF(toForm(s.defaults))}>Reset to defaults</button>
             <span className="spacer" />

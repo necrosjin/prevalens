@@ -6,6 +6,7 @@ import { Badge, Empty, ErrorBox, Field, KeyValues, Loading, Modal, PageHeader } 
 import { Icon } from "../components/Icon";
 import { ROLE_LABEL, TOPIC_STATUS, splitCodes } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
+import { useProfile } from "../lib/profile";
 import { useVocabulary } from "../components/research";
 
 type ItemStatus = "to_verify" | "verified" | "promising" | "dropped";
@@ -313,15 +314,19 @@ export function LinkSourceModal({ target, onClose }: { target: { item?: string; 
   const [code, setCode] = useState("");
   const [role, setRole] = useState("supports_need");
   const [note, setNote] = useState("");
+  const [adding, setAdding] = useState(false);
+  const plain = useProfile()?.plain;
   const save = useAction((b: object) => api.post(`/api/sources/${code}/links`, b), "Source linked");
+  if (adding) return <AddSourceModal onClose={() => setAdding(false)} />;
   return (
     <Modal title={`Link a source to ${target.item ?? target.topic}`} subtitle="Sources that are not papers: plans, priority lists, datasets, reports." onClose={onClose}
       actions={<>
+        {plain && <button className="btn" onClick={() => setAdding(true)}><Icon name="plus" size={15} />Add a source</button>}
         <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
         <button className="btn btn-primary" disabled={!code || save.busy} onClick={() => save.run({ ...target, role, note: note || null }).then(onClose, () => {})}>Link</button>
       </>}>
       <div className="stack">
-        {sources.data && !sources.data.length ? <div className="callout small">No sources yet. Add one with "Add a source" on the Topic lenses page.</div> : (
+        {sources.data && !sources.data.length ? <div className="callout small">No sources yet. Add one with "Add a source"{plain ? " below" : " on the Topic lenses page"}.</div> : (
           <Field label="Source">
             <select value={code} onChange={(e) => setCode(e.target.value)}>
               <option value="">Choose…</option>

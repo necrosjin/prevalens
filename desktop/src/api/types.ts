@@ -207,16 +207,18 @@ export interface Paths { thesis: string; hub_html: string; has_hub?: boolean; pa
 // ---------------------------------------------------------------- second round: profile, fields, opportunities
 export type GapType = "evidence" | "knowledge" | "practical" | "methodological" | "empirical" | "theoretical" | "population";
 export interface MapInfo {
-  field_pack: string | null; label: string | null; name: string; title: string | null; intro: string | null;
-  rows_label: string; columns_label: string;
+  field_pack: string | null; label: string | null; name: string | null; title: string | null; intro: string | null;
+  rows_label: string | null; columns_label: string | null;
 }
 export interface Profile {
   student: string; degree: string; programme: string; university: string; department: string; supervisor: string;
   country: string; currency: string; region_label: string; regions: string[]; field_pack: string; skills: string;
   goal: string; onboarded: boolean; country_name: string; world_region: string; map?: MapInfo;
+  /** The field has no topic map, lenses, method check, sample size, evidence map or novelty signal. */
+  plain: boolean;
   field_change_blockers?: string[];
 }
-export interface PackSummary { key: string; label: string; covers: string; intro: string; map_title: string }
+export interface PackSummary { key: string; label: string; covers: string; intro: string; map_title: string | null }
 export interface Country { code: string; name: string; currency: string; region: string }
 export interface SetupInfo {
   set_up: boolean; profile: Profile; packs: PackSummary[]; countries: Country[]; degrees: string[];

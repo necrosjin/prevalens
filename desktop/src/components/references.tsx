@@ -5,6 +5,7 @@ import type { AddPaperResult, Paths } from "../api/types";
 import { Badge, Field, Modal } from "./ui";
 import { Icon } from "./Icon";
 import { useAction, useData, useToast } from "../lib/hooks";
+import { useProfile } from "../lib/profile";
 
 interface ImportResult {
   format: string; found: number; counts: Record<string, number>; results: AddPaperResult[]; problems: string[];
@@ -16,6 +17,7 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 export function ImportReferencesModal({ onClose }: { onClose: () => void }) {
+  const plain = useProfile()?.plain;
   const [text, setText] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
   const [source, setSource] = useState("");
@@ -61,7 +63,8 @@ export function ImportReferencesModal({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal wide title="Import references"
-      subtitle="BibTeX (Zotero, Google Scholar), RIS (Zotero, Scopus) or PubMed's MEDLINE (.nbib, from 'Send to > Citation manager'). Papers already in the library are matched by DOI and PMID and only their blanks are filled."
+      subtitle={plain ? "BibTeX (Zotero, Google Scholar) or RIS (Zotero, Scopus). Papers already in the library are matched by DOI and only their blanks are filled."
+        : "BibTeX (Zotero, Google Scholar), RIS (Zotero, Scopus) or PubMed's MEDLINE (.nbib, from 'Send to > Citation manager'). Papers already in the library are matched by DOI and PMID and only their blanks are filled."}
       onClose={onClose}
       actions={<>
         <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
@@ -73,10 +76,10 @@ export function ImportReferencesModal({ onClose }: { onClose: () => void }) {
         </Field>
         <Field label="References" full>
           <textarea value={text} onChange={(e) => { setText(e.target.value); setFileName(null); }} style={{ minHeight: 180 }}
-            className="mono" placeholder="@article{...}  or  TY  - JOUR ...  or  PMID- ..." />
+            className="mono" placeholder={`@article{...}  or  TY  - JOUR ...${plain ? "" : "  or  PMID- ..."}`} />
         </Field>
-        <Field label="Found with" hint="Recorded on every imported paper"><input type="text" value={source} onChange={(e) => setSource(e.target.value)} placeholder="Zotero, PubMed, Scopus..." /></Field>
-        <Field label="Tags for these papers" hint="Comma-separated"><input type="text" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="e.g. brucellosis" /></Field>
+        <Field label="Found with" hint="Recorded on every imported paper"><input type="text" value={source} onChange={(e) => setSource(e.target.value)} placeholder={plain ? "Zotero, Scopus..." : "Zotero, PubMed, Scopus..."} /></Field>
+        <Field label="Tags for these papers" hint="Comma-separated"><input type="text" value={tags} onChange={(e) => setTags(e.target.value)} placeholder={plain ? "e.g. online learning" : "e.g. brucellosis"} /></Field>
       </div>
     </Modal>
   );

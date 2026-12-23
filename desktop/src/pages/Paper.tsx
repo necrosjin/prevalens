@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GAP_TYPES, GapTypeSelect } from "../components/gapTypes";
+import { GAP_TYPES, GapTypeSelect, gapMeaning } from "../components/gapTypes";
 import type { GapType } from "../api/types";
 import { Link, useParams } from "react-router-dom";
 import { api, openExternal, openPath } from "../api/client";
@@ -10,9 +10,11 @@ import { LinkEvidenceModal } from "../components/evidence";
 import { PaperExtraction } from "../components/extraction";
 import { EVIDENCE_TYPE, ROLE_LABEL, dateTime } from "../lib/format";
 import { useAction, useData, useToast } from "../lib/hooks";
+import { useProfile } from "../lib/profile";
 
 export function PaperPage() {
   const { code = "" } = useParams();
+  const plain = useProfile()?.plain;
   const { data: p, isLoading, error } = useData<PaperDetail>(["paper", code], `/api/papers/${code}`);
   const paths = useData<Paths>(["paths"], "/api/data/paths");
   const [modal, setModal] = useState<null | "edit" | "gap" | "link-topic" | "link-cell">(null);
@@ -49,7 +51,7 @@ export function PaperPage() {
         subtitle={[p.authors, p.journal].filter(Boolean).join(" · ") || undefined}
         actions={<>
           {p.doi && <button className="btn" onClick={() => openExternal(`https://doi.org/${p.doi}`)}><Icon name="external" size={15} />DOI</button>}
-          {p.pmid && <button className="btn" onClick={() => openExternal(`https://pubmed.ncbi.nlm.nih.gov/${p.pmid}/`)}><Icon name="external" size={15} />PubMed</button>}
+          {p.pmid && !plain && <button className="btn" onClick={() => openExternal(`https://pubmed.ncbi.nlm.nih.gov/${p.pmid}/`)}><Icon name="external" size={15} />PubMed</button>}
           {p.pdf_path && <button className="btn" onClick={openPdf}><Icon name="folder" size={15} />PDF</button>}
           {window.studio?.pickPdf && (
             <button className="btn btn-ghost" onClick={attachPdf} title="Choose the PDF; one from outside the Thesis folder is copied into 03 Papers">
@@ -70,9 +72,9 @@ export function PaperPage() {
         <div>
           <div className="card">
             <KeyValues rows={[
-              ["Study country", p.country], ["Study design", p.study_design], ["Sample size", p.sample_size],
-              ["Host species", p.host_species], ["DOI", p.doi && <span className="mono">{p.doi}</span>],
-              ["PMID", p.pmid && <span className="mono">{p.pmid}</span>], ["Found with", p.source_tool],
+              ["Study country", p.country], ["Study design", p.study_design], ["Sample size", !plain && p.sample_size],
+              ["Host species", !plain && p.host_species], ["DOI", p.doi && <span className="mono">{p.doi}</span>],
+              ["PMID", !plain && p.pmid && <span className="mono">{p.pmid}</span>], ["Found with", p.source_tool],
               ["Tags", p.tags.length ? <span className="row wrap" style={{ gap: 4 }}>{p.tags.map((t) => <Badge key={t}>{t}</Badge>)}</span> : null],
               ["Added", dateTime(p.created_at)],
             ]} />
@@ -81,7 +83,7 @@ export function PaperPage() {
             {p.key_findings ? <div className="card prose">{p.key_findings}</div> : <Empty title="No findings noted" />}
           </Section>
           {p.abstract && <Section title="Abstract"><div className="card prose small">{p.abstract}</div></Section>}
-          <PaperExtraction code={p.code} />
+          {!plain && <PaperExtraction code={p.code} />}
         </div>
         <div>
           <Section title="Gaps it names" aside={`${p.gaps.length}`}
@@ -101,7 +103,7 @@ export function PaperPage() {
           <Section title="Linked to" aside={`${p.links.length}`}
             actions={<>
               <button className="btn btn-sm" onClick={() => setModal("link-topic")}>Topic</button>
-              <button className="btn btn-sm" onClick={() => setModal("link-cell")}>Cell</button>
+              {!plain && <button className="btn btn-sm" onClick={() => setModal("link-cell")}>Cell</button>}
             </>}>
             {p.links.length ? (
               <div className="stack tight">
@@ -129,7 +131,9 @@ export function PaperPage() {
 }
 
 function EditPaper({ p, onClose }: { p: PaperDetail; onClose: () => void }) {
-  const fields = ["title", "authors", "journal", "country", "study_design", "sample_size", "host_species", "source_tool", "url", "pdf_path", "citation_key"] as const;
+  const plain = useProfile()?.plain;
+  const fields = (["title", "authors", "journal", "country", "study_design", "sample_size", "host_species", "source_tool", "url", "pdf_path", "citation_key"] as const)
+    .filter((k) => !plain || (k !== "sample_size" && k !== "host_species"));
   const [f, setF] = useState<Record<string, string>>(() => ({
     ...Object.fromEntries(fields.map((k) => [k, (p[k] as string | null) ?? ""])),
     year: p.year ? String(p.year) : "", key_findings: p.key_findings ?? "", abstract: p.abstract ?? "",
@@ -145,7 +149,7 @@ function EditPaper({ p, onClose }: { p: PaperDetail; onClose: () => void }) {
     tags: f.tags.split(",").map((t) => t.trim()).filter(Boolean),
   }).then(onClose, () => {});
   return (
-    <Modal wide title={`Edit ${p.code}`} subtitle="DOI and PMID cannot be changed: they identify the paper." onClose={onClose}
+    <Modal wide title={`Edit ${p.code}`} subtitle={plain ? "The DOI cannot be changed: it identifies the paper." : "DOI and PMID cannot be changed: they identify the paper."} onClose={onClose}
       actions={<>
         <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
         <button className="btn btn-primary" disabled={save.busy} onClick={submit}>Save</button>
@@ -173,6 +177,7 @@ function EditPaper({ p, onClose }: { p: PaperDetail; onClose: () => void }) {
 function AddGap({ code, onClose }: { code: string; onClose: () => void }) {
   const [text, setText] = useState("");
   const [gapType, setGapType] = useState("");
+  const plain = useProfile()?.plain;
   const [quote, setQuote] = useState("");
   const save = useAction((b: object) => api.post<{ code: string }>(`/api/papers/${code}/gaps`, b), (r) => `Recorded ${r.code}`);
   return (
@@ -183,8 +188,8 @@ function AddGap({ code, onClose }: { code: string; onClose: () => void }) {
       </>}>
       <div className="stack">
         <Field label="The gap, in your words"><textarea value={text} onChange={(e) => setText(e.target.value)} /></Field>
-        <Field label="The paper's own words" hint="Optional quote, useful in the synopsis."><textarea value={quote} onChange={(e) => setQuote(e.target.value)} /></Field>
-        <Field label="Type of gap" hint={gapType ? GAP_TYPES[gapType as GapType].meaning : "Optional; Miles (2017) names seven types"}>
+        <Field label="The paper's own words" hint={`Optional quote, useful in the ${plain ? "proposal" : "synopsis"}.`}><textarea value={quote} onChange={(e) => setQuote(e.target.value)} /></Field>
+        <Field label="Type of gap" hint={gapType ? gapMeaning(gapType as GapType, plain) : "Optional; Miles (2017) names seven types"}>
           <select value={gapType} onChange={(e) => setGapType(e.target.value)}>
             <option value="">Not sure yet</option>
             {(Object.keys(GAP_TYPES) as GapType[]).map((k) => <option key={k} value={k}>{GAP_TYPES[k].label}</option>)}

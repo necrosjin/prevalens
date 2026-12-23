@@ -5,17 +5,20 @@ import { Badge, ErrorBox, Field, Loading, Modal, PageHeader, Section } from "../
 import { Icon } from "../components/Icon";
 import { applyTheme, useAction, useData } from "../lib/hooks";
 import { currency, date, pkr } from "../lib/format";
+import { useProfile } from "../lib/profile";
 import { CostBandsEditor, RankingSettingsEditor } from "../components/settingsExtra";
 import { ProfileSettings } from "../components/profileSettings";
 
 export function SettingsPage() {
   const { data, isLoading, error } = useData<SettingsResponse>(["settings"], "/api/settings");
+  const plain = useProfile()?.plain;
   if (isLoading) return <div className="page"><Loading /></div>;
   if (error || !data) return <div className="page"><ErrorBox error={error} /></div>;
   const parts: [string, string, ReactNode][] = [
     ["profile", "Profile", <ProfileSettings />],
     ["weights", "Weights", <Weights s={data} />],
-    ["budget", "Budget and topic rules", <div className="grid grid-2"><Budget s={data} /><Rules s={data} /></div>],
+    plain ? ["budget", "Budget", <Budget s={data} />]
+      : ["budget", "Budget and topic rules", <div className="grid grid-2"><Budget s={data} /><Rules s={data} /></div>],
     ["criteria", "Criteria and rubrics", <Criteria s={data} />],
     ["gate", "Feasibility gate", <Gates s={data} />],
     ["bands", "Cost bands", <CostBandsEditor s={data} />],
@@ -269,13 +272,14 @@ function Appearance({ s }: { s: SettingsResponse }) {
 
 function OpenAlex({ s }: { s: SettingsResponse }) {
   const v = s.values.openalex ?? { enabled: true, email: "" };
+  const plain = useProfile()?.plain;
   const [enabled, setEnabled] = useState(v.enabled);
   const [email, setEmail] = useState(v.email ?? "");
   const save = useAction((value: object) => api.put("/api/settings/openalex", { value }), "OpenAlex settings saved");
   return (
     <Section title="OpenAlex">
       <div className="card stack">
-        <label className="check"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />Fetch publication counts for gap metrics (stage 3)</label>
+        <label className="check"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />Fetch publication counts{plain ? "" : " for gap metrics (stage 3)"}</label>
         <Field label="Contact email sent with requests" hint="OpenAlex serves identified callers faster."><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <div><button className="btn" disabled={save.busy} onClick={() => save.run({ enabled, email: email || null }).catch(() => {})}>Save</button></div>
       </div>

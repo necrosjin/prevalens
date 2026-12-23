@@ -8,6 +8,7 @@ import { ConfidenceBadge } from "../components/gaps";
 import { Icon } from "../components/Icon";
 import { TOPIC_STATUS, score } from "../lib/format";
 import { useAction, useData, useToast } from "../lib/hooks";
+import { useProfile } from "../lib/profile";
 
 const MAX = 3;
 const ON_LIST = (s: TopicStatus) => s === "shortlisted" || s === "finalist" || s === "chosen";
@@ -120,6 +121,7 @@ export function ComparePage() {
 // ------------------------------------------------------------------ side by side
 function Table({ d, busy, onStatus }: { d: Decision; busy: boolean; onStatus: (code: string, status: TopicStatus) => void }) {
   const n = d.topics.length;
+  const plain = useProfile()?.plain;
   const lead = (t: DecisionTopic) => (t.code === d.leader ? "lead" : undefined);
   const row = (key: string, label: ReactNode, cells: ReactNode[]) => (
     <tbody key={key}>
@@ -142,7 +144,7 @@ function Table({ d, busy, onStatus }: { d: Decision; busy: boolean; onStatus: (c
         {row("confidence", <>Confidence <span className="muted">how strong the papers behind the scores are</span></>, d.topics.map((t) => <ConfidenceBadge level={t.confidence} />))}
         {row("risk", <>Risk <span className="muted">lower is better</span></>, d.topics.map((t) => `${Math.round(t.risk * 100)}%`))}
         {row("cost", "Cost", d.topics.map((t) => t.cost))}
-        {d.topics.some((t) => t.samples) && row("samples", "Samples or data", d.topics.map((t) => t.samples ?? "Not recorded"))}
+        {d.topics.some((t) => t.samples) && row("samples", plain ? "Sources or data" : "Samples or data", d.topics.map((t) => t.samples ?? "Not recorded"))}
       </table>
     </div>
   );

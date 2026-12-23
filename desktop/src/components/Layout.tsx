@@ -39,11 +39,10 @@ export function Layout({ children }: { children: ReactNode }) {
     { items: [{ to: "/", label: "Overview", icon: "overview" }] },
     { label: "Research", items: [
       { to: "/plan", label: "Plan", icon: "plan" },
-      { to: "/map", label: mapName(p), icon: "map" },
-      { to: "/lenses", label: "Topic lenses", icon: "lens" },
+      ...(p?.plain ? [] : [{ to: "/map", label: mapName(p), icon: "map" }, { to: "/lenses", label: "Topic lenses", icon: "lens" }]),
       { to: "/papers", label: "Papers", icon: "papers", count: s?.counts.papers },
       { to: "/searches", label: "Search log", icon: "search", count: s?.counts.searches },
-      { to: "/evidence-map", label: "Evidence map", icon: "evidence" },
+      ...(p?.plain ? [] : [{ to: "/evidence-map", label: "Evidence map", icon: "evidence" }]),
     ] },
     { label: "Topics", items: [
       { to: "/topics", label: "Topics", icon: "topics", count: s?.counts.topics },

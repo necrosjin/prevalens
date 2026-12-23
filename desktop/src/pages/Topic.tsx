@@ -13,12 +13,14 @@ import { OutputsFundingTab } from "../components/outputs";
 import { ChangeRow } from "../components/ChangeRow";
 import { GATE, GATE_RESULT, TOPIC_STATUS, currency, date, pkr, pkrRange, score, splitCodes, tierTone, titleCase } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
+import { METHOD_NOT_CHECKED, useProfile } from "../lib/profile";
 
 type Tab = "overview" | "design" | "sample" | "scores" | "gate" | "cost" | "outputs" | "evidence" | "field" | "history";
 
 export function TopicPage() {
   const { code = "" } = useParams();
   const { data: t, isLoading, error } = useData<TopicCard>(["topic", code], `/api/topics/${code}`);
+  const plain = useProfile()?.plain;
   const [tab, setTab] = useState<Tab>("overview");
   const [modal, setModal] = useState<null | "edit" | "status">(null);
   const archive = useAction((archived: boolean) => api.patch(`/api/topics/${code}`, { archived }), "Saved");
@@ -35,7 +37,7 @@ export function TopicPage() {
     ...(gateFailed ? [[`${gateFailed} feasibility ${gateFailed === 1 ? "check" : "checks"} failed`, "gate", "bad"] as [string, Tab, string]] : []),
     ...(gateOpen ? [[`${gateOpen} feasibility ${gateOpen === 1 ? "check" : "checks"} still open`, "gate", ""] as [string, Tab, string]] : []),
     ...(t.cost.basis !== "breakdown" && !t.gate.not_checked.length ? [["No cost breakdown yet", "cost", ""] as [string, Tab, string]] : []),
-    ...(t.disconfirmation_searches === 0 ? [["No disconfirmation search yet", "evidence", ""] as [string, Tab, string]] : []),
+    ...(t.disconfirmation_searches === 0 && !plain ? [["No disconfirmation search yet", "evidence", ""] as [string, Tab, string]] : []),
   ];
   const go = (to: Tab) => { setTab(to); setTimeout(() => document.querySelector(".topic-tabs")?.scrollIntoView({ block: "start" }), 40); };
   return (
@@ -65,11 +67,13 @@ export function TopicPage() {
         <div className="rq">
           <span className="kicker">Research question</span>
           {t.research_question ? <p>{t.research_question}</p>
+            : plain ? <p className="muted">Not written yet. <button className="link-btn" onClick={() => setModal("edit")}>Write it</button></p>
             : <p className="muted">Not framed yet. <button className="link-btn" onClick={() => go("design")}>Frame it on Question &amp; design</button></p>}
         </div>
       </header>
       {!!t.archived && <div className="callout warn small" style={{ marginBottom: 18 }}>This topic is archived: it is left out of the lists and the ranking. Nothing was deleted.</div>}
 
+      {plain && <div className="callout warn small" style={{ marginBottom: 18 }}>{METHOD_NOT_CHECKED}</div>}
       <div className="topic-stats card">
         <button onClick={() => go("scores")}>
           <span className="kicker">Weighted score</span>
@@ -80,7 +84,7 @@ export function TopicPage() {
         </button>
         <button onClick={() => go("gate")}>
           <span className="kicker">Feasibility gate</span>
-          <span className="row wrap" style={{ gap: 6 }}><Badge tone={GATE[t.gate.overall].tone} dot>{GATE[t.gate.overall].label}</Badge><FramingBadge code={t.code} /></span>
+          <span className="row wrap" style={{ gap: 6 }}><Badge tone={GATE[t.gate.overall].tone} dot>{GATE[t.gate.overall].label}</Badge>{!plain && <FramingBadge code={t.code} />}</span>
           <span className="gate-dots" aria-hidden="true">{t.gate.checks.map((c) => <i key={c.key} className={c.result ?? "none"} title={`${c.label}: ${c.result ?? "not set"}`} />)}</span>
           <span className="small muted">{t.gate.checks.filter((c) => c.result === "pass").length} of {t.gate.checks.length} checks passed{t.gate.not_checked.length > 0 && " · cost not checked"}</span>
         </button>
@@ -105,8 +109,7 @@ export function TopicPage() {
       <div className="topic-tabs">
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: "overview", label: "Overview" },
-        { id: "design", label: "Question & design" },
-        { id: "sample", label: "Sample size" },
+        ...(plain ? [] : [{ id: "design" as const, label: "Question & design" }, { id: "sample" as const, label: "Sample size" }]),
         { id: "scores", label: "Scores", count: s.unreviewed.length + s.suggestions.length || undefined },
         { id: "gate", label: "Gate" },
         { id: "cost", label: "Cost", count: t.cost.items.length || undefined },
@@ -141,17 +144,19 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
 
 function Overview({ t }: { t: TopicCard }) {
   const [linking, setLinking] = useState(false);
+  const checked = useAction((code: string) => api.patch(`/api/sources/${code}`, { verified: true }), "Marked as checked");
+  const plain = useProfile()?.plain;
   return (
     <div className="overview-grid">
       <div className="stack">
-        <div className="card stack">
+        {!plain && <div className="card stack">
           <h3 className="card-title">The study</h3>
           <Facts rows={[
             ["Pathogen or disease", t.pathogen], ["Host species", t.host_species], ["Study design", t.study_design],
             ["Route", t.route && titleCase(t.route)], ["Methods or skills", t.ai_gis_component],
             [t.cell ? (t.cell.tier_label ? "Map column" : "Tier") : "", t.cell && <Badge tone={tierTone(t.cell.tier)}>{t.cell.tier_label}</Badge>],
           ]} />
-        </div>
+        </div>}
         {(t.objectives || t.methods_summary) && (
           <div className="card stack">
             {t.objectives && <div><h3 className="card-title">Objectives</h3><div className="prose reading">{t.objectives}</div></div>}
@@ -162,11 +167,12 @@ function Overview({ t }: { t: TopicCard }) {
       </div>
       <div className="stack">
         <div className="card stack">
-          <h3 className="card-title">Samples and timing</h3>
+          <h3 className="card-title">{plain ? "Timing" : "Samples and timing"}</h3>
           <Facts rows={[
-            ["Samples", t.sample_availability && titleCase(t.sample_availability)], ["Source", t.sample_source],
-            ["Cost per sample", t.sample_cost_pkr !== null ? pkr(t.sample_cost_pkr) : null],
-            ["Sample size", t.sample_size_needed], ["Duration", t.duration_months ? `${t.duration_months} months` : null],
+            ...(plain ? [] : [["Samples", t.sample_availability && titleCase(t.sample_availability)], ["Source", t.sample_source],
+              ["Cost per sample", t.sample_cost_pkr !== null ? pkr(t.sample_cost_pkr) : null],
+              ["Sample size", t.sample_size_needed]] as [string, ReactNode][]),
+            ["Duration", t.duration_months ? `${t.duration_months} months` : null],
             ["Depends on", t.external_dependency],
           ]} />
         </div>
@@ -174,7 +180,8 @@ function Overview({ t }: { t: TopicCard }) {
           <div className="row between"><h3 className="card-title">Other sources</h3>
             <button className="btn btn-sm" onClick={() => setLinking(true)}><Icon name="link" size={13} />Link a source</button></div>
           {t.sources.length ? t.sources.map((src) => <div key={src.code + src.role} className="small"><span className="mono">{src.code}</span> {src.title}
-            {src.issuer ? <span className="muted"> · {src.issuer}</span> : null}{!src.verified && <> <Badge tone="tone-warn">not checked</Badge></>}</div>)
+            {src.issuer ? <span className="muted"> · {src.issuer}</span> : null}{!src.verified && <> <Badge tone="tone-warn">not checked</Badge>
+              {plain && <> <button className="link-btn" disabled={checked.busy} onClick={() => checked.run(src.code).catch(() => {})}>I have checked it</button></>}</>}</div>)
             : <div className="small muted">Plans, priority lists or datasets that support this topic.</div>}
         </div>
         <div className="card stack">
@@ -369,6 +376,7 @@ function GateTab({ t }: { t: TopicCard }) {
 }
 
 function GateModal({ topic, check, onClose }: { topic: string; check: GateCheckResult; onClose: () => void }) {
+  const plain = useProfile()?.plain;
   const [result, setResult] = useState<GateResult>(check.result ?? "unknown");
   const [why, setWhy] = useState(check.justification ?? "");
   const [evidence, setEvidence] = useState(check.evidence ?? "");
@@ -389,7 +397,7 @@ function GateModal({ topic, check, onClose }: { topic: string; check: GateCheckR
           ))}
         </div>
         <Field label="Why"><textarea value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
-        <Field label="Evidence" hint="A quote, a lab price list, a paper code, a conversation."><input type="text" value={evidence} onChange={(e) => setEvidence(e.target.value)} /></Field>
+        <Field label="Evidence" hint={`A quote, a ${plain ? "" : "lab "}price list, a paper code, a conversation.`}><input type="text" value={evidence} onChange={(e) => setEvidence(e.target.value)} /></Field>
       </div>
     </Modal>
   );
@@ -400,7 +408,9 @@ const CATEGORIES = ["samples", "tests", "travel", "consumables", "equipment", "s
 
 function CostTab({ t }: { t: TopicCard }) {
   const status = useData<Status>(["status"], "/api/status");
-  const framing = useData<FramingResponse>(["framing", t.code], `/api/topics/${t.code}/framing`);
+  const plain = useProfile()?.plain;
+  const categories = plain ? CATEGORIES.filter((c) => c !== "samples" && c !== "tests") : CATEGORIES;
+  const framing = useData<FramingResponse>(["framing", t.code], plain ? null : `/api/topics/${t.code}/framing`);
   const plan = framing.data?.sample_plan ?? null;
   const unitsFor = (it: CostItem) => (it.scales_with === "samples" ? plan?.n_total : it.scales_with === "clusters" ? plan?.clusters : null) ?? null;
   const qty = (it: CostItem) => (it.scales_with ? (unitsFor(it) ?? 0) * (Number(it.per_unit) || 0) : Number(it.quantity) || 0);
@@ -415,11 +425,11 @@ function CostTab({ t }: { t: TopicCard }) {
     <div className="stack">
       <div className="table-wrap">
         <table className="table">
-          <thead><tr><th>Category</th><th>What, and where the price comes from</th><th>Charged</th><th className="num">Qty</th><th className="num">Unit low</th><th className="num">Unit high</th><th className="num">Line total</th><th /></tr></thead>
+          <thead><tr><th>Category</th><th>What, and where the price comes from</th>{!plain && <th>Charged</th>}<th className="num">Qty</th><th className="num">Unit low</th><th className="num">Unit high</th><th className="num">Line total</th><th /></tr></thead>
           <tbody>
             {items.map((it, i) => (
               <tr key={i}>
-                <td style={{ width: 150 }}><select value={it.category} onChange={(e) => update(i, { category: e.target.value })}>{CATEGORIES.map((c) => <option key={c} value={c}>{titleCase(c)}</option>)}</select></td>
+                <td style={{ width: 150 }}><select value={it.category} onChange={(e) => update(i, { category: e.target.value })}>{categories.map((c) => <option key={c} value={c}>{titleCase(c)}</option>)}</select></td>
                 <td style={{ minWidth: 260 }}>
                   <input type="text" value={it.description} placeholder="What it pays for" onChange={(e) => update(i, { description: e.target.value })} />
                   <div className="row" style={{ gap: 8, marginTop: 6 }}>
@@ -429,14 +439,14 @@ function CostTab({ t }: { t: TopicCard }) {
                       <input type="checkbox" checked={!!it.is_quote} onChange={(e) => update(i, { is_quote: e.target.checked })} />Quote</label>
                   </div>
                 </td>
-                <td style={{ width: 145 }}>
+                {!plain && <td style={{ width: 145 }}>
                   <select value={it.scales_with ?? ""} onChange={(e) => update(i, { scales_with: (e.target.value || null) as CostItem["scales_with"], per_unit: it.per_unit ?? 1 })}
                     title="Per sample or per cluster: the quantity follows the saved sample size">
                     <option value="">Fixed</option>
                     <option value="samples" disabled={!plan}>Per sample</option>
                     <option value="clusters" disabled={!plan?.clusters}>Per cluster</option>
                   </select>
-                </td>
+                </td>}
                 <td style={{ width: 90 }}>
                   {it.scales_with ? <>
                     <input type="number" value={it.per_unit ?? 1} onChange={(e) => update(i, { per_unit: Number(e.target.value) })} title="Units per sample (or per cluster), e.g. 2 tests per sample" />
@@ -454,7 +464,7 @@ function CostTab({ t }: { t: TopicCard }) {
         </table>
       </div>
       <div className="row">
-        <button className="btn btn-sm" onClick={() => { setItems([...items, { category: "samples", description: "", quantity: 1, unit_cost_low_pkr: 0, unit_cost_high_pkr: 0, source: "", is_quote: false }]); setDirty(true); }}>
+        <button className="btn btn-sm" onClick={() => { setItems([...items, { category: categories[0], description: "", quantity: 1, unit_cost_low_pkr: 0, unit_cost_high_pkr: 0, source: "", is_quote: false }]); setDirty(true); }}>
           <Icon name="plus" size={14} />Add line</button>
         <span className="spacer" />
         <span className="small muted">Total</span>
@@ -465,8 +475,8 @@ function CostTab({ t }: { t: TopicCard }) {
       </div>
       {t.gate.not_checked.map((c) => <div key={c.key} className="small muted">{c.why} The estimate is still recorded here.</div>)}
       {budget && !t.gate.not_checked.length && <div className="small muted">Budget ceiling {pkr(t.budget.total)}{budget.provisional ? " (provisional)" : ""}. The budget gate check passes when the high total is within it.</div>}
-      <div className="small muted">{plan ? `Lines charged per sample follow the saved sample size (${plan.n_total}${plan.clusters ? `, ${plan.clusters} clusters` : ""}), so changing the sample size changes the cost and the budget check.`
-        : "Save a sample size (Sample size tab) to charge lines per sample or per cluster."}</div>
+      {!plain && <div className="small muted">{plan ? `Lines charged per sample follow the saved sample size (${plan.n_total}${plan.clusters ? `, ${plan.clusters} clusters` : ""}), so changing the sample size changes the cost and the budget check.`
+        : "Save a sample size (Sample size tab) to charge lines per sample or per cluster."}</div>}
     </div>
   );
 }
@@ -515,8 +525,13 @@ function TopicHistory({ code }: { code: string }) {
 }
 
 // ------------------------------------------------------------------ edit and status
+/** Topic fields that belong to health and biology topics; a plain field does not show or send them. */
+const GUIDED_FIELDS = new Set(["pathogen", "host_species", "study_design", "ai_gis_component", "sample_source", "sample_size_needed"]);
+
 function EditTopic({ t, onClose }: { t: TopicCard; onClose: () => void }) {
-  const text = ["title", "research_question", "pathogen", "host_species", "study_design", "ai_gis_component", "objectives", "methods_summary", "sample_source", "sample_size_needed", "external_dependency", "notes"] as const;
+  const plain = useProfile()?.plain;
+  const text = (["title", "research_question", "pathogen", "host_species", "study_design", "ai_gis_component", "objectives", "methods_summary", "sample_source", "sample_size_needed", "external_dependency", "notes"] as const)
+    .filter((k) => !plain || !GUIDED_FIELDS.has(k));
   const [f, setF] = useState<Record<string, string>>(() => ({
     ...Object.fromEntries(text.map((k) => [k, (t[k] as string | null) ?? ""])),
     route: t.route ?? "", sample_availability: t.sample_availability ?? "",
@@ -529,15 +544,15 @@ function EditTopic({ t, onClose }: { t: TopicCard; onClose: () => void }) {
   const save = useAction((b: object) => api.patch(`/api/topics/${t.code}`, b), "Topic updated");
   const num = (v: string) => (v === "" ? null : Number(v));
   const set = (k: string) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  const labels: Record<string, string> = { title: "Title", research_question: "Research question", pathogen: "Pathogen or disease", host_species: "Host species", study_design: "Study design", ai_gis_component: "AI / GIS component", objectives: "Objectives", methods_summary: "Methods", sample_source: "Sample source", sample_size_needed: "Sample size needed", external_dependency: "Depends on (outside lab or data owner)", notes: "Notes" };
+  const labels: Record<string, string> = { title: "Title", research_question: "Research question", pathogen: "Pathogen or disease", host_species: "Host species", study_design: "Study design", ai_gis_component: "AI / GIS component", objectives: "Objectives", methods_summary: "Methods", sample_source: "Sample source", sample_size_needed: "Sample size needed", external_dependency: plain ? "Depends on (another person, archive or data owner)" : "Depends on (outside lab or data owner)", notes: "Notes" };
   const long = new Set(["title", "research_question", "objectives", "methods_summary", "notes", "ai_gis_component"]);
   const submit = () => save.run({
     ...Object.fromEntries(text.map((k) => [k, k === "title" ? f[k] : f[k] || null])),
-    route: f.route || null, sample_availability: f.sample_availability || null,
-    sample_cost_pkr: num(f.sample_cost_pkr), duration_months: num(f.duration_months),
+    ...(plain ? {} : { route: f.route || null, sample_availability: f.sample_availability || null, sample_cost_pkr: num(f.sample_cost_pkr),
+      cell: f.cell.trim() || null, lens_items: splitCodes(f.lens_items), reason: f.reason || undefined }),
+    duration_months: num(f.duration_months),
     ...(t.cost.basis === "breakdown" ? {} : { cost_low_pkr: num(f.cost_low_pkr), cost_high_pkr: num(f.cost_high_pkr) }),
     openalex_queries: Object.fromEntries(Object.entries({ core: f.query_core, method: f.query_method }).filter(([, v]) => v)),
-    cell: f.cell.trim() || null, lens_items: splitCodes(f.lens_items), reason: f.reason || undefined,
   }).then(onClose, () => {});
   return (
     <Modal wide title={`Edit ${t.code}`} onClose={onClose}
@@ -551,6 +566,7 @@ function EditTopic({ t, onClose }: { t: TopicCard; onClose: () => void }) {
             {k === "title" || !long.has(k) ? <input type="text" value={f[k]} onChange={set(k)} /> : <textarea value={f[k]} onChange={set(k)} />}
           </Field>
         ))}
+        {!plain && <>
         <Field label="Route">
           <select value={f.route} onChange={set("route")}><option value="">—</option><option value="data">Data</option><option value="field">Field</option><option value="lab">Lab</option><option value="mixed">Mixed</option></select>
         </Field>
@@ -558,14 +574,17 @@ function EditTopic({ t, onClose }: { t: TopicCard; onClose: () => void }) {
           <select value={f.sample_availability} onChange={set("sample_availability")}><option value="">—</option><option value="easy">Easy</option><option value="moderate">Moderate</option><option value="hard">Hard</option></select>
         </Field>
         <Field label={`Cost per sample (${currency() || "amount"})`}><input type="number" value={f.sample_cost_pkr} onChange={set("sample_cost_pkr")} /></Field>
+        </>}
         <Field label="Duration (months)"><input type="number" value={f.duration_months} onChange={set("duration_months")} /></Field>
         <Field label={`Rough total, low (${currency() || "amount"})`} hint="Used only when there is no breakdown"><input type="number" value={f.cost_low_pkr} onChange={set("cost_low_pkr")} /></Field>
         <Field label={`Rough total, high (${currency() || "amount"})`}><input type="number" value={f.cost_high_pkr} onChange={set("cost_high_pkr")} /></Field>
-        <Field label="OpenAlex query (core)" hint="Used for gap metrics in stage 3" full><input type="text" value={f.query_core} onChange={set("query_core")} /></Field>
+        <Field label={plain ? "OpenAlex query" : "OpenAlex query (core)"} hint={plain ? "Used to count published work close to this topic" : "Used for gap metrics in stage 3"} full><input type="text" value={f.query_core} onChange={set("query_core")} /></Field>
+        {!plain && <>
         <Field label="OpenAlex query (with your methods, e.g. GIS or AI)" full><input type="text" value={f.query_method} onChange={set("query_method")} /></Field>
         <Field label="Disease-map cell" hint="Optional when the topic has lens items, e.g. GI-I"><input type="text" value={f.cell} onChange={(e) => setF({ ...f, cell: e.target.value.toUpperCase() })} /></Field>
         <Field label="Lens items" hint="Codes from Topic lenses, e.g. CR-01, GR-02"><input type="text" value={f.lens_items} onChange={set("lens_items")} /></Field>
         <Field label="Reason (only to override the anchor rule)" full hint="Needed if neither the cell nor any lens item is promising; recorded in the history."><input type="text" value={f.reason} onChange={set("reason")} /></Field>
+        </>}
       </div>
     </Modal>
   );

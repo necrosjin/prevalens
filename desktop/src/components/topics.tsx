@@ -5,6 +5,7 @@ import type { Framework, TopicCard, TopicRow } from "../api/types";
 import { Badge, Field, Meter, Modal } from "./ui";
 import { GATE, TOPIC_STATUS, currency, kpkr, score, splitCodes, tierTone, titleCase } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
+import { useProfile } from "../lib/profile";
 
 export function TopicTile({ t, tierLabel }: { t: TopicRow; tierLabel?: string }) {
   const nav = useNavigate();
@@ -49,6 +50,7 @@ const EMPTY = {
 };
 
 export function NewTopicModal({ onClose, cell: presetCell }: { onClose: () => void; cell?: string }) {
+  const plain = useProfile()?.plain;
   const fw = useData<Framework>(["framework"], "/api/framework");
   const [cell, setCell] = useState(presetCell ?? "");
   const [items, setItems] = useState("");
@@ -71,14 +73,16 @@ export function NewTopicModal({ onClose, cell: presetCell }: { onClose: () => vo
   const promising = cells.filter((c) => c.status === "promising");
   const others = cells.filter((c) => c.status !== "promising");
   return (
-    <Modal wide title="New topic" subtitle="A topic is built on a promising disease-map cell, a promising lens item, or both. Scores, gate checks and costs are added on the topic's page."
+    <Modal wide title="New topic" subtitle={plain ? "Write a title and a research question in plain words. Scores, feasibility checks and costs are added on the topic's page."
+      : "A topic is built on a promising disease-map cell, a promising lens item, or both. Scores, gate checks and costs are added on the topic's page."}
       onClose={onClose}
       actions={<>
         <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
-        <button className="btn btn-primary" disabled={(!cell && !splitCodes(items).length) || f.title.trim().length < 5 || (needsOverride && !f.reason.trim()) || add.busy}
+        <button className="btn btn-primary" disabled={(!plain && !cell && !splitCodes(items).length) || f.title.trim().length < 5 || (needsOverride && !f.reason.trim()) || add.busy}
           onClick={submit}>Create topic</button>
       </>}>
       <div className="form-grid">
+        {!plain && <>
         <Field label="Topic-map cell" full hint={promising.length ? undefined : "No cell is promising yet. Mark cells on the topic map first, or override with a reason."}>
           <select value={cell} onChange={(e) => setCell(e.target.value)}>
             <option value="">No cell (use lens items)</option>
@@ -93,6 +97,7 @@ export function NewTopicModal({ onClose, cell: presetCell }: { onClose: () => vo
         <Field label="Lens items" full hint={<>Codes from <a href="#/lenses">Topic lenses</a>, e.g. CR-01, GR-02. Tip: the lens page can build a topic idea for you.</>}>
           <input type="text" value={items} onChange={(e) => setItems(e.target.value)} placeholder="CR-01, ME-01" />
         </Field>
+        </>}
         {needsOverride && (
           <Field label="Why create a topic in this cell anyway?" full hint="Recorded in the history as your override.">
             <textarea value={f.reason} onChange={set("reason")} style={{ minHeight: 56 }} />
@@ -100,6 +105,7 @@ export function NewTopicModal({ onClose, cell: presetCell }: { onClose: () => vo
         )}
         <Field label="Title" full><input type="text" value={f.title} onChange={set("title")} /></Field>
         <Field label="Research question" full><textarea value={f.research_question} onChange={set("research_question")} style={{ minHeight: 56 }} /></Field>
+        {!plain && <>
         <Field label="Pathogen or disease"><input type="text" value={f.pathogen} onChange={set("pathogen")} /></Field>
         <Field label="Host species"><input type="text" value={f.host_species} onChange={set("host_species")} /></Field>
         <Field label="Study design"><input type="text" value={f.study_design} onChange={set("study_design")} /></Field>
@@ -117,6 +123,7 @@ export function NewTopicModal({ onClose, cell: presetCell }: { onClose: () => vo
         </Field>
         <Field label="Sample source"><input type="text" value={f.sample_source} onChange={set("sample_source")} /></Field>
         <Field label={`Cost per sample (${currency() || "amount"})`}><input type="number" value={f.sample_cost_pkr} onChange={set("sample_cost_pkr")} /></Field>
+        </>}
         <Field label="Duration (months)"><input type="number" value={f.duration_months} onChange={set("duration_months")} /></Field>
         <Field label={`Total cost, low (${currency() || "amount"})`} hint="Rough estimate until you add a breakdown"><input type="number" value={f.cost_low_pkr} onChange={set("cost_low_pkr")} /></Field>
         <Field label={`Total cost, high (${currency() || "amount"})`}><input type="number" value={f.cost_high_pkr} onChange={set("cost_high_pkr")} /></Field>

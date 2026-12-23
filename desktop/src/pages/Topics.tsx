@@ -7,12 +7,14 @@ import { Icon } from "../components/Icon";
 import { NewTopicModal, TopicTile } from "../components/topics";
 import { GATE, TOPIC_STATUS } from "../lib/format";
 import { useData } from "../lib/hooks";
+import { useProfile } from "../lib/profile";
 
 // The path a topic travels, in order. Dropped topics sit apart.
 const PIPELINE: TopicStatus[] = ["idea", "candidate", "shortlisted", "finalist", "chosen"];
 type Gate = TopicRow["gate"];
 
 export function TopicsPage() {
+  const plain = useProfile()?.plain;
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<TopicStatus | "">("");
@@ -42,7 +44,7 @@ export function TopicsPage() {
   return (
     <div className="page">
       <PageHeader kicker="Topics" title="Candidate topics"
-        subtitle="Each topic is built on a promising map cell or topic-lens item, must pass the feasibility gate, and is scored on the weighted criteria. Highest weighted score first; unscored topics last."
+        subtitle={`Each topic ${plain ? "" : "is built on a promising map cell or topic-lens item, "}must pass the feasibility gate${plain ? "" : ","} and is scored on the weighted criteria. Highest weighted score first; unscored topics last.`}
         actions={<button className="btn btn-primary" onClick={() => setAdding(true)}><Icon name="plus" size={15} />New topic</button>} />
 
       {reviewTopics.length > 0 && (
@@ -76,7 +78,7 @@ export function TopicsPage() {
         <div className="row wrap" style={{ gap: 10 }}>
           <div className="search-box">
             <Icon name="search" size={15} />
-            <input type="search" value={text} placeholder="Search titles, questions, organisms…" aria-label="Search topics"
+            <input type="search" value={text} placeholder={plain ? "Search titles and questions…" : "Search titles, questions, organisms…"} aria-label="Search topics"
               onChange={(e) => setText(e.target.value)} />
           </div>
           <label className="check small"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} />Show archived</label>
@@ -93,7 +95,7 @@ export function TopicsPage() {
         </div>
         {tiers.length > 0 && (
           <div className="chip-group">
-            <span className="filter-label" title={fw.data?.map.columns_label}>{fw.data?.map.columns_label ?? "Column"}</span>
+            <span className="filter-label" title={fw.data?.map.columns_label ?? undefined}>{fw.data?.map.columns_label ?? "Column"}</span>
             <button className={`chip ${tier === "" ? "on" : ""}`} onClick={() => setTier("")}>Any</button>
             {tiers.map((x) => count("tier", x.key) > 0 && (
               <button key={x.key} className={`chip ${tier === x.key ? "on" : ""}`} onClick={() => setTier(tier === x.key ? "" : x.key)}>{x.label} {count("tier", x.key)}</button>
@@ -104,7 +106,7 @@ export function TopicsPage() {
 
       {isLoading ? <Loading /> : error ? <ErrorBox error={error} /> : !all.length ? (
         <Empty title={query ? "Nothing matches" : "No topics yet"} action={!query ? <button className="btn" onClick={() => setAdding(true)}>Create a topic</button> : undefined}>
-          {query ? "Try fewer words." : "Topics are built on the promising cells of the topic map and the promising items in Topic lenses."}
+          {query ? "Try fewer words." : plain ? "Start with a title and a research question in plain words." : "Topics are built on the promising cells of the topic map and the promising items in Topic lenses."}
         </Empty>
       ) : (
         <>

@@ -9,6 +9,7 @@ import { ExportReferencesButtons, ImportReferencesModal } from "../components/re
 import { EVIDENCE_TYPE } from "../lib/format";
 import { ROB } from "../components/extraction";
 import { useAction, useData } from "../lib/hooks";
+import { useProfile } from "../lib/profile";
 
 type Sort = "added" | "year" | "title";
 type Extraction = Record<string, { extracted: boolean; risk_of_bias: "low" | "moderate" | "high" | null; from: string | null }>;
@@ -16,6 +17,7 @@ type Extraction = Record<string, { extracted: boolean; risk_of_bias: "low" | "mo
 const TYPE_TONE: Record<string, string> = { systematic_review: "tone-accent", review: "tone-info", preprint: "tone-warn", grey: "" };
 
 export function PapersPage() {
+  const plain = useProfile()?.plain;
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
@@ -31,7 +33,7 @@ export function PapersPage() {
   const { data, isLoading, error } = useData<Paper[]>(["papers", query, tag, archived, view],
     `/api/papers${qs({ text: query, tag, limit: 500, archived: archived ? "1" : "", staged: view === "staged" ? "1" : "" })}`);
   const promote = useAction((code: string) => api.patch(`/api/papers/${code}`, { staged: false }), "Moved to the library");
-  const status = useData<Extraction>(["extraction-status"], "/api/extraction-status");
+  const status = useData<Extraction>(["extraction-status"], plain ? null : "/api/extraction-status");
 
   const all = data ?? [];
   const types = useMemo(() => {
@@ -56,7 +58,7 @@ export function PapersPage() {
   return (
     <div className="page">
       <PageHeader kicker="Research · Papers" title="Library"
-        subtitle="Every paper the research is built on, de-duplicated by DOI and PMID. Search covers titles, abstracts, findings, authors and journals."
+        subtitle={`Every paper the research is built on, de-duplicated by DOI${plain ? "" : " and PMID"}. Search covers titles, abstracts, findings, authors and journals.`}
         actions={<>
           <ExportReferencesButtons tag={tag || undefined} />
           <button className="btn" onClick={() => setImporting(true)}>Import</button>

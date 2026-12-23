@@ -6,6 +6,7 @@ import { Badge, Empty, ErrorBox, Field, Loading, Section } from "./ui";
 import { Icon } from "./Icon";
 import { date, pkr, titleCase } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
+import { useProfile } from "../lib/profile";
 
 // ------------------------------------------------------------------ types
 export interface InputSpec { key: string; label: string; kind: "proportion" | "number" | "integer" | "bool"; default: number | boolean | null; min: number | null; max: number | null; open: boolean; help: string }
@@ -369,14 +370,15 @@ export function FieldScanTab({ code, defaultQuery }: { code: string; defaultQuer
   const { data, isLoading } = useData<Scan | null>(["field-scan", code], `/api/topics/${code}/field-scan`);
   const [query, setQuery] = useState(defaultQuery ?? "");
   const [years, setYears] = useState(5);
+  const plain = useProfile()?.plain;
   const run = useAction(() => api.post<Scan>(`/api/topics/${code}/field-scan`, { query: query || null, years }), "Field scan done");
   if (isLoading) return <Loading />;
   return (
     <div className="stack">
       <div className="card">
         <div className="form-grid">
-          <Field label="OpenAlex query" hint="Title and abstract search; AND, OR, quotes and brackets work. Empty uses the topic's core query." full>
-            <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="brucellosis AND (cattle OR buffalo)" />
+          <Field label="OpenAlex query" hint={`Title and abstract search; AND, OR, quotes and brackets work. Empty uses the topic's ${plain ? "own" : "core"} query.`} full>
+            <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={plain ? '"online learning" AND (schools OR universities)' : "brucellosis AND (cattle OR buffalo)"} />
           </Field>
           <Field label="Years back"><input type="number" min={1} max={30} value={years} onChange={(e) => setYears(Number(e.target.value))} /></Field>
         </div>

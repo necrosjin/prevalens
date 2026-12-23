@@ -7,7 +7,7 @@ import { Icon } from "../components/Icon";
 import { ConfidenceBadge } from "../components/gaps";
 import { ROLE_LABEL, dateTime, pkr, pkrRange, score, titleCase } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
-import { supervisorName, useProfile } from "../lib/profile";
+import { METHOD_NOT_CHECKED, supervisorName, useProfile } from "../lib/profile";
 
 const SLOT_HELP: Record<string, string> = {
   safe: "Best overall among the lowest-risk finalists",
@@ -17,6 +17,7 @@ const SLOT_HELP: Record<string, string> = {
 
 export function RankingPage() {
   const { data: r, isLoading, error } = useData<RankingResult>(["rankings"], "/api/rankings");
+  const plain = useProfile()?.plain;
   if (isLoading) return <div className="page"><Loading what="Running 10,000 simulations" /></div>;
   if (error || !r) return <div className="page"><ErrorBox error={error} /></div>;
   return (
@@ -29,6 +30,7 @@ export function RankingPage() {
           <button className="btn" onClick={() => window.print()}><Icon name="external" size={15} />Print or save as PDF</button>
           <SaveSnapshot />
         </>} />
+      {plain && <div className="callout warn small" style={{ marginBottom: 12 }}>{METHOD_NOT_CHECKED}</div>}
       <FinalThree r={r} />
       <Judgement r={r} />
       <Section title="Robust ranking" aside="ordered by the chance of staying in the top 3">
@@ -62,7 +64,7 @@ export function RankingPage() {
         </Section>
       )}
       {r.not_ranked.length > 0 && (
-        <Section title="Not ranked" aside={`${r.not_ranked.length} with a failed check, a design that cannot answer, or a score below its minimum`}>
+        <Section title="Not ranked" aside={`${r.not_ranked.length} with a failed check${plain ? "" : ", a design that cannot answer,"} or a score below its minimum`}>
           <div className="stack tight">
             {r.not_ranked.map((t) => (
               <div key={t.code} className="card flat row top" style={{ padding: "10px 14px" }}>
@@ -115,7 +117,7 @@ function PickCard({ p }: { p: PickReport }) {
       </div>
       <h3 className="card-title pick-title"><Link to={`/topics/${p.code}`}>{p.title}</Link></h3>
       {p.research_question && <div className="small ink-2 clamp-3">{p.research_question}</div>}
-      <div className="tiny muted">{SLOT_HELP[p.slot]}</div>
+      <div className="tiny muted">{profile?.plain && p.slot === "ambitious" ? "The highest upside: novelty, publishability, further study" : SLOT_HELP[p.slot]}</div>
       <div className="pick-stats">
         <div><span className="kicker">Combined</span><strong>{p.combined != null ? Math.round(p.combined * 100) : "—"}</strong></div>
         <div><span className="kicker">Risk</span><strong>{Math.round(p.risk_index * 100)}%</strong></div>
@@ -129,11 +131,11 @@ function PickCard({ p }: { p: PickReport }) {
       )}
       <div className="acc">
         <Fold title="Risks" n={p.risks.length}><List items={p.risks} /></Fold>
-        <Fold title="Cost and samples">
+        <Fold title={profile?.plain ? "Cost" : "Cost and samples"}>
           <div className="small">
             {pkrRange(p.cost.low_pkr, p.cost.high_pkr)}{p.cost.band ? ` · ${p.cost.band} band` : ""}{p.cost.basis === "estimate" ? " · rough estimate" : ""}
-            <br />Samples: {titleCase(p.samples.availability) || "—"}{p.samples.source ? `, from ${p.samples.source}` : ""}
-            {p.samples.cost_per_sample_pkr != null ? `, ${pkr(p.samples.cost_per_sample_pkr)} each` : ""}
+            {!profile?.plain && <><br />Samples: {titleCase(p.samples.availability) || "—"}{p.samples.source ? `, from ${p.samples.source}` : ""}
+            {p.samples.cost_per_sample_pkr != null ? `, ${pkr(p.samples.cost_per_sample_pkr)} each` : ""}</>}
           </div>
         </Fold>
         <Fold title="Key papers" n={p.key_papers.length}>
@@ -307,6 +309,7 @@ function Snapshots() {
 }
 
 function HowItWorks({ r }: { r: RankingResult }) {
+  const plain = useProfile()?.plain;
   const steps = [
     ["Gate", "Only topics that pass every feasibility check, with every weighted criterion scored and minimum scores met."],
     ["Weighted score", "Each criterion scored 0–5, weighted, out of 100."],
@@ -314,7 +317,7 @@ function HowItWorks({ r }: { r: RankingResult }) {
     ["Robustness", `${r.params.runs.toLocaleString("en-US")} runs vary every weight by up to ±${Math.round(r.params.weight_jitter * 100)}% and every score by its confidence (high ±${r.params.spread.high}, medium ±${r.params.spread.medium}, low ±${r.params.spread.low}). The order is the chance of staying in the top 3.`],
     ["Finalists", `Up to ${r.params.finalists_max} ranked topics whose scores you have all reviewed.`],
     ["Your judgement", `Head-to-head comparisons of the finalists, ${Math.round((1 - r.params.model_share) * 100)}% of the combined score, with a check for contradictions.`],
-    ["The final three", "Safe, ambitious and balanced, never two from the same disease-map cell or pathogen."],
+    ["The final three", `Safe, ambitious and balanced${plain ? "" : ", never two from the same disease-map cell or pathogen"}.`],
   ];
   return (
     <details style={{ marginTop: 34 }}>

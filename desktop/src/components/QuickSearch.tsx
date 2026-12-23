@@ -5,18 +5,19 @@ import { qs } from "../api/client";
 import type { Framework, Paper, TopicRow } from "../api/types";
 import { Icon } from "./Icon";
 import { useData } from "../lib/hooks";
+import { useProfile } from "../lib/profile";
 
 type Hit = { kind: string; code: string; title: string; to: string };
 
 const CODE = /^(T-\d+|P-\d+|S-\d+|D-\d+|G-\d+|[A-Z]{2,5}-[SIL])$/i;
 
-function codeTarget(code: string): Hit | null {
+function codeTarget(code: string, plain?: boolean): Hit | null {
   const c = code.toUpperCase();
   if (c.startsWith("T-")) return { kind: "Topic", code: c, title: "Open topic", to: `/topics/${c}` };
   if (c.startsWith("P-")) return { kind: "Paper", code: c, title: "Open paper", to: `/papers/${c}` };
   if (c.startsWith("D-")) return { kind: "Decision", code: c, title: "Decision log", to: "/decisions" };
   if (c.startsWith("S-")) return { kind: "Search", code: c, title: "Search log", to: "/searches" };
-  if (c.startsWith("G-")) return null;
+  if (c.startsWith("G-") || plain) return null;
   return { kind: "Cell", code: c, title: "Disease-map cell", to: `/map/${c}` };
 }
 
@@ -48,6 +49,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const nav = useNavigate();
+  const plain = useProfile()?.plain;
   useEffect(() => { input.current?.focus(); }, []);
   useEffect(() => { const t = setTimeout(() => setDebounced(q.trim()), 180); return () => clearTimeout(t); }, [q]);
   const words = debounced.length >= 2 && !CODE.test(debounced) ? debounced : null;
@@ -58,7 +60,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   const hits: Hit[] = useMemo(() => {
     const out: Hit[] = [];
     if (CODE.test(q.trim())) {
-      const h = codeTarget(q.trim());
+      const h = codeTarget(q.trim(), plain);
       if (h) out.push(h);
     }
     if (words) {
@@ -72,7 +74,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       for (const p of papers.data ?? []) out.push({ kind: "Paper", code: p.code, title: p.title, to: `/papers/${p.code}` });
     }
     return out.slice(0, 16);
-  }, [q, words, topics.data, papers.data, fw.data]);
+  }, [q, words, topics.data, papers.data, fw.data, plain]);
 
   useEffect(() => { setSel(0); }, [hits.length]);
   const go = (h: Hit | undefined) => { if (h) { onClose(); nav(h.to); } };
@@ -83,7 +85,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       <div className="modal" style={{ width: "min(640px, 100%)", padding: 0 }} role="dialog" aria-label="Quick search">
         <div className="row" style={{ padding: "14px 18px", borderBottom: "1px solid var(--line)" }}>
           <Icon name="search" />
-          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Topic, paper or cell: words or a code like T-004, P-0012, GI-I"
+          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={plain ? "Topic or paper: words or a code like T-004, P-0012" : "Topic, paper or cell: words or a code like T-004, P-0012, GI-I"}
             style={{ border: 0, boxShadow: "none", padding: 4, fontSize: 16 }}
             onKeyDown={(e) => {
               if (e.key === "Escape") onClose();

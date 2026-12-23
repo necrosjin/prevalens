@@ -38,7 +38,7 @@ function ProfileForm({ p, info }: { p: Profile; info: SetupInfo }) {
           <Field label="Currency" hint="Changing it does not convert amounts already entered"><input type="text" value={f.currency} onChange={set("currency")} /></Field>
           <Field label="Name for regions"><input type="text" value={f.region_label} onChange={set("region_label")} /></Field>
           <FieldChoice p={p} info={info} current={field?.label ?? p.field_pack} />
-          <Field label={`${f.region_label || "Region"}s`} full hint="One per line; used for where studies were done on the evidence map">
+          <Field label={`${f.region_label || "Region"}s`} full hint={`One per line${p.plain ? "" : "; used for where studies were done on the evidence map"}`}>
             <textarea rows={4} value={f.regions} onChange={set("regions")} /></Field>
         </div>
         <div className="small muted">Criteria labels and gate wording were written from your profile at setup; edit them under Criteria
@@ -50,12 +50,12 @@ function ProfileForm({ p, info }: { p: Profile; info: SetupInfo }) {
   );
 }
 
-/** The field can change only while nothing is built on the map or the lenses (no topics, nothing checked). */
+/** The field can change only while no work is built on it (no topics, nothing checked). */
 function FieldChoice({ p, info, current }: { p: Profile; info: SetupInfo; current: string }) {
   const blockers = p.field_change_blockers ?? [];
   const [pick, setPick] = useState(p.field_pack);
   const [confirm, setConfirm] = useState(false);
-  const change = useAction((field_pack: string) => api.post("/api/profile/field", { field_pack }), "Field changed: new topic map and lenses");
+  const change = useAction((field_pack: string) => api.post("/api/profile/field", { field_pack }), "Field changed");
   const target = info.packs.find((x) => x.key === pick);
   if (blockers.length) {
     return (
@@ -64,7 +64,7 @@ function FieldChoice({ p, info, current }: { p: Profile; info: SetupInfo; curren
     );
   }
   return (
-    <Field label="Field" hint="You can still change it: nothing has been built on the map or lenses yet.">
+    <Field label="Field" hint={`You can still change it: nothing has been built on ${p.plain ? "it" : "the map or lenses"} yet.`}>
       <div className="row" style={{ gap: 8 }}>
         <select value={pick} onChange={(e) => setPick(e.target.value)} style={{ flex: 1 }}>
           {info.packs.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
@@ -73,14 +73,16 @@ function FieldChoice({ p, info, current }: { p: Profile; info: SetupInfo; curren
       </div>
       {confirm && target && (
         <Modal title={`Change the field to ${target.label}?`} onClose={() => setConfirm(false)}
-          subtitle="The topic map and the lens items are replaced with this field's. Papers, searches, settings and scoring rules stay. The old map and lens items are kept in History."
+          subtitle={p.plain || target.map_title === null
+            ? `${target.map_title === null ? "This field has no topic map or lenses: the ones you have now are taken away." : "This field adds a topic map and lenses."} Papers, searches and settings stay. The wording of the criteria, checks and plan follows the new field. What is replaced is kept in History.`
+            : "The topic map and the lens items are replaced with this field's. Papers, searches, settings and scoring rules stay. The old map and lens items are kept in History."}
           actions={<>
             <button className="btn btn-ghost" onClick={() => setConfirm(false)}>Cancel</button>
             <button className="btn btn-primary" disabled={change.busy}
               onClick={() => change.run(pick).then(() => setConfirm(false), () => {})}>Change field</button>
           </>}>
           <div className="small">{target.intro}</div>
-          <div className="small muted" style={{ marginTop: 8 }}>New map: {target.map_title}. Restart the Claude app afterwards so the research chat sees the new map.</div>
+          <div className="small muted" style={{ marginTop: 8 }}>{target.map_title && `New map: ${target.map_title}. `}Restart the Claude app afterwards so the research chat sees the new {target.map_title ? "map" : "field"}.</div>
         </Modal>
       )}
     </Field>

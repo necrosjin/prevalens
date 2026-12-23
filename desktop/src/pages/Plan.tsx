@@ -4,6 +4,7 @@ import type { Phase, Plan } from "../api/types";
 import { Badge, ErrorBox, Field, Loading, Modal, PageHeader } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { useAction, useData } from "../lib/hooks";
+import { useProfile } from "../lib/profile";
 
 const STATUS: Record<Phase["status"], { label: string; tone: string }> = {
   todo: { label: "To do", tone: "" }, next: { label: "Next", tone: "tone-accent" },
@@ -13,12 +14,13 @@ const STATUS: Record<Phase["status"], { label: string; tone: string }> = {
 export function PlanPage() {
   const { data, isLoading, error } = useData<Plan>(["plan"], "/api/plan");
   const [editing, setEditing] = useState<Phase | null>(null);
+  const plain = useProfile()?.plain;
   if (isLoading) return <div className="page"><Loading /></div>;
   if (error) return <div className="page"><ErrorBox error={error} /></div>;
   const plan = data!;
   return (
     <div className="page">
-      <PageHeader kicker="Research · Plan" title="From topic map to approved synopsis"
+      <PageHeader kicker="Research · Plan" title={plain ? "From first ideas to an approved proposal" : "From topic map to approved synopsis"}
         subtitle={<>Now: <strong>{plan.current_phase}</strong>. Next step: {plan.next_step}</>} />
       <div className="timeline">
         {plan.phases.map((p) => (
