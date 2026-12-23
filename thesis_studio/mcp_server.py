@@ -56,8 +56,8 @@ GAP_TYPE_HELP = ("Miles (2017): evidence (findings disagree), knowledge (not stu
                  "from research), methodological (weak methods), empirical (not tested with data here), theoretical "
                  "(theory does not explain it), population (a group, species or region left out)")
 
-NOT_SET_UP = """\
-Prevalens (connector thesis-studio) helps a biology student choose a thesis topic. This database is not set
+NOT_SET_UP = f"""\
+{config.APP_NAME} (connector thesis-studio) helps a student choose a thesis topic. This database is not set
 up yet: ask the student to open the Prevalens desktop app and complete the setup screen (name, country,
 field). Until then the tools have nothing to work on.
 """
@@ -155,11 +155,62 @@ such as CR-03, map cells such as {example_cell}.
 """
 
 
+# For a field pack with no map, lenses, method check or sample size (profile["plain"]).
+PLAIN_INSTRUCTIONS = """\
+{app} (formerly Thesis Studio; the connector is still called thesis-studio) holds {student}'s thesis topic
+research ({degree}{university}; supervisor {supervisor}). Field: {field}. Country: {country}.
+Its desktop app shows {student} everything you write here, live.
+
+Start each session with get_status, and read get_settings before scoring (it has the rubrics).
+
+The app does not check the research method for this subject. Whenever you talk about how a topic would be done, tell
+{student}: "{method_note}" You may explain choices in plain words, but never say or suggest that the app has
+approved a method. Some tools refuse for this subject: do not try them again, pass on what they say.
+
+The subject can be anything from software to law, history or teaching. Use the words and the kinds of evidence of
+{student}'s own subject, ask when you do not know them, and never assume that the work needs an experiment, a
+survey or numbers. Assume {student} is new to research and explain each choice in plain words.
+
+How to work (agreed; follow it):
+1. Topics: add_topic with a title and a research question in plain words.{skills_line} Avoid routine repeats of
+   published work with only a new place or year.
+2. Log every search you run with log_search (tool, query, hits, relevant), and link the papers it found.
+3. Add papers with add_papers (up to 50 per call). Duplicates are matched by DOI automatically. Set evidence_type
+   correctly, put the connector in source_tool, and record the research gaps the paper itself states in
+   stated_gaps. Link papers to topics with link_evidence and a role. Record a source that is not a paper (a data
+   set, a report, an archive, a law) with add_source and link_source.
+4. Feasibility checks: set each judged check with set_gate_result and a justification. The budget check is computed
+   from set_cost_breakdown ({budget}). Unknown is never a pass.
+5. Scores: propose_scores with a value from 0 to 5 in steps of 0.5, the rubric step it matches, a justification,
+   and at least one supporting paper code. Never score "interest": only {student} does. Before rating novelty 4 or
+   higher, run and log a disconfirmation search (is_disconfirmation=true) looking for work that already does the
+   topic. {student} reviews your scores; once reviewed, new proposals are kept as suggestions.
+6. You cannot change weights, rubrics, checks, the budget or the profile, and nothing is ever deleted.
+7. Literature: search_literature and check_novelty use OpenAlex and Crossref for this subject. They miss many books,
+   theses and papers in some subjects, so also use the databases {student}'s library gives, log those searches, and
+   never call a topic new because one search found nothing. refresh_gap_metrics gives publication counts for a
+   topic's OpenAlex query (use AND/OR and quotes): counts to look at, not a score. Consensus, Elicit and Wiley cannot
+   be queried by the app: search them in the chat and add what you find with add_papers.
+8. scan_field shows who works on a topic (groups in {country}, researchers abroad, the newest papers from
+   {country}). Use it for supervisor and career fit and to check nobody has just published the same study.
+9. Opportunities: record funding, scholarships, conferences and calls you find with add_opportunity (link and
+   deadline from the provider's own page) and link them to topics. Secured funding linked to a topic raises its
+   budget ceiling, but only the student marks funding secured. Draft each topic's outputs plan with set_outputs_plan.
+10. Ranking: get_rankings (chance of staying top 3 over 10,000 simulated weightings and score errors, with
+   confidence), run_sensitivity (what single change would move a topic) and get_final_three (safe, ambitious,
+   balanced, with reasons, risks and questions for {supervisor}). Only topics whose scores {student} has reviewed
+   can reach the final three; head-to-head judgements of the finalists are made in the app. 'provisional' topics are
+   held back only by open items: present them as interim. No ranking says that a method is sound.
+
+Codes: topics T-001, papers P-0001, research gaps G-0001, searches S-001, decisions D-001.
+"""
+
+
 def instructions(db_path: str | Path) -> str:
     """The connector's instructions, worded for the student in the database's profile."""
     from .services.framework import get_framework
     from .services.lenses import list_lenses
-    from .services.profile import field_info, get_profile, money
+    from .services.profile import METHOD_NOT_CHECKED, field_info, get_profile, money
     from .services.settings import budget as get_budget
     from .services.setup import is_set_up
     conn = open_database(db_path)
@@ -174,6 +225,14 @@ def instructions(db_path: str | Path) -> str:
                   f"budget {money(p, b['amount_pkr'])}{', provisional' if b['provisional'] else ''}"
                   if b["amount_pkr"] is not None else
                   "no budget is set yet, so cost is not checked and does not hold a topic back; still record the costs")
+        if p["plain"]:
+            named = p["programme"] or ("" if p["degree"] == "Other" else p["degree"])
+            return PLAIN_INSTRUCTIONS.format(
+                app=config.APP_NAME, student=p["student"] or "the student", degree=named or "thesis",
+                university=f", {p['university']}" if p["university"] and p["university"] not in p["programme"] else "",
+                supervisor=p["supervisor"] or "not named yet", field=named or m["label"],
+                country=p.get("country_name") or "not set", method_note=METHOD_NOT_CHECKED, budget=amount,
+                skills_line=(f" Prefer topics that use the student's skills ({p['skills']})." if p["skills"] else ""))
         return INSTRUCTIONS_TEMPLATE.format(
             student=p["student"] or "the student",
             degree=p["programme"] if p["programme"].startswith(p["degree"] or "~") else
@@ -216,7 +275,7 @@ class PaperArg(BaseModel):
     tags: list[str] = Field(default_factory=list)
     stated_gaps: list[str] = Field(default_factory=list, description=
         "Research gaps the paper itself names; start one with its type in brackets when clear, e.g. "
-        "'[population] No data from buffalo'")
+        "'[population] No data from rural areas'")
     force_new: bool = Field(default=False, description="Add even though a near-identical title exists")
 
 
@@ -243,9 +302,12 @@ def build_server(db_path: str | Path) -> MCPServer:
                        instructions=instructions(db_path))
 
     @contextmanager
-    def session() -> Iterator[Any]:
+    def session(guided: bool = False) -> Iterator[Any]:
+        """guided: the tool belongs to the map, the lenses or the method check, which not every field has."""
         conn = connect(db_path)
         try:
+            if guided:
+                profile_svc.refuse_plain(conn)
             yield conn
         except StudioError as e:
             raise ToolError(str(e)) from None
@@ -258,7 +320,7 @@ def build_server(db_path: str | Path) -> MCPServer:
     # ------------------------------------------------------------------ orientation
     @server.tool(annotations=READ)
     def get_status() -> dict[str, Any]:
-        """Start here. Current phase and next step, counts, disease-map progress, the leading topics,
+        """Start here. Current phase and next step, counts, topic-map progress, the leading topics,
         and what is waiting for the student (scores to review, unscored criteria, open gate checks)."""
         with session() as conn:
             return cards.get_status(conn)
@@ -285,7 +347,7 @@ def build_server(db_path: str | Path) -> MCPServer:
     def get_framework() -> dict[str, Any]:
         """The disease map: every cell (code, tier, body system, example diseases, status, paper and topic
         counts, short notes). Use the cell codes with the other tools."""
-        with session() as conn:
+        with session(guided=True) as conn:
             fw = framework.get_framework(conn)
             cells = [{"code": c["code"], "tier": c["tier_key"], "system": c["system_name"], "examples": c["examples"],
                       "status": c["status"], "papers": c["paper_count"], "topics": c["topic_count"],
@@ -296,7 +358,7 @@ def build_server(db_path: str | Path) -> MCPServer:
     @server.tool(annotations=READ)
     def get_cell(cell: str) -> dict[str, Any]:
         """One map cell in full: evidence notes, linked papers, topics and searches."""
-        with session() as conn:
+        with session(guided=True) as conn:
             c = framework.get_cell(conn, cell)
             c["evidence"] = evidence_svc.evidence_for(conn, cell_id=c["id"])
             c["topics"] = cards.list_topics(conn, cell=c["code"])
@@ -318,7 +380,7 @@ def build_server(db_path: str | Path) -> MCPServer:
     ) -> dict[str, Any]:
         """Set a cell's status (verified = checked; promising = checked and chosen for topics; dropped =
         rejected) and/or its evidence notes. Only the fields you pass change."""
-        with session() as conn:
+        with session(guided=True) as conn:
             fields = {k: v for k, v in {"status": status, "examples": examples, "burden_note": burden_note,
                                         "research_volume_note": research_volume_note,
                                         "sample_sources_note": sample_sources_note, "test_cost_note": test_cost_note,
@@ -482,7 +544,8 @@ def build_server(db_path: str | Path) -> MCPServer:
     # ------------------------------------------------------------------ topics
     @server.tool(annotations=WRITE)
     def add_topic(topic: TopicIn, source: str | None = None) -> dict[str, Any]:
-        """Create a topic inside a promising map cell. Costs in the profile's currency. Returns the topic code."""
+        """Create a topic. In a field with a topic map it needs a promising map cell or lens item. Costs are in the
+        profile's currency. Returns the topic code."""
         with session() as conn:
             code = topics.add_topic(conn, claude("add_topic", source), topic)
             return {"code": code}
@@ -629,8 +692,8 @@ def build_server(db_path: str | Path) -> MCPServer:
                                          "'salmonella AND poultry AND (GIS OR spatial OR \"machine learning\")'"),
     ) -> dict[str, Any]:
         """Fetch OpenAlex publication counts for a topic or cell (total, home country, home region, growth, recent
-        reviews and preprints, AI/GIS work) and the novelty signal they imply. The signal is a check on the
-        novelty score, not the score itself; a gap of 2 or more is flagged."""
+        reviews and preprints, AI/GIS work) and, where the field has one, the novelty signal they imply. The signal
+        is a check on the novelty score, not the score itself; a gap of 2 or more is flagged."""
         with session() as conn:
             return gaps.refresh(conn, claude("refresh_gap_metrics", source="OpenAlex"), topic=topic, cell=cell,
                                 core=core_query, method=method_query)
@@ -641,7 +704,7 @@ def build_server(db_path: str | Path) -> MCPServer:
         """The topic lenses (causes and risks, groups at risk, health system, data sources, methods, cost,
         priorities), each with its question and its items: code, name, status and how many papers, sources and
         topics use it."""
-        with session() as conn:
+        with session(guided=True) as conn:
             out = lenses.list_lenses(conn)
             return {"status_counts": out["status_counts"], "lenses": [
                 {"key": x["key"], "label": x["label"], "question": x["question"],
@@ -652,7 +715,7 @@ def build_server(db_path: str | Path) -> MCPServer:
     def get_lens_item(item: str) -> dict[str, Any]:
         """One lens item with its description, why it matters, example topics, evidence note, research-question
         hint, linked papers, sources and topics."""
-        with session() as conn:
+        with session(guided=True) as conn:
             return lenses.get_lens_item(conn, item)
 
     @server.tool(annotations=WRITE)
@@ -664,7 +727,7 @@ def build_server(db_path: str | Path) -> MCPServer:
                           "question_type, design, measure, unit keys from get_research_guide"),
                       source: str | None = None) -> dict[str, Any]:
         """Add an item to a lens. It starts as 'to verify'."""
-        with session() as conn:
+        with session(guided=True) as conn:
             code = lenses.add_lens_item(conn, claude("add_lens_item", source=source), lens, name, description=description,
                                         why_it_matters=why_it_matters, examples=examples, framing_hint=framing_hint)
             return {"code": code}
@@ -677,7 +740,7 @@ def build_server(db_path: str | Path) -> MCPServer:
                          why_it_matters: str | None = None, examples: str | None = None,
                          source: str | None = None) -> dict[str, Any]:
         """Change a lens item's status (with a reason) or its notes."""
-        with session() as conn:
+        with session(guided=True) as conn:
             it = lenses.update_lens_item(conn, claude("update_lens_item", source=source, reason=reason), item,
                                          status=status, evidence_note=evidence_note, description=description,
                                          why_it_matters=why_it_matters, examples=examples)
@@ -687,7 +750,7 @@ def build_server(db_path: str | Path) -> MCPServer:
     def link_lens_evidence(item: str, papers: list[str] = Field(min_length=1), role: ROLE = "supports_need",
                            note: str | None = None) -> dict[str, Any]:
         """Link library papers to a lens item with a role."""
-        with session() as conn:
+        with session(guided=True) as conn:
             it = lenses.link_item_papers(conn, claude("link_lens_evidence"), item, papers, role, note)
             return {"item": it["code"], "papers": it["papers"]}
 
@@ -718,7 +781,7 @@ def build_server(db_path: str | Path) -> MCPServer:
         """Draft a topic from lens items: a title, research-question fields filled from the items (exposure,
         population, design ...), why each item matters, topics that already use the same items, whether a topic
         can be created (needs a promising anchor), and what is still missing. Nothing is saved."""
-        with session() as conn:
+        with session(guided=True) as conn:
             return lenses.suggest_idea(conn, items, outcome=outcome, place=place, cell=cell)
 
     # ------------------------------------------------------------------ research design
@@ -729,7 +792,7 @@ def build_server(db_path: str | Path) -> MCPServer:
         sample-size methods with their inputs and references, the appraisal tools, the student's regions,
         evidence-map dimensions and the seven research gap types."""
         d = research_design.vocabulary()
-        with session() as conn:
+        with session(guided=True) as conn:
             prof = profile_svc.get_profile(conn)
         return {"framing": d,
                 "sample_size_methods": {k: {"label": v["label"], "use": v["use"], "reference": v["reference"],
@@ -751,7 +814,7 @@ def build_server(db_path: str | Path) -> MCPServer:
         question as a sentence, the verdict (fits, caution, not_checked, does_not_fit, incomplete), each issue with
         why and what to do, the reporting guideline, and the sample-size methods that suit the question. The
         verdict judges the menu choices only, not the wording."""
-        with session() as conn:
+        with session(guided=True) as conn:
             out = framing_svc.set_framing(conn, claude("frame_research_question", source=source), topic,
                                       framing.model_dump(exclude_unset=True))
             return {k: out[k] for k in ("topic", "fields", "check", "verdict", "suggested_methods", "needs_sample_size",
@@ -760,7 +823,7 @@ def build_server(db_path: str | Path) -> MCPServer:
     @server.tool(annotations=READ)
     def get_research_question(topic: str) -> dict[str, Any]:
         """A topic's framed question, design check, sample plan and how its cost follows the sample size."""
-        with session() as conn:
+        with session(guided=True) as conn:
             return framing.get_framing(conn, topic)
 
     @server.tool(annotations=WRITE)
@@ -776,7 +839,7 @@ def build_server(db_path: str | Path) -> MCPServer:
         """Calculate a sample size with the formula, the working, the reference and a sentence for the
         synopsis. With save=true and a topic, it becomes the topic's sample plan and cost items charged per
         sample or per cluster are updated."""
-        with session() as conn:
+        with session(guided=True) as conn:
             if save:
                 if not topic:
                     raise ToolError("save=true needs a topic code.")
@@ -801,7 +864,7 @@ def build_server(db_path: str | Path) -> MCPServer:
         period) and answer its critical-appraisal checklist. Several hosts, pathogens or provinces are
         separated by ';'. Returns the record, the proportion with its Wilson interval, warnings, and the
         suggested risk of bias. Call with only the paper code to read what is stored."""
-        with session() as conn:
+        with session(guided=True) as conn:
             actor = claude("extract_paper", source=source)
             out = extraction_svc_get(conn, paper)
             if extraction_data := (extraction.model_dump(exclude_unset=True) if extraction else None):
@@ -827,7 +890,7 @@ def build_server(db_path: str | Path) -> MCPServer:
     ) -> dict[str, Any]:
         """Extracted studies counted in a grid, with risk of bias and estimate ranges per cell. Empty cells are
         candidate gaps. Coverage says how many papers in scope still need extracting."""
-        with session() as conn:
+        with session(guided=True) as conn:
             m = extraction.evidence_map(conn, rows, cols, topic=topic, cell=cell, text=text, year_from=year_from)
             cols_ = [c["label"] for c in m["columns"]]
             return {"rows": m["row_label"], "columns": cols_,
@@ -843,7 +906,7 @@ def build_server(db_path: str | Path) -> MCPServer:
         query: str = Field(description="Boolean query as you would type it in PubMed, e.g. "
                            "'(\"Salmonella Typhi\" OR typhoid) AND (wastewater OR sewage)'"),
         sources: list[Literal["europepmc", "pubmed", "crossref", "openalex"]] | None = Field(
-            default=None, description="Default: all four"),
+            default=None, description="Default: every source used for the student's field"),
         limit: int = Field(default=25, ge=0, le=100, description="Records per source"),
         from_year: int | None = None, to_year: int | None = None,
         topic: str | None = None, cell: str | None = None, purpose: str | None = None,
@@ -852,7 +915,8 @@ def build_server(db_path: str | Path) -> MCPServer:
                              "of the library proper until someone reads them"),
         with_abstracts: bool = False,
     ) -> dict[str, Any]:
-        """Search Europe PMC, PubMed, Crossref and OpenAlex at once. Records are merged on DOI, then PMID, then
+        """Search Europe PMC, PubMed, Crossref and OpenAlex at once (OpenAlex and Crossref only, for a subject outside
+        health and biology). Records are merged on DOI, then PMID, then
         title, each with found_in (every source that returned it) and in_library (its paper code, if any). A
         record found by one source only is worth a look. Every source's search is logged automatically; a source
         that fails is named in 'missing' and the others still answer. Consensus, Elicit and Wiley cannot be
@@ -889,7 +953,7 @@ def build_server(db_path: str | Path) -> MCPServer:
     ) -> dict[str, Any]:
         """Mark the latest OpenAlex novelty signal of a topic or cell as disputed, with the reason. The counts stay;
         the ranking stops using a disputed signal, and the app shows it as disputed."""
-        with session() as conn:
+        with session(guided=True) as conn:
             return gaps.dispute(conn, claude("dispute_novelty_signal"), topic=topic, cell=cell, reason=reason,
                                 disputed=disputed)
 
