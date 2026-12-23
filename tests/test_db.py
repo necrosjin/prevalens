@@ -122,7 +122,8 @@ def test_search_log(db, claude):
 
 @pytest.mark.parametrize("key", packs.PACK_KEYS)
 def test_recent_activity_after_setup_reads_like_a_person(empty_db, me, key):
-    set_up(empty_db, me, profile={"student": "Sam Price", "degree": "MSc", "country": "GB", "field_pack": key})
+    set_up(empty_db, me, profile={"student": "Sam Price", "degree": "MSc", "country": "GB", "field_pack": key,
+                                    "programme": "History"})
     said = {h["text"] for h in history(empty_db)}
     assert "set up the app" in said and said <= {"set up the app", "added the starter items to Topic lenses"}
 
