@@ -11,7 +11,7 @@ import { METHOD_NOT_CHECKED, supervisorName, useProfile } from "../lib/profile";
 
 const SLOT_HELP: Record<string, string> = {
   safe: "Best overall among the lowest-risk finalists",
-  ambitious: "The highest upside: novelty, publishability, PhD-lab fit",
+  ambitious: "The highest upside: novelty, publishability, further study and career fit",
   balanced: "Best combined score among the rest",
 };
 

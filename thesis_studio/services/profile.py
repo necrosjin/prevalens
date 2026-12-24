@@ -96,7 +96,7 @@ def clean_profile(value: dict, *, old: dict | None = None) -> dict:
     p["country"] = code
     cur = str(p.get("currency") or "").strip().upper()
     if cur and not (cur.isalpha() and 3 <= len(cur) <= 4):
-        raise RuleViolation("The currency is a 3-letter code such as PKR, USD or EUR.")
+        raise RuleViolation("The currency is a 3-letter code such as USD, EUR or INR.")
     p["currency"] = cur or (C.country(code)["currency"] if code else "")
     regions = p.get("regions") or []
     if isinstance(regions, str):

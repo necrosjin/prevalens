@@ -23,7 +23,7 @@ COST_CATEGORIES = ("samples", "tests", "travel", "consumables", "equipment", "so
 
 def _validation_message(what: str, e: ValidationError) -> str:
     return f"{what} not valid: " + "; ".join(
-        f"{'.'.join(map(str, err['loc'])) or 'value'}: {err['msg']}" for err in e.errors())
+        f"{'.'.join(map(str, err['loc'])).removesuffix('_pkr') or 'value'}: {err['msg']}" for err in e.errors())
 
 
 HEALTH_ONLY = "Health and biology fields only"      # for Claude: the schema is the same for every student
@@ -57,7 +57,7 @@ class TopicFields(BaseModel):
     def _costs(self):
         if self.cost_low_pkr is not None and self.cost_high_pkr is not None \
                 and self.cost_low_pkr > self.cost_high_pkr:
-            raise ValueError("cost_low_pkr cannot be above cost_high_pkr")
+            raise ValueError("the low cost cannot be above the high cost")
         return self
 
 
@@ -89,7 +89,7 @@ class CostItemIn(BaseModel):
         if self.unit_cost_high_pkr is None:
             self.unit_cost_high_pkr = self.unit_cost_low_pkr
         if self.unit_cost_high_pkr < self.unit_cost_low_pkr:
-            raise ValueError("unit_cost_high_pkr cannot be below unit_cost_low_pkr")
+            raise ValueError("the high unit cost cannot be below the low unit cost")
         return self
 
 
@@ -231,7 +231,7 @@ def update_topic(conn: sqlite3.Connection, actor: Actor, code: str, changes: dic
         low = new.get("cost_low_pkr", topic["cost_low_pkr"])
         high = new.get("cost_high_pkr", topic["cost_high_pkr"])
         if low is not None and high is not None and low > high:
-            raise RuleViolation("cost_low_pkr cannot be above cost_high_pkr.")
+            raise RuleViolation("The low cost cannot be above the high cost.")
         before, after = diff(topic, {**topic, **new})
         if after:
             sets = ", ".join(f"{k} = ?" for k in after)

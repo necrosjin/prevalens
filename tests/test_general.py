@@ -1,5 +1,6 @@
 """The "Another subject" choice: no map, lenses, method check or sample size, and no disease or laboratory words."""
 import re
+from pathlib import Path
 
 import pytest
 
@@ -23,7 +24,7 @@ from thesis_studio.services.papers import add_papers
 from thesis_studio.services.plan import get_plan, set_plan, update_phase
 from thesis_studio.services.scoring import set_score
 from thesis_studio.services.settings import get_criteria, get_gate_checks, get_setting, update_criterion
-from thesis_studio.services.topics import add_topic, set_gate_result, update_topic
+from thesis_studio.services.topics import add_topic, set_cost_breakdown, set_gate_result, update_topic
 
 SENTENCE = "Your method is not checked. Ask your supervisor."
 KEYS = ("novelty", "publishability", "supervisor_fit", "phd_fit", "edge", "interest", "impact")
@@ -368,3 +369,33 @@ def test_the_connector_is_unchanged_for_other_fields(tmp_path, me):
     text = instructions(path)
     assert "calculate_sample_size" in text and "Europe PMC, PubMed, Crossref and OpenAlex" in text and SENTENCE not in text
     assert Session(path).ok("get_framework")["cells"]
+
+
+def test_a_refusal_never_names_another_countrys_currency(empty_db, me):
+    """Amount columns end in _pkr, an old internal name: a student elsewhere must not read it in a message."""
+    code = add_topic(general(empty_db, me), me, {"title": "How new teachers learn to manage large classes", "cost_low_pkr": 5})
+    item = {"category": "other", "description": "Printing", "unit_cost_low_pkr": 5, "unit_cost_high_pkr": 1}
+    for refused in (lambda: update_topic(empty_db, me, code, {"cost_low_pkr": 5, "cost_high_pkr": 1}),
+                    lambda: update_topic(empty_db, me, code, {"cost_high_pkr": 1}),
+                    lambda: update_topic(empty_db, me, code, {"cost_low_pkr": -1}),
+                    lambda: set_cost_breakdown(empty_db, me, code, [item]),
+                    lambda: prof.save_profile(empty_db, me, {"currency": "naira notes"})):
+        with pytest.raises(RuleViolation) as e:
+            refused()
+        assert "pkr" not in str(e.value).lower(), str(e.value)
+
+
+def test_the_history_tab_never_names_another_countrys_currency(tmp_path, me):
+    """The tab prints the changed fields by name."""
+    path = tmp_path / "studio.db"
+    conn = general(open_database(path), me)
+    code = add_topic(conn, me, {"title": "How new teachers learn to manage large classes"})
+    set_cost_breakdown(conn, me, code, [{"category": "other", "description": "Printing", "unit_cost_low_pkr": 5}])
+    client = create_app(path, token="t", thesis_dir=tmp_path, backup_dir=tmp_path / "bk", export_dir=tmp_path / "out").test_client()
+    shown = client.get(f"/api/history?related_to={code}", headers={"X-Studio-Token": "t"}).get_data(as_text=True)
+    assert "unit_cost_low" in shown and "pkr" not in shown.lower()
+
+
+def test_the_ranking_page_explains_the_ambitious_slot_for_every_subject():
+    page = Path(__file__).parent.parent / "desktop" / "src" / "pages" / "Ranking.tsx"
+    assert "PhD-lab" not in page.read_text(encoding="utf-8")            # that criterion is "Further study and career fit" now

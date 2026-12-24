@@ -141,9 +141,12 @@ def create_app(db_path: str | Path, *, token: str, thesis_dir: str | Path, backu
     @route("/api/history")
     def history():
         a = request.args
-        return jsonify(audit.history(db(), entity=a.get("entity") or None, entity_id=a.get("entity_id") or None,
-                                     actor=a.get("actor") or None, limit=int(a.get("limit", 200)),
-                                     related_to=a.get("related_to") or None))
+        rows = audit.history(db(), entity=a.get("entity") or None, entity_id=a.get("entity_id") or None,
+                             actor=a.get("actor") or None, limit=int(a.get("limit", 200)),
+                             related_to=a.get("related_to") or None)
+        # The History tab prints field names as they are. Amounts are in the student's own currency, so the old
+        # internal ending goes.
+        return Response(app.json.dumps(rows).replace('_pkr":', '":'), mimetype="application/json")
 
     # ------------------------------------------------------------------ plan
     @route("/api/plan")
