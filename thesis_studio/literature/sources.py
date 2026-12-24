@@ -86,6 +86,11 @@ def _title(value: str | None) -> str:
     return " ".join(t.split()).rstrip(".")
 
 
+def _abstract(index: dict | None) -> str | None:
+    """OpenAlex gives an abstract as {word: [positions]}."""
+    return " ".join(w for _, w in sorted((i, w) for w, at in (index or {}).items() for i in at)) or None
+
+
 def _authors(names: list[str], limit: int = 6) -> str | None:
     names = [n for n in names if n]
     if not names:
@@ -221,7 +226,7 @@ def crossref(http: Http, query: str, *, limit: int, years, home=None, region=Non
             "title": _title((r.get("title") or [""])[0]), "doi": _doi(r.get("DOI")),
             "authors": _authors([" ".join(x for x in (a.get("given"), a.get("family")) if x) for a in r.get("author", [])]),
             "year": parts[0] if parts and isinstance(parts[0], int) else None,
-            "journal": (r.get("container-title") or [None])[0],
+            "journal": _title((r.get("container-title") or [""])[0]) or None,
             "evidence_type": "preprint" if r.get("type") == "posted-content" else "primary", "url": r.get("URL"),
         })
     return res
@@ -238,7 +243,7 @@ def openalex(http: Http, query: str, *, limit: int, years, home_code: str | None
     if years[0] or years[1]:
         base.append(f"publication_year:{years[0] or 1900}-{years[1] or 2100}")
     params = {"filter": ",".join(base), "per_page": max(1, min(limit, 100)) if limit else 1,
-              "select": "id,doi,title,publication_year,authorships,primary_location,type,ids"}
+              "select": "id,doi,title,publication_year,authorships,primary_location,type,ids,abstract_inverted_index"}
     if email:
         params["mailto"] = email
     data = http.get_json("OpenAlex", OPENALEX, params)
@@ -252,6 +257,7 @@ def openalex(http: Http, query: str, *, limit: int, years, home_code: str | None
             "openalex_id": (r.get("id") or "").rsplit("/", 1)[-1] or None,
             "authors": _authors([(a.get("author") or {}).get("display_name") for a in r.get("authorships", [])]),
             "year": r.get("publication_year"), "journal": src.get("display_name"),
+            "abstract": _abstract(r.get("abstract_inverted_index")),
             "evidence_type": "preprint" if r.get("type") == "preprint" else ("review" if r.get("type") == "review" else "primary"),
             "url": r.get("doi") or r.get("id"),
         })

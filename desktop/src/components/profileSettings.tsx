@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../api/client";
 import type { Profile, SetupInfo } from "../api/types";
 import { Field, Modal, Section } from "./ui";
@@ -19,6 +19,7 @@ function ProfileForm({ p, info }: { p: Profile; info: SetupInfo }) {
     regions: p.regions.join("\n"), skills: p.skills, goal: p.goal,
   });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const finish = useRef<HTMLInputElement>(null);            // a half-typed month has no value: say so, do not save it as "no date"
   const save = useAction((value: object) => api.put("/api/profile", { value }), "Profile saved");
   const field = info.packs.find((x) => x.key === p.field_pack);
   return (
@@ -32,7 +33,7 @@ function ProfileForm({ p, info }: { p: Profile; info: SetupInfo }) {
           <Field label="Department"><input type="text" value={f.department} onChange={set("department")} /></Field>
           <Field label="Supervisor"><input type="text" value={f.supervisor} onChange={set("supervisor")} /></Field>
           <Field label="When must you finish?" hint="Each topic's duration is checked against it. Leave it empty if you are not sure yet.">
-            <input type="month" value={f.finish_by} onChange={set("finish_by")} /></Field>
+            <input ref={finish} type="month" value={f.finish_by} onChange={set("finish_by")} /></Field>
           <Field label="Where you want to go next"><input type="text" value={f.goal} onChange={set("goal")} /></Field>
           <Field label="What can you already use?" hint="Skills, data, archives, people" full>
             <textarea rows={3} value={f.skills} onChange={set("skills")} /></Field>
@@ -47,7 +48,7 @@ function ProfileForm({ p, info }: { p: Profile; info: SetupInfo }) {
         <div className="small muted">Criteria labels and gate wording were written from your profile at setup; edit them under Criteria
           and Feasibility gate below if your supervisor or university changes.</div>
         <div><button className="btn btn-primary" disabled={save.busy}
-          onClick={() => save.run({ ...f, regions: f.regions.split("\n").map((r) => r.trim()).filter(Boolean) }).catch(() => {})}>Save profile</button></div>
+          onClick={() => finish.current?.reportValidity() && save.run({ ...f, regions: f.regions.split("\n").map((r) => r.trim()).filter(Boolean) }).catch(() => {})}>Save profile</button></div>
       </div>
     </Section>
   );
@@ -85,7 +86,7 @@ function FieldChoice({ p, info, current }: { p: Profile; info: SetupInfo; curren
               onClick={() => change.run(pick).then(() => setConfirm(false), () => {})}>Change field</button>
           </>}>
           <div className="small">{target.intro}</div>
-          <div className="small muted" style={{ marginTop: 8 }}>{target.map_title && `New map: ${target.map_title}. `}Restart the Claude app afterwards so the research chat sees the new {target.map_title ? "map" : "field"}.</div>
+          <div className="small muted" style={{ marginTop: 8 }}>{target.map_title && `New map: ${target.map_title}. `}Restart the Claude app afterwards so that Claude sees the new {target.map_title ? "map" : "field"}.</div>
         </Modal>
       )}
     </Field>

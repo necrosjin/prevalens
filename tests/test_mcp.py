@@ -151,7 +151,7 @@ def test_full_research_flow(mcp):
 
     ranks = mcp.ok("get_rankings")
     assert ranks["ranked"] == [] and ranks["not_ranked"] == []
-    assert ranks["provisional"][0]["blocking"] == ["research question not framed yet", "not scored: interest"]
+    assert ranks["provisional"][0]["blocking"] == ["research question not framed yet", "not scored: Your interest"]
     final = mcp.ok("get_final_three")
     assert not final["ready"] and "at least 3" in final["reasons"][0]
     assert "no OpenAlex query" in mcp.error("refresh_gap_metrics", {"topic": code})

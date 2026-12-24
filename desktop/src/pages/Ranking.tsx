@@ -55,7 +55,7 @@ export function RankingPage() {
                   <div className="serif" style={{ fontSize: 22 }}>{t.point_score == null ? "—" : Math.round(t.point_score)}
                     <span className="small muted"> {t.point_score == null ? "" : `(${(t.point_score / 20).toFixed(2)} / 5)`}</span></div>
                   <div className="tiny muted">{t.unscored.length
-                    ? `${(t.score_range[0] / 20).toFixed(2)} to ${(t.score_range[1] / 20).toFixed(2)} once ${t.unscored.join(", ")} ${t.unscored.length > 1 ? "are" : "is"} in`
+                    ? `${(t.score_range[0] / 20).toFixed(2)} to ${(t.score_range[1] / 20).toFixed(2)} once ${t.unscored.map((k) => r.labels[k] ?? k).join(", ")} ${t.unscored.length > 1 ? "are" : "is"} in`
                     : "all criteria scored"}</div>
                 </div>
               </div>
@@ -321,7 +321,7 @@ function HowItWorks({ r }: { r: RankingResult }) {
   ];
   return (
     <details style={{ marginTop: 34 }}>
-      <summary className="section-title" style={{ cursor: "pointer", margin: 0 }}>How the ranking works</summary>
+      <summary className="section-title" style={{ cursor: "pointer", margin: 0, display: "list-item" }}>How the ranking works</summary>
       <div className="card stack" style={{ marginTop: 12 }}>
         {steps.map(([name, text], i) => (
           <div key={name} className="row top">

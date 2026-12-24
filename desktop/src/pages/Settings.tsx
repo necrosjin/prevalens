@@ -29,7 +29,7 @@ export function SettingsPage() {
   return (
     <div className="page settings-page">
       <PageHeader kicker="Studio · Settings" title="The rules topics are judged by"
-        subtitle="Only you can change these. The research chat can read them but never edit them, so it cannot move the goalposts it is scored against." />
+        subtitle="Only you can change these. Claude can read them but never edit them, so it cannot move the goalposts it is scored against." />
       <div className="settings-layout">
         <nav className="settings-nav" aria-label="Settings sections">
           {parts.map(([id, label]) => <button key={id} onClick={() => go(id)}>{label}</button>)}
@@ -279,7 +279,7 @@ function OpenAlex({ s }: { s: SettingsResponse }) {
   return (
     <Section title="OpenAlex">
       <div className="card stack">
-        <label className="check"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />Fetch publication counts{plain ? "" : " for gap metrics (stage 3)"}</label>
+        <label className="check"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />Fetch publication counts{plain ? "" : " for gap metrics"}</label>
         <Field label="Contact email sent with requests" hint="OpenAlex serves identified callers faster."><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <div><button className="btn" disabled={save.busy} onClick={() => save.run({ enabled, email: email || null }).catch(() => {})}>Save</button></div>
       </div>

@@ -48,9 +48,10 @@ export function Dashboard() {
         <div className="dash-hero-text">
           <div className="kicker">{s.phase ?? "Overview"}</div>
           <h1 className="title">{s.next_step ?? "Where the thesis stands"}</h1>
-          <p className="subtitle">Your next step. Everything here is live, including what the research chat adds.</p>
+          <p className="subtitle">Your next step. Everything here is live, including what Claude adds.</p>
           <div className="row" style={{ marginTop: 18 }}>
-            {plain ? <Link className="btn btn-primary" to="/topics"><Icon name="topics" size={15} />Open your topics</Link>
+            {plain && s.counts.topics > 0 && !needs.length ? <Link className="btn btn-primary" to="/compare"><Icon name="compare" size={15} />Compare your topics</Link>
+              : plain ? <Link className="btn btn-primary" to="/topics"><Icon name="topics" size={15} />Open your topics</Link>
               : <Link className="btn btn-primary" to="/map"><Icon name="map" size={15} />Open the {mapName(mapLabel)}</Link>}
             <button className="btn btn-ghost" onClick={() => setEditPlan(true)}><Icon name="edit" size={15} />Edit next step</button>
           </div>
@@ -72,7 +73,7 @@ export function Dashboard() {
         <Stat label="Papers" value={s.counts.papers} note={`${s.counts.research_gaps} stated gaps`} to="/papers" />
         <Stat label="Searches" value={s.counts.searches} note="logged with tool and query" to="/searches" />
         <Stat label="Topics" value={s.counts.topics} note={`${s.counts.topics_by_gate.pass} passed the gate`} to="/topics" />
-        <Stat label="Decisions" value={s.counts.decisions} note="recorded by you or the chat" to="/decisions" />
+        <Stat label="Decisions" value={s.counts.decisions} note="recorded by you or Claude" to="/decisions" />
       </div>
 
       <div className="dash-grid">
@@ -114,7 +115,7 @@ export function Dashboard() {
                         <span key={p.code}>{i > 0 && " · "}<strong>{titleCase(p.slot)}</strong> <Link to={`/topics/${p.code}`}>{p.code}</Link></span>
                       ))}{!rk.data.final_three.uses_your_judgement && " (your head-to-head comparisons still to do)"}</div>
                     ) : (
-                      <div className="callout warn small">Final three not ready: {rk.data.final_three.reasons.join("; ") || "fewer than three finalists"}.</div>
+                      <div className="callout warn small">Final three not ready. {rk.data.final_three.reasons.join(" ") || "Fewer than three finalists."}</div>
                     )}
                     <div className="dash-topics">
                       {rk.data.ranked.slice(0, 5).map((t) => (

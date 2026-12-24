@@ -158,7 +158,7 @@ your system). The sidebar folds down to icons with the button at its foot or **C
 | **Ranking** | The final three (safe, balanced, ambitious) with reasons, risks, cost, key papers and what would change the result; head-to-head comparison of finalists; saved rankings; printable for your supervisor |
 | **Opportunities** | Funding, scholarships, conferences and calls with deadlines; secured funding raises a topic's budget ceiling |
 | **Supervisor** | Meeting notes and your supervisor's publications |
-| **Decisions** | Your decision log: what was settled, when and why, searchable. Record and correct decisions here; the research chat records them too (`add_decision`) and reads them (`list_decisions`) before suggesting something already settled |
+| **Decisions** | Your decision log: what was settled, when and why, searchable. Record and correct decisions here; Claude records them too (`add_decision`) and reads them (`list_decisions`) before suggesting something already settled |
 | **Settings** | Profile, weights (proposal or approved), budget and cost bands, criteria and rubrics, feasibility checks, ranking settings, contact email, theme |
 | Anywhere | **Ctrl+K**: a code (T-004, P-0012, GI-I) jumps straight there; words search topics, papers and cells |
 

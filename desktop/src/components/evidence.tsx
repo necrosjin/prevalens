@@ -12,7 +12,7 @@ const ROLE_TONE: Partial<Record<Role, string>> = { names_gap: "tone-accent", sup
 
 export function EvidenceList({ rows, target }: { rows: EvidenceRow[]; target: { topic?: string; cell?: string } }) {
   const unlink = useAction((b: { paper: string; role: Role }) => api.del("/api/evidence", { ...b, ...target }), "Link removed");
-  if (!rows.length) return <Empty title="No papers linked yet">Link papers from the library, or let the research chat link them.</Empty>;
+  if (!rows.length) return <Empty title="No papers linked yet">Link papers from the library, or let Claude link them.</Empty>;
   return (
     <div className="stack loose">
       {ROLE_ORDER.filter((r) => rows.some((x) => x.role === r)).map((role) => (

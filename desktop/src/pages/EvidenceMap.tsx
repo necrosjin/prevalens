@@ -80,7 +80,7 @@ export function EvidenceMapPage() {
                 <div className="small muted ev-caveat">{data.caveat}</div>
               </div>
             )}
-            {!data.grid.length ? <Empty title="No extracted papers in scope">Extract papers from their pages (Study details) or ask the research chat to run extract_paper.</Empty> : (
+            {!data.grid.length ? <Empty title="No extracted papers in scope">Extract papers from their pages (Study details) or ask Claude to run extract_paper.</Empty> : (
               <div className="ev-layout">
                 <div className="card ev-grid-card">
                   <div className="ev-scroll">

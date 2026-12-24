@@ -142,6 +142,8 @@ def cost_band(conn: sqlite3.Connection, amount: float | None) -> str | None:
     if amount is None:
         return None
     bands = get_setting(conn, "cost_bands") or []
+    if len(bands) == 1:                    # no budget yet: one band for any cost says nothing
+        return None
     for b in bands:
         lo = b.get("min_pkr") or 0
         hi = b.get("max_pkr")

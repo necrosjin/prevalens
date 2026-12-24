@@ -19,7 +19,7 @@ export function DecisionsPage() {
   return (
     <div className="page">
       <PageHeader kicker="Records · Decisions" title="What has been decided"
-        subtitle="The decision log you can show your supervisor: what was settled, when, and why. The research chat records decisions here too, and reads them before suggesting something already settled."
+        subtitle="The decision log you can show your supervisor: what was settled, when, and why. Claude records decisions here too, and reads them before suggesting something already settled."
         actions={<button className="btn btn-primary" onClick={() => setAdding(true)}><Icon name="plus" size={15} />Record decision</button>} />
       {all.length > 0 && (
         <div className="toolbar">
@@ -29,7 +29,7 @@ export function DecisionsPage() {
         </div>
       )}
       {isLoading ? <Loading /> : error ? <ErrorBox error={error} /> : !all.length ? (
-        <Empty title="No decisions yet">Record one with the button above, or ask the research chat to record what you settled.</Empty>
+        <Empty title="No decisions yet">Record one with the button above, or ask Claude to record what you settled.</Empty>
       ) : !rows.length ? <Empty title="No decision matches" /> : (
         <div className="table-wrap">
           <table className="table">

@@ -9,6 +9,7 @@ from datetime import date
 from jinja2 import Environment
 
 from ..config import APP_NAME
+from ..services.profile import METHOD_NOT_CHECKED
 
 # The reader is the supervisor, so "you" in the app becomes "the student" here.
 GIVEN_BY = {"me": "The student", "claude_accepted": "Claude, accepted by the student",
@@ -141,7 +142,7 @@ judgement and its reasons; they do not prove that a topic is new or will succeed
 </html>
 """)
 _CHECKS = _ENV.from_string("""{% if items %}<ul>{% for c in items %}<li><span class="{{ c.result }}">
-{{- {"fail": "Failed", "open": "Not settled", "not_checked": "Not checked"}[c.result] }}:</span> {{ c.label | voice }}. <span class="muted">{{ c.why }}</span></li>
+{{- {"fail": "Failed", "open": "Not settled", "not_checked": "Not checked"}[c.result] }}:</span> {{ c.label | voice }}. <span class="muted">{{ c.why if c.why != no_method_check else "The app did not check the method. Please judge it yourself." }}</span></li>
 {%- endfor %}</ul>{% endif %}""")
 
 
@@ -149,4 +150,4 @@ def render(decision: dict) -> str:
     from markupsafe import Markup
     d = date.fromisoformat(decision["date"])
     return _PAGE.render(d=decision, day=f"{d.day} {d:%B %Y}", app=APP_NAME, given_by=GIVEN_BY,
-                        checks=lambda items: Markup(_CHECKS.render(items=items)))
+                        checks=lambda items: Markup(_CHECKS.render(items=items, no_method_check=METHOD_NOT_CHECKED)))

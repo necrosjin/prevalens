@@ -39,10 +39,10 @@ def _reasons(t: TopicInput, p: Params) -> list[tuple[str, bool, str]]:
     values = {k: s.value for k, s in t.scores.items()}
     missing = missing_criteria(values, p.weights)
     if missing:
-        reasons.append(("not scored: " + ", ".join(missing), False, "scores"))
+        reasons.append(("not scored: " + ", ".join(p.labels.get(k, k) for k in missing), False, "scores"))
     for k, floor in p.floors.items():
         if p.weights.get(k, 0) > 0 and values.get(k) is not None and values[k] < floor:
-            reasons.append((f"{k} {values[k]:g} is below the minimum {floor:g}", True, "minimum"))
+            reasons.append((f"{p.labels.get(k, k)} {values[k]:g} is below the minimum {floor:g}", True, "minimum"))
     return reasons
 
 
@@ -145,10 +145,11 @@ def rank(topics: list[TopicInput], p: Params, comparisons: Mapping[tuple[str, st
 
     reasons = []
     if len(ranked) < 3:
-        reasons.append(f"only {len(ranked)} topic(s) can be ranked; at least 3 are needed")
+        reasons.append(f"{f'Only {len(ranked)}' if ranked else 'None'} of your topics can be ranked, and at least 3 are "
+                       "needed. Finish the checks and scores of your topics, or add another topic.")
     waiting = [r["code"] for r in ranked if r["unreviewed"]]
     if len(finalists) < 3 and waiting:
-        reasons.append("scores waiting for your review on " + ", ".join(waiting))
+        reasons.append("Scores are waiting for your review on " + ", ".join(waiting) + ".")
     picks = []
     if len(finalists) >= 3:
         cands = [Candidate(r["code"], r["combined"], r["risk"]["value"], r["upside"], r["cell"], r["pathogen"],

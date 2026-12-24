@@ -25,8 +25,9 @@ def diff(before: dict, after: dict) -> tuple[dict, dict]:
     return {k: before.get(k) for k in keys}, {k: after.get(k) for k in keys}
 
 
-def describe(c: dict) -> str:
-    """One change in plain words, for Recent activity and the History tab, e.g. "added topic T-001"."""
+def describe(c: dict, labels: dict | None = None) -> str:
+    """One change in plain words, for Recent activity and the History tab, e.g. "added topic T-001". labels are the
+    criteria's names as the student sees them."""
     entity, action = c["entity"], c["action"]
     if entity == "setup":
         after = c["after"] or {}
@@ -41,7 +42,8 @@ def describe(c: dict) -> str:
         if entity == "comparison":
             return f"compared {a} and {b}"
         if entity == "score":
-            return f"scored {a} on {b}"
+            label = (labels or {}).get(c["entity_id"].partition(":")[2])
+            return f'scored {a} on "{label}"' if label else f"scored {a} on {b}"
         if entity == "gate_result":
             return f"set the {b} check of {a}"
     verb = {"create": "added", "archive": "archived", "delete": "removed"}.get(action, "updated")
@@ -68,12 +70,13 @@ def history(conn: sqlite3.Connection, entity: str | None = None, entity_id: Any 
         args.append(actor)
     sql += " ORDER BY id DESC LIMIT ?"
     args.append(limit)
+    labels = {r["key"]: r["label"] for r in conn.execute("SELECT key, label FROM criteria")}
     rows = []
     for r in conn.execute(sql, args):
         d = dict(r)
         d["before"] = loads(d["before"])
         d["after"] = loads(d["after"])
-        d["text"] = describe(d)
+        d["text"] = describe(d, labels)
         rows.append(d)
     return rows
 

@@ -12,10 +12,27 @@ PHASE_STATUSES = ("todo", "next", "current", "done")
 PHASE_FIELDS = ("name", "period", "status", "work", "output")
 
 
+def current_step(conn: sqlite3.Connection) -> str | None:
+    """The step the student wrote. Where a plain subject still has the app's own first step, it moves on with the topics."""
+    from ..research import packs
+    from .cards import list_topics, pending_reviews
+    from .profile import get_profile
+    step = (get_setting(conn, "plan") or {}).get("next_step")
+    p = get_profile(conn)
+    if not p["plain"] or step != packs.load(p["field_pack"])["next_step"]:
+        return step
+    topics = [t for t in list_topics(conn) if t["status"] != "dropped"]
+    if not topics:
+        return step
+    if pending_reviews(conn) or any(t["gate"] == "pending" or t["point_score"] is None for t in topics):
+        return "Open each topic, then settle its checks and scores."
+    return "Compare your topics, then export the page for your supervisor."
+
+
 def get_plan(conn: sqlite3.Connection) -> dict:
     plan = get_setting(conn, "plan") or {}
     phases = [dict(r) for r in conn.execute("SELECT * FROM phases ORDER BY sort_order")]
-    return {"current_phase": plan.get("current_phase"), "next_step": plan.get("next_step"), "phases": phases}
+    return {"current_phase": plan.get("current_phase"), "next_step": current_step(conn), "phases": phases}
 
 
 def set_plan(conn: sqlite3.Connection, actor: Actor, current_phase: str | None = None,
@@ -23,7 +40,7 @@ def set_plan(conn: sqlite3.Connection, actor: Actor, current_phase: str | None =
     plan = dict(get_setting(conn, "plan") or {})
     if current_phase is not None:
         plan["current_phase"] = clean(current_phase)
-    if next_step is not None:
+    if next_step is not None and clean(next_step) != current_step(conn):       # unchanged: keep it moving on
         plan["next_step"] = clean(next_step)
     set_setting(conn, actor, "plan", plan)
     return get_plan(conn)

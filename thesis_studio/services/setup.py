@@ -12,7 +12,7 @@ from ..db.connection import write_tx
 from ..research import packs
 from .audit import log_change
 from .common import Actor, RuleViolation, dumps, now_iso
-from .profile import clean_profile, get_profile, money
+from .profile import clean_profile, country_name, get_profile, money
 from .settings import get_setting
 
 SETUP_ACTOR = Actor("system", "system", tool="setup")
@@ -53,7 +53,7 @@ def impact_criterion() -> dict:
 def _in_pack_words(p: dict, kind: str, entries: list[dict]) -> list[dict]:
     """The entries with the field pack's own words over the shared ones; None in the pack leaves an entry out."""
     words = packs.load(p["field_pack"]).get(kind, {}) if p.get("field_pack") else {}
-    names = {"country": p.get("country_name") or "your country", "supervisor": p.get("supervisor") or "your supervisor",
+    names = {"country": country_name(p), "supervisor": p.get("supervisor") or "your supervisor",
              "goal": f" ({p['goal']})" if p.get("goal") else ""}
 
     def fill(v):
@@ -63,7 +63,7 @@ def _in_pack_words(p: dict, kind: str, entries: list[dict]) -> list[dict]:
 
 def criteria_for(p: dict) -> list[dict]:
     """The seven criteria, worded for this student's country, supervisor, skills and field."""
-    country = p.get("country_name") or "your country"
+    country = country_name(p)
     region = p.get("world_region") or "your region"
     sup = p.get("supervisor")
     skills = p.get("skills")
@@ -118,9 +118,9 @@ def criteria_for(p: dict) -> list[dict]:
 
 
 def gates_for(p: dict) -> list[dict]:
-    country = p.get("country_name") or "your country"
+    country = country_name(p)
     uni = p.get("university") or "your university"
-    degree = p.get("degree") or "degree"
+    degree = "degree" if p.get("degree") in (None, "", "Other") else p["degree"]
     return _in_pack_words(p, "gates", [
         {"key": "budget", "mode": "computed", "label": "Total cost fits the budget",
          "description": "Computed from the cost estimate: the high estimate must be within the budget."},

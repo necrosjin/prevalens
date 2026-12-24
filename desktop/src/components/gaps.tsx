@@ -132,7 +132,7 @@ function DisputeModal({ onClose, onSave, busy }: { onClose: () => void; onSave: 
   );
 }
 
-/** The latest cross-source novelty check (run from the research chat with check_novelty). */
+/** The latest cross-source novelty check (run by Claude with check_novelty). */
 export function NoveltyCheckCard({ check }: { check: NoveltyCheck }) {
   return (
     <div className="card stack" style={{ marginTop: 12 }}>

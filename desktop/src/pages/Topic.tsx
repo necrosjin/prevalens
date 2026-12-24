@@ -347,7 +347,7 @@ function GateTab({ t }: { t: TopicCard }) {
     <div className="stack">
       <div className={`callout ${t.gate.overall === "fail" ? "bad" : t.gate.overall === "pending" ? "warn" : ""} small`}>
         {t.gate.overall === "pass" ? `Every check ${t.gate.not_checked.length ? "that was made " : ""}passed: the gate does not hold this topic back.`
-          : t.gate.overall === "fail" ? "At least one check failed: this topic is kept but never ranked."
+          : t.gate.overall === "fail" ? "At least one check failed. This topic is kept but not ranked."
             : "Some checks are unknown or not yet assessed. Unknown is never treated as a pass."}
       </div>
       <div className="table-wrap">
@@ -356,7 +356,8 @@ function GateTab({ t }: { t: TopicCard }) {
           <tbody>
             {t.gate.checks.map((c) => (
               <tr key={c.key}>
-                <td style={{ width: 300 }}><div className="strong">{c.label}</div>{c.mode === "computed" && <div className="small muted">Worked out from {c.key === "timeline" ? "your finish date and the topic's duration" : "the cost and the budget"}</div>}</td>
+                <td style={{ width: 300 }}><div className="strong">{c.label}</div>{c.mode === "computed" && <div className="small muted">Worked out from {c.key === "timeline" ? "your finish date and the topic's duration" : "the cost and the budget"}.
+                  {c.result === "fail" && (c.key === "timeline" ? " To change it, press Edit and plan a shorter topic, or move your finish date in Settings." : " To change it, lower the cost on the Cost tab, or change the budget in Settings.")}</div>}</td>
                 <td className="nowrap" style={{ width: 120 }}>{c.result ? <Badge tone={GATE_RESULT[c.result].tone} dot>{GATE_RESULT[c.result].label}</Badge> : <Badge>Not assessed</Badge>}</td>
                 <td>
                   <div className="small">{c.justification ?? <span className="muted">—</span>}</div>

@@ -15,7 +15,7 @@ from . import framing, gaps
 from .audit import last_change_id, log_change
 from .common import Actor, RuleViolation, clean, dumps, loads, now_iso
 from .evidence import evidence_for
-from .profile import country_name, get_profile, money
+from .profile import country_name, get_profile, is_plain, money
 from .searches import DISCONFIRMS
 from .settings import active_weight_set, budget, get_criteria, get_setting
 from .topics import gate_status, get_topic_row, topic_cost
@@ -46,6 +46,7 @@ def params_from_settings(conn: sqlite3.Connection) -> Params:
         novelty_flag_gap=float((get_setting(conn, "novelty_signal") or {}).get("flag_gap", 2.0)),
         finalists_min=int(judgement.get("finalists_min", 6)), finalists_max=int(judgement.get("finalists_max", 8)),
         model_share=float(judgement.get("model_share", 0.6)),
+        labels={k: c["label"] for k, c in crit.items()}, appraisal=not is_plain(conn),
     )
     if sim.get("score_spread"):
         kwargs["spread"] = sim["score_spread"]
@@ -203,8 +204,8 @@ def pick_report(conn: sqlite3.Connection, result: dict, pick: dict) -> dict:
         high = money(p, cost["high_pkr"])
         risks.append(f"Cost is close to or above the budget (high estimate {high}).")
     verdict, note = framing.verdict(conn, t)
-    if verdict == "not_checked":
-        risks.append(note if plain else f"Method {note}.")
+    if verdict == "not_checked" and not plain:      # a plain field says it once, at the top of the page
+        risks.append(f"Method {note}.")
     if b["applies"]:
         risks += [c["why"] for c in gate_status(conn, t)["not_checked"]]
     if parts["samples"] >= 1:

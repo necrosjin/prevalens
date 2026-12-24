@@ -10,6 +10,7 @@ from .ranking import topic_confidence_block, what_blocks
 from .evidence import evidence_for
 from .framework import STATUS_LABELS, get_cell_by_id
 from .framing import question
+from .plan import current_step
 from .records import list_open_questions
 from .scoring import current_scores, pending_reviews, score_values
 from .searches import DISCONFIRMS
@@ -161,7 +162,7 @@ def get_status(conn: sqlite3.Connection) -> dict:
     prof = get_profile(conn)
     return {
         "phase": plan.get("current_phase"),
-        "next_step": plan.get("next_step"),
+        "next_step": current_step(conn),
         "counts": {
             "papers": count("SELECT count(*) FROM papers WHERE archived = 0 AND staged = 0"),
             "papers_staged": count("SELECT count(*) FROM papers WHERE archived = 0 AND staged = 1"),

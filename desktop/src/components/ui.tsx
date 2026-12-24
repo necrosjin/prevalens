@@ -47,6 +47,11 @@ export function Empty({ title, children, action }: { title: string; children?: R
   );
 }
 
+/** For the pages Claude fills: how to connect it. Nothing else in the app says so. */
+export function ConnectClaude() {
+  return <a href="https://github.com/necrosjin/prevalens#connect-claude-desktop-mcp" target="_blank" rel="noreferrer">How to connect Claude</a>;
+}
+
 export function Loading({ what = "Loading" }: { what?: string }) {
   return <div className="muted small" style={{ padding: "40px 0" }}>{what}…</div>;
 }

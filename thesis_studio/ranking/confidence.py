@@ -48,7 +48,7 @@ def score_confidence(criterion: str, s: ScoreInput, topic: TopicInput, p: Params
     if s.self_scored:
         return {"level": "high", "points": round(points, 2), "reasons": ["Your own judgement"]}
     reasons = [f"{points:.1f} evidence points", "reviewed by you" if s.reviewed else "not reviewed yet"]
-    if s.evidence:
+    if s.evidence and p.appraisal:
         appraised = sum(1 for e in s.evidence if e.risk_of_bias)
         high = sum(1 for e in s.evidence if e.risk_of_bias == "high")
         reasons.append(f"{appraised} of {len(s.evidence)} papers appraised"

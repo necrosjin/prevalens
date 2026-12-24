@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { SearchRow } from "../api/types";
-import { Badge, Empty, ErrorBox, Loading, PageHeader } from "../components/ui";
+import { Badge, ConnectClaude, Empty, ErrorBox, Loading, PageHeader } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { LogSearchModal } from "../components/papers";
 import { date } from "../lib/format";
@@ -15,7 +15,6 @@ export function SearchesPage() {
   const [tool, setTool] = useState("");
   const [disc, setDisc] = useState(false);
   useEffect(() => { const t = setTimeout(() => setQuery(text.trim().toLowerCase()), 200); return () => clearTimeout(t); }, [text]);
-  const total = data?.reduce((n, s) => n + (s.hits ?? 0), 0) ?? 0;
   const toolOf = (s: SearchRow) => s.tool.replace(/\s*\(.*\)$/, "");
   const tools = useMemo(() => {
     const m = new Map<string, number>();
@@ -27,11 +26,11 @@ export function SearchesPage() {
   return (
     <div className="page">
       <PageHeader kicker="Research · Search log" title="Every search, on the record"
-        subtitle={data?.length ? `${data.length} searches logged, ${total.toLocaleString("en-US")} hits screened.` : "Tool, query, filters, hits and what each search was for."}
+        subtitle={data?.length ? `${data.length} searches logged: tool, query, filters, hits and what each search was for.` : "Tool, query, filters, hits and what each search was for."}
         actions={<button className="btn btn-primary" onClick={() => setAdding(true)}><Icon name="plus" size={15} />Log search</button>} />
       {isLoading ? <Loading /> : error ? <ErrorBox error={error} /> : !data?.length ? (
         <Empty title="No searches logged yet" action={<button className="btn" onClick={() => setAdding(true)}>Log the first search</button>}>
-          Once Claude is connected, the searches it runs are logged here.
+          Once Claude is connected, the searches it runs are logged here. <ConnectClaude />
         </Empty>
       ) : (
         <>

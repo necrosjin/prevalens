@@ -101,7 +101,7 @@ def cmd_restore(args) -> None:
     from .dataio.restore import restore
     config.assert_writable(config.DB_PATH)
     if not args.yes:
-        print(f"Close {config.APP_NAME} first, and quit Claude so the research chat is not writing.")
+        print(f"Close {config.APP_NAME} first, and quit Claude so that it is not writing.")
         print(f"This replaces the data in {config.DB_PATH} with {args.source}.")
         print("The current data is saved to data\\backups first. Run again with --yes to go ahead.")
         return

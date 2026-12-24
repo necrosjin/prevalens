@@ -15,10 +15,11 @@ from thesis_studio.services import gaps, literature, ranking
 from thesis_studio.services import profile as prof
 from thesis_studio.services import setup as S
 from thesis_studio.services.audit import history
-from thesis_studio.services.cards import get_topic
+from thesis_studio.services.cards import get_status, get_topic
 from thesis_studio.services.common import RuleViolation
 from thesis_studio.services.decision import decision
 from thesis_studio.services.framework import update_cell
+from thesis_studio.services.papers import add_papers
 from thesis_studio.services.plan import get_plan, set_plan, update_phase
 from thesis_studio.services.scoring import set_score
 from thesis_studio.services.settings import get_criteria, get_gate_checks, get_setting, update_criterion
@@ -102,16 +103,67 @@ def test_a_student_gets_from_setup_to_a_ranked_list_and_the_export(empty_db, me,
     r = ranking.compute(empty_db)
     assert [x["code"] for x in r["ranked"]] == codes and not r["provisional"] and not r["not_ranked"]
     assert r["final_three"]["ready"]
-    assert all(SENTENCE in p["risks"] for p in r["final_three"]["report"])
+    assert SENTENCE not in str(r["final_three"])               # the page says it once, at the top, on screen and in print
     assert get_setting(empty_db, "research_rules") == {"require_framing": True}      # worked out from the pack, not stored
     d = decision(empty_db)
     assert d["leader"] == codes[0]
     for t in d["topics"]:
         assert {c["why"] for c in t["checks"] if c["result"] == "not_checked"} >= {SENTENCE}
     page = render(d)
-    assert page.count(SENTENCE) == 3
+    assert SENTENCE not in page and page.count("The app did not check the method. Please judge it yourself.") == 3
     assert_neutral("export", re.sub(r"<style>.*?</style>", "", page, flags=re.S))
     assert_neutral("ranking", r)
+
+
+def test_the_ranking_names_criteria_as_the_screen_does_and_says_what_to_do(empty_db, me):
+    conn = general(empty_db, me)
+    code, low, _ = rank_topics(conn, me, STUDENTS["education, Nigeria"][1])
+    set_score(conn, me, low, {"criterion": "interest", "value": 1, "justification": "I would not enjoy it"})
+    bare = add_topic(conn, me, {"title": "What pupils read at home"})
+    r = ranking.compute(conn)
+    assert r["not_ranked"][0]["reasons"] == ["Your interest 1 is below the minimum 2"]
+    assert r["provisional"][0]["code"] == bare
+    assert r["provisional"][0]["blocking"][1].startswith("not scored: Novelty, Publishability, Supervisor fit")
+    assert r["final_three"]["reasons"][0] == ("Only 2 of your topics can be ranked, and at least 3 are needed. Finish the checks "
+                                              "and scores of your topics, or add another topic.")
+    assert 'scored T-002 on "Your interest"' in [c["text"] for c in history(conn)]
+    # Nothing in this mode records an appraisal, so the confidence note does not ask for one.
+    paper = add_papers(conn, me, [{"title": "Homework and reading", "year": 2024, "source_tool": "By hand"}])[0]["code"]
+    set_score(conn, me, code, {"criterion": "novelty", "value": 3, "justification": "Little is known", "evidence": [paper]})
+    assert get_topic(conn, code)["confidence"]["by_criterion"]["novelty"]["reasons"][:2] == ["1.0 evidence points", "reviewed by you"]
+    assert "appraised" not in str(get_topic(conn, code)["confidence"])
+
+
+def test_the_next_step_moves_on_with_the_topics_until_the_student_writes_one(empty_db, me):
+    conn = general(empty_db, me)
+    first = packs.load("general")["next_step"]
+    assert get_plan(conn)["next_step"] == get_status(conn)["next_step"] == first
+    add_topic(conn, me, {"title": "What pupils read at home"})
+    second = get_plan(conn)["next_step"]
+    assert second != first and "checks and scores" in second
+    set_plan(conn, me, next_step=second)                       # the edit window saved with nothing changed
+    update_topic(conn, me, "T-001", {"archived": True})
+    assert get_plan(conn)["next_step"] == first
+    rank_topics(conn, me, STUDENTS["education, Nigeria"][1])
+    assert "Compare your topics" in get_status(conn)["next_step"]
+    set_plan(conn, me, next_step="Ring the library")
+    assert get_plan(conn)["next_step"] == get_status(conn)["next_step"] == "Ring the library"
+
+
+def test_a_cost_has_no_band_until_a_budget_makes_more_than_one(empty_db, me):
+    conn = general(empty_db, me)
+    code = add_topic(conn, me, {"title": "What pupils read at home", "cost_low_pkr": 0, "cost_high_pkr": 200})
+    assert get_topic(conn, code)["cost"]["band"] is None
+
+
+def test_the_country_and_an_old_degree_name_read_well_in_the_checks():
+    who = {**STUDENTS["history, United Kingdom"][0], "country_name": "United Kingdom"}
+    labels = {g["key"]: g["label"] for g in S.gates_for({**who, "field_pack": "general"})}
+    assert labels["sources"].endswith("can be reached from the United Kingdom")
+    assert "in the United Kingdom" in str(S.criteria_for({**who, "field_pack": "general"})[0]["rubric"])
+    assert {g["key"]: g["label"] for g in S.gates_for({**who, "field_pack": "health"})}["timeline"] == \
+        "One student can finish it in the degree period"
+    assert prof.country_name({"country_name": "Nigeria"}) == "Nigeria"
 
 
 def test_nothing_the_app_sends_uses_disease_or_laboratory_words(tmp_path, me):

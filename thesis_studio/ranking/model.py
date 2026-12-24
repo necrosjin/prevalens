@@ -68,3 +68,6 @@ class Params:
     risk_weights: Mapping[str, float] = field(default_factory=lambda: {
         "cost": 0.30, "samples": 0.25, "dependency": 0.20, "timeline": 0.15, "route": 0.10})
     upside_criteria: tuple[str, ...] = ("novelty", "publishability", "phd_fit")
+    # Words only, so they stay out of repr(), which identifies the numbers behind a saved ranking.
+    labels: Mapping[str, str] = field(default_factory=dict, repr=False)      # criterion names, for the reasons
+    appraisal: bool = field(default=True, repr=False)                        # whether the student can appraise papers

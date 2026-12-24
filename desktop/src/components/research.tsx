@@ -105,7 +105,7 @@ export function QuestionDesignTab({ code }: { code: string }) {
       <div className="stack">
         <div className="callout small">
           A topic is ranked only when its question is framed and the design can answer it. Work through the fields from the top;
-          the check on the right updates when you save. Ask the research chat to help fill them, with sources.
+          the check on the right updates when you save. Ask Claude to help fill them, with sources.
         </div>
         <div className="card">
           <div className="form-grid">

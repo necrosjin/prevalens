@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, qs } from "../api/client";
 import type { Paper, Status } from "../api/types";
-import { Badge, Empty, ErrorBox, Loading, PageHeader, Tabs } from "../components/ui";
+import { Badge, ConnectClaude, Empty, ErrorBox, Loading, PageHeader, Tabs } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { AddPaperModal } from "../components/papers";
 import { ExportReferencesButtons, ImportReferencesModal } from "../components/references";
@@ -111,7 +111,7 @@ export function PapersPage() {
         <Empty title={filtered ? "Nothing matches" : view === "staged" ? "Nothing staged" : "The library is empty"}
           action={!filtered ? <button className="btn" onClick={() => setAdding(true)}>Add the first paper</button>
             : <button className="btn" onClick={() => { setText(""); setTag(""); setType(""); }}>Clear the filters</button>}>
-          {filtered ? "Try fewer words or another filter." : "Papers arrive here from the research chat or when you add or import them."}
+          {filtered ? "Try fewer words or another filter." : <>Papers arrive here when you add or import them, or when Claude finds them. <ConnectClaude /></>}
         </Empty>
       ) : (
         <div className="paper-list card">

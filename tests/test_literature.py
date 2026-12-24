@@ -9,7 +9,7 @@ import pytest
 
 from thesis_studio import literature as lit
 from thesis_studio.literature.http import Http, SourceError
-from thesis_studio.literature.sources import LABELS, SourceResult
+from thesis_studio.literature.sources import LABELS, SEARCHERS, SourceResult
 from thesis_studio.services import gaps, literature, ranking
 from thesis_studio.services.audit import history
 from thesis_studio.services.common import RuleViolation
@@ -81,6 +81,32 @@ def test_disagreement_flags_and_crossref_is_not_compared():
     assert any("from the home country: Europe PMC 1 against OpenAlex 3" in f for f in cmp["disagreement"])
     assert "Crossref" not in cmp["overlap"]["records_compared"]
     assert cmp["headline"] == cmp["disagreement"][0]
+
+
+class FakeHttp:
+    def __init__(self, data):
+        self.data = data
+
+    def get_json(self, source, url, params):
+        self.params = params
+        return self.data
+
+
+def test_openalex_gives_the_abstract_so_that_a_paper_can_be_judged_on_more_than_its_title():
+    http = FakeHttp({"meta": {"count": 2}, "results": [
+        {"id": "https://openalex.org/W1", "title": "Homework and reading",
+         "abstract_inverted_index": {"Pupils": [0], "read": [1, 4], "more": [2], "and": [3], "better": [5]}},
+        {"id": "https://openalex.org/W2", "title": "No abstract here", "abstract_inverted_index": None}]})
+    a, b = SEARCHERS["openalex"](http, "homework", limit=5, years=(None, None)).records
+    assert "abstract_inverted_index" in http.params["select"]
+    assert a["abstract"] == "Pupils read more and read better" and b["abstract"] is None
+
+
+def test_crossref_journal_names_are_plain_text():
+    http = FakeHttp({"message": {"total-results": 1, "items": [
+        {"DOI": "10.1234/x", "title": ["A &amp; B"], "container-title": ["Information Processing &amp; Management"]}]}})
+    rec = SEARCHERS["crossref"](http, "x", limit=5, years=(None, None)).records[0]
+    assert (rec["title"], rec["journal"]) == ("A & B", "Information Processing & Management")
 
 
 def test_query_warnings():

@@ -146,6 +146,8 @@ def test_a_change_in_plain_words(entity, entity_id, action, said):
 
 
 def test_changing_the_field_names_the_new_one():
+    assert describe({"entity": "score", "entity_id": "T-001:edge", "action": "update", "after": None},
+                    {"edge": "Uses your skills"}) == 'scored T-001 on "Uses your skills"'
     assert describe({"entity": "setup", "entity_id": "general", "action": "update",
                      "after": {"field_pack": "general", "field": "Another subject"}}) == 'changed the field to "Another subject"'
 

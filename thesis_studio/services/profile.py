@@ -176,7 +176,10 @@ def money(conn_or_profile: Any, amount: float | None) -> str:
 
 
 def country_name(p: dict) -> str:
-    return p.get("country_name") or "your country"
+    """The country as a sentence needs it: "Nigeria", but "the United Kingdom"."""
+    name = p.get("country_name") or "your country"
+    the = re.search(r"^(United|Bahamas|Comoros|Gambia|Maldives|Netherlands|Philippines|Seychelles)\b|( Republic| Islands)$", name)
+    return f"the {name}" if the else name
 
 
 def supervisor(p: dict) -> str:

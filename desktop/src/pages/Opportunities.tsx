@@ -46,7 +46,7 @@ export function OpportunitiesPage() {
         actions={<button className="btn btn-primary" onClick={() => setEditing("new")}><Icon name="plus" size={15} />Add opportunity</button>} />
       {isLoading ? <Loading /> : error ? <ErrorBox error={error} /> : !items.length ? (
         <Empty title="No opportunities yet" action={<button className="btn" onClick={() => setEditing("new")}>Add the first one</button>}>
-          Add a grant, scholarship or conference you have seen, or ask the research chat to look for some (it must give the
+          Add a grant, scholarship or conference you have seen, or ask Claude to look for some (it must give the
           link, and only you can mark funding secured).</Empty>
       ) : (
         <>
