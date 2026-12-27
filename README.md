@@ -45,7 +45,8 @@ What Claude reads from the app is sent to Anthropic as part of your chat.
 - shortlist or choose a topic;
 - delete a topic, a paper, a score or a decision.
 
-These limits are in the app's code, not only in the instructions Claude gets. A call that breaks one is refused.
+These limits are in the app's code, not only in the instructions Claude gets. A call that breaks one is refused, or
+kept only as a suggestion for you.
 
 **An example.** Your topic has the code T-001 in the app. You write in Claude Desktop: *"Use thesis-studio. Look for papers that
 already do my topic T-001, and suggest a novelty score."*
@@ -223,7 +224,7 @@ your system). The sidebar folds down to icons with the button at its foot or **C
 | **Evidence map** (science fields) | Extracted papers in a grid (any two of organism, host, region, design, period, risk of bias...), with empty cells as candidate gaps |
 | **Topics** and the **topic page** | Cards with filters. Per topic: the question, and for the science fields the design with its check and the sample size; cost (fixed or per sample) against the budget, feasibility checks, scores with rubrics and Claude's proposals to accept or reject, evidence, novelty checks, who's working on it (OpenAlex), outputs and funding, history |
 | **Compare** | Up to three topics side by side. For every score: the reason and who gave it, with the papers if it has any. Under it, "Why not the others". Shortlist and finalist buttons, and **Export for supervisor**: one page to send or print to PDF |
-| **Ranking** | The final three (safe, balanced, ambitious) with reasons, risks, cost, key papers and what would change the result; head-to-head comparison of finalists; saved rankings; printable for your supervisor |
+| **Ranking** | The final three (safe, balanced and ambitious when four or more topics are finalists) with their strongest points, risks, cost, key papers and what would change the result; head-to-head comparison of finalists; saved rankings; printable for your supervisor |
 | **Opportunities** | Funding, scholarships, conferences and calls with deadlines; secured funding raises a topic's budget ceiling |
 | **Supervisor** | Meeting notes and your supervisor's publications |
 | **Decisions** | Your decision log: what was settled, when and why, searchable. Record and correct decisions here; Claude records them too (`add_decision`) and reads them (`list_decisions`) before suggesting something already settled |
@@ -248,11 +249,14 @@ your system). The sidebar folds down to icons with the button at its foot or **C
    Without papers only your own interest score can be high.
    A search that finds nothing gives no signal ("No score yet"): it may only be a misspelled query.
 4. **Robustness.** 10,000 runs vary every weight by up to 30% and every score by its confidence; topics are
-   ordered by their chance of staying in the top three.
-5. **Tipping points.** The single weight or score change that would move a topic in or out of the top three.
+   ordered by their chance of staying in the top three. With three ranked topics or fewer, they are ordered by their
+   chance of coming first.
+5. **Tipping points.** The single weight or score change that would move a topic in or out of the top three,
+   or of first place with three ranked topics or fewer.
 6. **Finalists** (up to 8, all scores reviewed by you) are compared in pairs; your judgement counts 40%.
 7. **The final three:** safe, balanced and ambitious, from different map cells and organisms where possible;
-   when two overlap, the report says so.
+   when two overlap, the report says so. With exactly three finalists nothing is chosen: all three are shown, highest
+   combined score first.
 
 ## Where your data lives
 
