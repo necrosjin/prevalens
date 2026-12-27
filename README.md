@@ -15,7 +15,7 @@ the choice. It is a desktop app, free and open source, and it keeps your work in
 
 - Puts up to three topics side by side, score by score.
 - Asks for a written reason with every score, and shows who gave it: you, or Claude.
-- Asks Claude for at least one paper behind each score it suggests. For your own scores, papers are optional.
+- Refuses a score from Claude that has no paper behind it. For your own scores, papers are optional.
 - Compares the cost with your budget and the months needed with your finish date, if you give them.
 - Says where each of the other topics lost, and where it was better.
 - Saves the comparison as one page for your supervisor.
@@ -222,7 +222,7 @@ your system). The sidebar folds down to icons with the button at its foot or **C
 | **Search log** | Every search with tool, query, hits and relevant results; disconfirmation searches flagged |
 | **Evidence map** (science fields) | Extracted papers in a grid (any two of organism, host, region, design, period, risk of bias...), with empty cells as candidate gaps |
 | **Topics** and the **topic page** | Cards with filters. Per topic: the question, and for the science fields the design with its check and the sample size; cost (fixed or per sample) against the budget, feasibility checks, scores with rubrics and Claude's proposals to accept or reject, evidence, novelty checks, who's working on it (OpenAlex), outputs and funding, history |
-| **Compare** | Up to three topics side by side. For every score: the reason, the papers and who gave it. Under it, "Why not the others". Shortlist and finalist buttons, and **Export for supervisor**: one page to send or print to PDF |
+| **Compare** | Up to three topics side by side. For every score: the reason and who gave it, with the papers if it has any. Under it, "Why not the others". Shortlist and finalist buttons, and **Export for supervisor**: one page to send or print to PDF |
 | **Ranking** | The final three (safe, balanced, ambitious) with reasons, risks, cost, key papers and what would change the result; head-to-head comparison of finalists; saved rankings; printable for your supervisor |
 | **Opportunities** | Funding, scholarships, conferences and calls with deadlines; secured funding raises a topic's budget ceiling |
 | **Supervisor** | Meeting notes and your supervisor's publications |
