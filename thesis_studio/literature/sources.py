@@ -82,13 +82,14 @@ def _doi(value: str | None) -> str | None:
 def _plain(value: str | None) -> str:
     """No HTML tags (Europe PMC and OpenAlex keep <i> for species names), single spaces."""
     import html
-    t = re.sub(r"</?[a-zA-Z][^>]*>", " ", html.unescape(value or ""))
+    t = re.sub(r"</?[a-zA-Z][^<>]*>", " ", html.unescape(value or ""))
     return " ".join(t.split())
 
 
 def plain_abstract(value: str | None) -> str | None:
     """An abstract without tags; a section heading (<h4>Methods</h4>) stays readable as "Methods: "."""
-    return _plain(re.sub(r"\s*:?\s*</(?:h\d|jats:title)>", ": ", value or "")) or None
+    text = " ".join((value or "").split())        # single spaces first: long runs of them made the pattern below hang
+    return _plain(re.sub(r" ?:? ?</(?:h\d|jats:title)>", ": ", text)) or None
 
 
 def _title(value: str | None) -> str:

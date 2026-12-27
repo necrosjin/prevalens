@@ -20,6 +20,10 @@ def test_headings_are_followed():
     assert findings.split_abstract(no_colons) == {"aim": None, "method": "We tested 200 samples.", "findings": "Resistance was 40%."}
 
 
+def test_a_long_run_of_spaces_does_not_hang():
+    assert plain_abstract("<h4>Aims :  </h4>To count." + " " * 100_000 + "End.") == "Aims: To count. End."
+
+
 def test_without_headings_wording_decides_and_background_is_never_a_finding():
     out = findings.split_abstract(PLAIN)
     assert out == {"aim": "In this study we asked how teachers choose problems.", "method": "We interviewed 20 teachers in Lagos.",
