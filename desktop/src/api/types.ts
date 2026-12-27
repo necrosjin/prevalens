@@ -77,6 +77,12 @@ export interface AddPaperResult {
   code?: string; title?: string; message?: string; matches?: string; filled?: string[]; gaps_added?: string[];
 }
 
+type FindingsSource = "saved" | "abstract" | null;
+export interface FindingsRow {
+  code: string; title: string; authors: string | null; year: number | null; journal: string | null; abstract: string | null;
+  aim: string | null; method: string | null; findings: string | null;
+  aim_from: FindingsSource; method_from: FindingsSource; findings_from: FindingsSource;
+}
 export interface FoundPaper {
   title: string; doi?: string; pmid?: string; openalex_id?: string; authors?: string; year?: number; journal?: string;
   abstract?: string; url?: string; evidence_type?: EvidenceType; found_in: string[]; in_library: string | null;

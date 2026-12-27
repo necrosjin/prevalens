@@ -27,8 +27,8 @@ from .db import connect
 from .research import appraisal as appraisal_tools
 from .research import design as research_design
 from .research import samplesize
-from .services import (audit, cards, decision, evidence, extraction, field, framework, framing, gaps, lenses, literature,
-                       papers, plan, ranking, records, references, scoring, searches, settings, topics)
+from .services import (audit, cards, decision, evidence, extraction, field, findings, framework, framing, gaps, lenses,
+                       literature, papers, plan, ranking, records, references, scoring, searches, settings, topics)
 from .services.common import Actor, NotFound, RuleViolation, StudioError
 
 log = logging.getLogger("thesis_studio.api")
@@ -205,6 +205,14 @@ def create_app(db_path: str | Path, *, token: str, thesis_dir: str | Path, backu
     def manual_sources():
         from .services.literature import manual_sweeps
         return jsonify(manual_sweeps(db()))
+
+    @route("/api/findings-table")
+    def findings_table():
+        return jsonify(findings.findings_table(db(), request.args.get("topic")))
+
+    @route("/api/findings-table/abstracts", methods=["POST"])
+    def get_missing_abstracts():
+        return jsonify(findings.get_abstracts(db(), me(), body().get("codes")))
 
     @route("/api/papers", methods=["POST"])
     def add_paper():

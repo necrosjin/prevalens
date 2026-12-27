@@ -29,8 +29,8 @@ _DOI_PREFIX = re.compile(r"^(https?://(dx\.)?doi\.org/|doi:\s*)", re.I)
 _DOI_SHAPE = re.compile(r"^10\.\d{4,9}/\S+$")
 
 SCALAR_FIELDS = ("doi", "pmid", "pmcid", "openalex_id", "title", "authors", "year", "journal", "country",
-                 "study_design", "sample_size", "host_species", "key_findings", "abstract", "url",
-                 "pdf_path", "evidence_type", "source_tool", "citation_key", "zotero_key", "staged")
+                 "study_design", "sample_size", "host_species", "aim", "method", "key_findings", "abstract",
+                 "url", "pdf_path", "evidence_type", "source_tool", "citation_key", "zotero_key", "staged")
 UPDATABLE_FIELDS = tuple(f for f in SCALAR_FIELDS if f not in ("doi", "pmid")) + ("tags", "archived")
 
 
@@ -71,6 +71,8 @@ class PaperIn(BaseModel):
     study_design: str | None = None
     sample_size: str | None = None
     host_species: str | None = None
+    aim: str | None = None
+    method: str | None = None
     key_findings: str | None = None
     abstract: str | None = None
     url: str | None = None

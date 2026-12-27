@@ -4,6 +4,7 @@ import { api, qs } from "../api/client";
 import type { Paper, Status } from "../api/types";
 import { Badge, ConnectClaude, Empty, ErrorBox, Loading, PageHeader, Tabs } from "../components/ui";
 import { Icon } from "../components/Icon";
+import { FindingsTable } from "../components/findingsTable";
 import { AddPaperModal } from "../components/papers";
 import { ExportReferencesButtons, ImportReferencesModal } from "../components/references";
 import { EVIDENCE_TYPE } from "../lib/format";
@@ -26,7 +27,7 @@ export function PapersPage() {
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [archived, setArchived] = useState(false);
-  const [view, setView] = useState<"library" | "staged">("library");
+  const [view, setView] = useState<"library" | "staged" | "findings">("library");
   // Search as you type, after a short pause.
   useEffect(() => { const t = setTimeout(() => setQuery(text.trim()), 280); return () => clearTimeout(t); }, [text]);
   const counts = useData<Status>(["status"], "/api/status");
@@ -67,7 +68,9 @@ export function PapersPage() {
       <Tabs value={view} onChange={(v) => { setView(v); setType(""); setTag(""); }} tabs={[
         { id: "library", label: "Library", count: counts.data?.counts.papers },
         { id: "staged", label: "Staged, not read yet", count: counts.data?.counts.papers_staged ?? 0 },
+        { id: "findings", label: "Findings table" },
       ]} />
+      {view === "findings" ? <FindingsTable /> : <>
       {view === "staged" && <div className="callout small" style={{ marginBottom: 14 }}>Records a literature search added in bulk.
         They stay out of the library until someone reads them: open one, then move it to the library.</div>}
 
@@ -119,6 +122,7 @@ export function PapersPage() {
             onTag={(t) => setTag(t)} onPromote={() => promote.run(p.code).catch(() => {})} busy={promote.busy} />)}
         </div>
       )}
+      </>}
       {adding && <AddPaperModal onClose={() => setAdding(false)} />}
       {importing && <ImportReferencesModal onClose={() => setImporting(false)} />}
     </div>

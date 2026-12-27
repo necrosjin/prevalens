@@ -86,6 +86,11 @@ def _plain(value: str | None) -> str:
     return " ".join(t.split())
 
 
+def plain_abstract(value: str | None) -> str | None:
+    """An abstract without tags; a section heading (<h4>Methods</h4>) stays readable as "Methods: "."""
+    return _plain(re.sub(r"\s*:?\s*</(?:h\d|jats:title)>", ": ", value or "")) or None
+
+
 def _title(value: str | None) -> str:
     return _plain(value).rstrip(".")
 
@@ -136,7 +141,7 @@ def europepmc(http: Http, query: str, *, limit: int, years, home: list[str] | No
             "title": _title(r.get("title")), "doi": _doi(r.get("doi")), "pmid": r.get("pmid"),
             "pmcid": r.get("pmcid"), "authors": r.get("authorString"), "year": int(r["pubYear"]) if str(r.get("pubYear", "")).isdigit() else None,
             "journal": ((r.get("journalInfo") or {}).get("journal") or {}).get("title"),
-            "abstract": _plain(r.get("abstractText")) or None,
+            "abstract": plain_abstract(r.get("abstractText")),
             "evidence_type": "preprint" if r.get("source") == "PPR" else ("review" if "review" in pubtypes else "primary"),
             "url": f"https://europepmc.org/article/{r.get('source')}/{r.get('id')}" if r.get("id") else None,
         })
@@ -276,3 +281,44 @@ def openalex(http: Http, query: str, *, limit: int, years, home_code: str | None
 
 
 SEARCHERS = {"europepmc": europepmc, "pubmed": pubmed, "crossref": crossref, "openalex": openalex}
+
+
+# ------------------------------------------------------------------ abstracts of papers already in the library
+def _quoted(title: str) -> str:
+    return '"' + " ".join(re.sub(r"[^\w\s'-]", " ", title).split()) + '"'
+
+
+def epmc_abstracts(http: Http, papers: list[dict], email: str | None = None) -> list[dict]:
+    """Europe PMC, up to 20 papers per request, by DOI, PMID or title."""
+    out = []
+    for i in range(0, len(papers), 20):
+        terms = [f'DOI:"{p["doi"]}"' if p["doi"] else f'(EXT_ID:{p["pmid"]} AND SRC:MED)' if p["pmid"]
+                 else f'TITLE:{_quoted(p["title"])}' for p in papers[i:i + 20]]
+        data = http.get_json("Europe PMC", EPMC, {"query": " OR ".join(terms), "format": "json", "resultType": "core",
+                                                  "pageSize": 100})
+        out += [{"title": _title(r.get("title")), "doi": _doi(r.get("doi")), "pmid": r.get("pmid"),
+                 "year": int(r["pubYear"]) if str(r.get("pubYear", "")).isdigit() else None,
+                 "abstract": plain_abstract(r.get("abstractText"))}
+                for r in (data.get("resultList") or {}).get("result", [])]
+    return out
+
+
+def openalex_abstracts(http: Http, papers: list[dict], email: str | None = None) -> list[dict]:
+    """OpenAlex: papers with a DOI or a PMID together, the others one by one by title."""
+    dois, pmids = [p["doi"] for p in papers if p["doi"]], [p["pmid"] for p in papers if p["pmid"] and not p["doi"]]
+    filters = [f"doi:{'|'.join(dois[i:i + 40])}" for i in range(0, len(dois), 40)]
+    filters += [f"pmid:{'|'.join(pmids[i:i + 40])}" for i in range(0, len(pmids), 40)]
+    filters += [f"title.search:{_quoted(p['title'])}" for p in papers if not p["doi"] and not p["pmid"]]
+    out = []
+    for f in filters:
+        params = {"filter": f, "per_page": 50, "select": "doi,title,publication_year,ids,abstract_inverted_index"}
+        if email:
+            params["mailto"] = email
+        out += [{"title": _title(r.get("title")), "doi": _doi(r.get("doi")), "year": r.get("publication_year"),
+                 "pmid": ((r.get("ids") or {}).get("pmid") or "").rsplit("/", 1)[-1] or None,
+                 "abstract": _abstract(r.get("abstract_inverted_index"))}
+                for r in http.get_json("OpenAlex", OPENALEX, params).get("results", [])]
+    return out
+
+
+ABSTRACT_FINDERS = {"europepmc": epmc_abstracts, "openalex": openalex_abstracts}

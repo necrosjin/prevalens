@@ -16,13 +16,15 @@ MIGRATION = __import__("pathlib").Path(__file__).resolve().parent.parent / "thes
 def _as_before_0007(conn, value: dict) -> None:
     """Put a budget back the way it was stored before migration 0007, and the schema version with it."""
     conn.execute("UPDATE settings SET value = ? WHERE key = 'budget'", (json.dumps(value),))
+    for column in ("aim", "method"):                      # migration 0008 adds them again
+        conn.execute(f"ALTER TABLE papers DROP COLUMN {column}")
     conn.execute("PRAGMA user_version = 6")
     conn.commit()
 
 
 def test_a_zero_budget_becomes_no_limit(db):
     _as_before_0007(db, {"amount_pkr": 0.0, "provisional": False, "note": "Old note"})
-    assert migrate(db) == [7]
+    assert migrate(db) == [7, 8]
     b = budget(db)
     assert b["applies"] is False and b["amount_pkr"] is None and b["note"] == "Old note"
     log = db.execute("SELECT * FROM change_log WHERE tool = 'migration 0007'").fetchall()

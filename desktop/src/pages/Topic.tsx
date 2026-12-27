@@ -10,13 +10,14 @@ import { LogSearchModal } from "../components/papers";
 import { FieldScanTab, FramingBadge, QuestionDesignTab, SampleSizeTab, type FramingResponse } from "../components/research";
 import { LinkSourceModal } from "./Lenses";
 import { OutputsFundingTab } from "../components/outputs";
+import { FindingsTable } from "../components/findingsTable";
 import { FindPapers } from "../components/findPapers";
 import { ChangeRow } from "../components/ChangeRow";
 import { GATE, GATE_RESULT, TOPIC_STATUS, currency, date, pkr, pkrRange, score, splitCodes, tierTone, titleCase } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
 import { METHOD_NOT_CHECKED, useProfile } from "../lib/profile";
 
-type Tab = "overview" | "design" | "sample" | "scores" | "gate" | "cost" | "outputs" | "evidence" | "field" | "history";
+type Tab = "overview" | "design" | "sample" | "scores" | "gate" | "cost" | "outputs" | "evidence" | "findings" | "field" | "history";
 
 export function TopicPage() {
   const { code = "" } = useParams();
@@ -120,6 +121,7 @@ export function TopicPage() {
         { id: "cost", label: "Cost", count: t.cost.items.length || undefined },
         { id: "outputs", label: "Outputs & funding", count: (t.outputs.length + t.opportunities.length) || undefined },
         { id: "evidence", label: "Evidence", count: t.evidence.length },
+        { id: "findings", label: "Findings" },
         { id: "field", label: "Who's working on it" },
         { id: "history", label: "History" },
       ]} />
@@ -133,6 +135,7 @@ export function TopicPage() {
       {tab === "cost" && <CostTab t={t} />}
       {tab === "outputs" && <OutputsFundingTab t={t} />}
       {tab === "evidence" && <EvidenceTab t={t} />}
+      {tab === "findings" && <FindingsTable topic={t.code} />}
       {tab === "history" && <TopicHistory code={t.code} />}
       {modal === "edit" && <EditTopic t={t} onClose={() => setModal(null)} />}
       {modal === "status" && <StatusModal t={t} onClose={() => setModal(null)} />}
