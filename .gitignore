@@ -13,6 +13,7 @@ backups/
 exports/
 papers/
 *.pdf
+!docs/example-for-supervisor.pdf
 logs/
 *.log
 cache/
