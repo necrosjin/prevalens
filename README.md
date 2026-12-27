@@ -1,23 +1,82 @@
 # Prevalens
 
-**Choose a thesis topic you can defend.** Prevalens is a desktop app for postgraduate students in health
-and the biological sciences (epidemiology, microbiology, biotechnology, zoology, botany, ecology). It keeps
-the papers you find and the searches you run, helps you check ideas cell by cell on a topic map, frames each
-candidate's research question and study design, costs it against your budget if you set one, and ranks your
-topics openly. Every score has a written reason. A score Claude proposes must also name the rubric step it
-matches and at least one paper; for your own scores, papers are optional. A robustness check shows which
-topics stay on top when the weights and scores move.
+Prevalens compares your thesis topic ideas and records why you chose one and not the others, with the papers behind it.
 
-You can use the app without Claude: add or import papers, get publication counts from OpenAlex, score and rank
-topics. **Searching for papers needs Claude Desktop today.** A local MCP server lets Claude search the
-literature, add papers, check cells and propose scores in the same database, while the rules that matter
-(weights, budget, your interest score, reviewing scores, the final choice) stay yours.
+[![The Compare page. Three topic ideas stand side by side with totals of 73.5, 72.0 and 50.5 out of 100. Under them, the novelty score of each topic: the number, the written reason, who gave it, and the papers.](docs/images/compare.png)](docs/example.md)
 
-*Prevalens* joins *prevalence* and *lens*. The app was called Thesis Studio before version 0.8, which is why
-the Python package is `thesis_studio` and the MCP connector is `thesis-studio`.
+*Three topic ideas of an invented student. The papers are real. The second topic is only 1.5 points behind, but it needs
+12 months and the student has 10.* **[Read the finished example](docs/example.md)**, or open
+[the PDF the app made for the supervisor](docs/example-for-supervisor.pdf).
 
-> Status: version 0.10.0. Developed and used daily on Windows 10/11. macOS and Linux are supported by the
-> install scripts and the code paths, but **have not been tested yet**: reports are very welcome.
+**Who it is for:** students who must choose a thesis or dissertation topic for a bachelor's, a master's or a PhD, and defend
+the choice. It is a desktop app, free and open source, and it keeps your work in a file on your computer.
+
+**What it does:**
+
+- Puts up to three topics side by side, score by score.
+- Asks for a written reason with every score, and shows who gave it: you, or Claude.
+- Asks Claude for at least one paper behind each score it suggests. For your own scores, papers are optional.
+- Compares the cost with your budget and the months needed with your finish date, if you give them.
+- Says where each of the other topics lost, and where it was better.
+- Saves the comparison as one page for your supervisor.
+
+There is no ready-made installer yet. You need Python, Node.js and git, and a few commands in a terminal: see [Install](#install).
+
+## How Claude connects, in simple words
+
+An MCP server is a small program that lets an AI app, such as Claude Desktop (Claude's app for your computer), use another
+program. The one in this app runs on your own computer. Claude and the app's pages use the same rules and the same data. When
+Claude changes something, the open window shows it within a few seconds, and you can accept or reject each score Claude gives.
+What Claude reads from the app is sent to Anthropic as part of your chat.
+
+**Claude can:**
+
+- search for papers, add them to your library and write each search in your search log;
+- add topic ideas, record costs and decisions, and settle checks such as ethics or access to sources, with a reason;
+- suggest a score from 0 to 5, with a reason, at least one paper, and the line of the scoring guide it matches;
+- read your topics, scores, settings, history and past decisions;
+- mark an idea as dropped, with a reason. You can bring it back.
+
+**Claude cannot:**
+
+- change how much each criterion counts, the scoring guide, the rules of the checks, your budget or your profile;
+- score your interest in a topic;
+- accept its own scores, or replace a score you gave or accepted;
+- shortlist or choose a topic;
+- delete a topic, a paper, a score or a decision.
+
+These limits are in the app's code, not only in the instructions Claude gets. A call that breaks one is refused.
+
+**An example.** Your topic has the code T-001 in the app. You write in Claude Desktop: *"Use thesis-studio. Look for papers that
+already do my topic T-001, and suggest a novelty score."*
+
+1. Claude searches. Each search appears in your **Search log**, with the words used and the number of results.
+2. The papers Claude picks appear in **Papers**.
+3. Claude suggests, for example, 3 out of 5, with a reason and the papers behind it. The app shows a short message, and the
+   score is marked **Unreviewed**.
+4. You read the reason and the papers, then accept or reject the score. It counts from the start, unless you reject it. If
+   you had already accepted a score there, that one stays and the new one waits as a suggestion.
+
+**Without Claude**, the app does not find papers for you. You can still add papers by hand or import a list from Zotero
+or PubMed (BibTeX, RIS or PubMed files), count published work in OpenAlex, write topics and costs, score them, compare them and
+save the page for your supervisor.
+
+To set it up, see [Connect Claude Desktop](#connect-claude-desktop-mcp). If you build with MCP: the server is
+[`thesis_studio/mcp_server.py`](thesis_studio/mcp_server.py), it has 48 tools and runs over stdio, and the limits above are
+checked in [`thesis_studio/services/`](thesis_studio/services) and tested in [`tests/`](tests).
+
+## Honest limits
+
+- **It does not prove that a topic is new.** Its search log shows what was searched, when, and what came back.
+- **Scores are judgements.** The app cannot check that a reason matches its paper. Read the paper yourself.
+- **The method check and the sample size calculator work only for the four science fields** listed under
+  [First run](#first-run). For "Another subject" the app says that your method is not checked. Ask your supervisor.
+- **Paper search depends on your subject.** In our tests, one search per subject, it was good for computer science, fair for
+  education and weak for history. Many books and older works are missing or have no abstract, so a search can miss them.
+- **The time check trusts you.** It compares the months you say you need with the months left. It does not check your estimate.
+- **It is tested on Windows 10 only.** The macOS and Linux scripts exist, but nobody has tested them yet.
+- **No student outside the project has tested it yet.** If you try it, please
+  [say what went wrong](https://github.com/necrosjin/prevalens/issues).
 
 ## Contents
 
@@ -31,6 +90,9 @@ the Python package is `thesis_studio` and the MCP connector is `thesis-studio`.
 - [Privacy](#privacy)
 - [Development](#development)
 - [License](#license)
+
+This is version 0.10.0. The app was called Thesis Studio before, which is why the Python package is `thesis_studio` and the
+connector is `thesis-studio`. The name *Prevalens* joins *prevalence* and *lens*.
 
 ## Install
 
@@ -72,12 +134,12 @@ have them. For the daily backup, add a cron job (see [Backups](#backups-and-rest
 
 ## First run
 
-The first time it opens, Prevalens asks five questions on one screen. You can change every answer later in
+When you open a new installation, Prevalens asks five questions on one screen. You can change every answer later in
 **Settings**, but the subject only until work is built on it:
 
 | Question | Used for |
 |---|---|
-| Subject | Your topic map and the seven topic lenses, worded for your field. "Another subject" works without them: you type its name |
+| Subject | One of the four science fields, with a topic map and seven topic lenses worded for it, or "Another subject", without them: you type its name |
 | Degree (Bachelor's, Master's or PhD) | The starting weights: a proposal you can change. Changing the degree later leaves your weights alone |
 | Country | Your currency, the regions, "research from your country" counts, the wording of the feasibility checks |
 | When you must finish (optional) | The time check: a topic passes when the months it needs fit in the months left. With no date, you or Claude judge it by hand |
@@ -91,9 +153,18 @@ A new database starts with the app's vocabulary (the topic map for your field, t
 items, the seven criteria with rubrics, the feasibility checks and default settings) and **none** of anyone's
 records: no topics, papers, searches, scores or decisions.
 
-**Fields available:** epidemiology and health (disease map: severity x body system, animal or human health),
-microbiology and molecular biology, biotechnology and biochemistry, and zoology, botany and ecology. Field packs
-live in `thesis_studio/research/packs/`; the README there explains how to add one.
+**Fields available:**
+
+| Your choice | What you get |
+|---|---|
+| Epidemiology and health (animal or human) | Everything on this page. The topic map is severity x body system |
+| Microbiology and molecular biology | Everything on this page, with a map for the field |
+| Biotechnology and biochemistry | Everything on this page, with a map for the field |
+| Zoology, botany and ecology | Everything on this page, with a map for the field |
+| **Another subject** (you type its name) | Papers, search log, topics, scores, checks, Compare, Ranking and decisions. No topic map, topic lenses, evidence map, method check, sample size or study quality appraisal. Claude's search uses OpenAlex and Crossref, not PubMed and Europe PMC |
+
+Field packs live in `thesis_studio/research/packs/`; the [README there](thesis_studio/research/packs/README.md) explains how to
+add one.
 
 ## Connect Claude Desktop (MCP)
 
@@ -123,21 +194,18 @@ entry is:
 }
 ```
 
-A good first message: *"Use thesis-studio: call get_status and get_settings, then help me check the first
-cells of my topic map."* The server gives Claude the method on connection, worded from your profile.
+A good message to start with: *"Use thesis-studio: call get_status and get_settings, then help me write down my topic
+ideas."* The server gives Claude the method on connection, worded from your profile.
 
-**What Claude can do** (48 tools): read the status, settings and history; record decisions and read the decision log; check map cells and lens items with a
-reason; add papers (de-duplicated by DOI and PMID) and link them as evidence; log every search, including
-disconfirmation searches; search Europe PMC, PubMed, Crossref and OpenAlex at once (`search_literature`) and
-compare them for a novelty check (`check_novelty`); add topics anchored on a promising cell or lens item; frame
-the research question, check the design and calculate the sample size; extract and appraise papers; cost a
-topic; set feasibility checks with a justification; propose scores with a rubric step, a justification and a
-supporting paper; run the ranking and the sensitivity analysis.
+**The 48 tools in short:** read the status, settings and history; record decisions and read the decision log; add papers
+(de-duplicated by DOI and PMID) and link them as evidence; log every search, including searches for work that already does the
+topic; search the paper databases at once (`search_literature`) and compare the results with a topic (`check_novelty`); add
+topics and their costs; settle feasibility checks with a reason; propose scores; run the ranking and the sensitivity analysis.
+For the four science fields also: check map cells and lens items with a reason, frame the research question, check the study
+design, calculate the sample size, and extract and appraise papers. What Claude can and cannot do is listed
+[near the top](#how-claude-connects-in-simple-words).
 
-**What Claude cannot do:** change weights, rubrics, gate rules, the budget or your profile; score your interest;
-review its own scores or overwrite one you reviewed; shortlist or choose a topic; set a paper's overall risk of
-bias; delete anything. Everything it writes appears in the app at once, and every change is kept in the change log
-(on each topic's History tab), with the tool and source.
+Every change is kept in the change log, with the tool that made it. A topic's changes are on its **History** tab.
 
 ## A tour of the pages
 
@@ -146,15 +214,15 @@ your system). The sidebar folds down to icons with the button at its foot or **C
 
 | Page | What you do there |
 |---|---|
-| **Overview** | Your next step, counts, map progress, leading topics, what needs your review, deadlines, recent activity |
+| **Overview** | Your next step, counts, leading topics, what needs your review, deadlines, recent activity |
 | **Plan** | The phases of topic work; status, dates, work and output |
-| **Topic map** | Your field's grid (for health: severity x body system). Each cell: status (to verify, verified, promising, dropped) with a reason, evidence notes, papers, topics and searches |
-| **Topic lenses** | Seven more ways into a topic: causes and risks, groups at risk, health system, data sources, methods, cost and economics, priority lists and policy. Check items with papers or other sources (plans, datasets, reports), and **build a topic idea** from items in different lenses |
-| **Papers** | Library with full-text search and a tab for staged (unread) search results; import BibTeX, RIS or PubMed MEDLINE; export BibTeX or RIS for Zotero; attach PDFs; record stated gaps, study details and a quality appraisal (JBI, QUADAS-2, RoB 2) |
+| **Topic map** (science fields) | Your field's grid (for health: severity x body system). Each cell: status (to verify, verified, promising, dropped) with a reason, evidence notes, papers, topics and searches |
+| **Topic lenses** (science fields) | Seven more ways into a topic: causes and risks, groups at risk, health system, data sources, methods, cost and economics, priority lists and policy. Check items with papers or other sources (plans, datasets, reports), and **build a topic idea** from items in different lenses |
+| **Papers** | Library with full-text search and a tab for staged (unread) search results; import BibTeX, RIS or PubMed MEDLINE; export BibTeX or RIS for Zotero; attach PDFs; record stated gaps. For the science fields also study details and a quality appraisal (JBI, QUADAS-2, RoB 2) |
 | **Search log** | Every search with tool, query, hits and relevant results; disconfirmation searches flagged |
-| **Evidence map** | Extracted papers in a grid (any two of organism, host, region, design, period, risk of bias...), with empty cells as candidate gaps |
-| **Topics** and the **topic page** | Cards with filters. Per topic: question and design with its check, sample size, cost (fixed or per sample) against the budget, feasibility checks, scores with rubrics and Claude's proposals to accept or reject, evidence, novelty checks, who's working on it (OpenAlex), outputs and funding, history |
-| **Compare** | Up to five topics side by side; shortlist and finalist buttons |
+| **Evidence map** (science fields) | Extracted papers in a grid (any two of organism, host, region, design, period, risk of bias...), with empty cells as candidate gaps |
+| **Topics** and the **topic page** | Cards with filters. Per topic: the question, and for the science fields the design with its check and the sample size; cost (fixed or per sample) against the budget, feasibility checks, scores with rubrics and Claude's proposals to accept or reject, evidence, novelty checks, who's working on it (OpenAlex), outputs and funding, history |
+| **Compare** | Up to three topics side by side. For every score: the reason, the papers and who gave it. Under it, "Why not the others". Shortlist and finalist buttons, and **Export for supervisor**: one page to send or print to PDF |
 | **Ranking** | The final three (safe, balanced, ambitious) with reasons, risks, cost, key papers and what would change the result; head-to-head comparison of finalists; saved rankings; printable for your supervisor |
 | **Opportunities** | Funding, scholarships, conferences and calls with deadlines; secured funding raises a topic's budget ceiling |
 | **Supervisor** | Meeting notes and your supervisor's publications |
@@ -165,8 +233,9 @@ your system). The sidebar folds down to icons with the button at its foot or **C
 ## How the ranking works
 
 1. **Gate.** Only topics that pass every feasibility check, have every weighted criterion scored, meet the minimum
-   scores (interest and publishability at least 2) and have a framed question whose study design can answer that
-   type of question are ranked. This method check judges only your menu choices. It rejects keyboard mash such as
+   scores (interest and publishability at least 2) and, in the four science fields, have a framed question whose study
+   design can answer that type of question are ranked.
+   This method check judges only your menu choices. It rejects keyboard mash such as
    "asdf", but it cannot tell whether your wording makes sense; your supervisor can. "Unknown" is never a pass,
    and with no budget set cost is shown as not checked. A topic still missing something is shown as
    *provisional* with its score range.
@@ -174,7 +243,8 @@ your system). The sidebar folds down to icons with the button at its foot or **C
    publishability, supervisor fit, further study and career fit, uses your skills, your interest, impact).
 3. **Confidence:** how far a score can be trusted, from its papers if it has any (systematic review 2 points,
    review or primary study 1, preprint 0.5, grey literature 0.3; older than 5 years x 0.6; moderate risk of bias
-   x 0.8, high x 0.5), your review, and for novelty a logged disconfirmation search. A novelty score far from the OpenAlex novelty signal drops a level.
+   x 0.8, high x 0.5), your review, and for novelty a logged disconfirmation search. For the science
+   fields, a novelty score far from the OpenAlex novelty signal drops a level.
    Without papers only your own interest score can be high.
    A search that finds nothing gives no signal ("No score yet"): it may only be a misspelled query.
 4. **Robustness.** 10,000 runs vary every weight by up to 30% and every score by its confidence; topics are
@@ -246,8 +316,8 @@ backup --routine | backup-status | history`.
 
 - Everything stays on your computer. The app's backend listens on 127.0.0.1 only and needs a fresh key from
   the window on every launch.
-- The app contacts only the literature sources you search (Europe PMC, PubMed, Crossref, OpenAlex), with your
-  query and, if you gave one, your contact email.
+- The app contacts only the paper databases it searches or counts in (OpenAlex and Crossref, and for the four science
+  fields also Europe PMC and PubMed), with your query and, if you gave one, your contact email.
 - With Claude Desktop connected, what Claude reads from the database is sent to Anthropic as part of your chat,
   like anything else you share in a chat.
 - Off-site backups go only to a repository you choose. Keep it private.
@@ -290,7 +360,7 @@ Claude Desktop -> thesis_studio_mcp.py -> MCP server (thesis_studio/mcp_server.p
 | `desktop/` | The Electron window and the React pages |
 | `tests/` | The test suite |
 
-The design notes are in [DESIGN.md](DESIGN.md), and how to contribute in [CONTRIBUTING.md](CONTRIBUTING.md).
+The design notes, a record of past decisions, are in [DESIGN.md](DESIGN.md), and how to contribute in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

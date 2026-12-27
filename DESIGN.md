@@ -8,6 +8,9 @@ This file records what was agreed so later stages (and later chats) build the sa
 0.9.0 everything that was specific to that student (name, supervisor, university, country, currency,
 budget) comes from the profile made at setup; version 0.10.0 moved new databases to the user-data folder.
 
+This is a record of past decisions, not a guide to the app as it is now. Where it differs from the code or the
+README (for example in the names of the criteria), the code and the README are right.
+
 ## Decisions taken at approval
 
 | # | Question | Decision |

@@ -57,7 +57,12 @@ These places cannot read that value, so edit them by hand:
 
 - `README.md`, `DESIGN.md`, this file, `LICENSE` and `.github/ISSUE_TEMPLATE/bug_report.md`;
 - `name`, `authors` and the links in `pyproject.toml`, and `name` and `author` in `desktop/package.json`;
-- the file name `Start Prevalens.bat`.
+- the file name `Start Prevalens.bat`;
+- the link to this repository in `ConnectClaude` in `desktop/src/components/ui.tsx`, and the address in `README.md`, if
+  the repository is renamed too;
+- the folder name in the backup example in `setup.sh`;
+- `docs/example-for-supervisor.pdf`: its last line has the name. Load the example again, choose **Export for supervisor**
+  on the Compare page and print that page to PDF. `docs/example.md` and `docs/images/compare.png` do not show the name.
 
 Do not change `DATA_FOLDER` in `thesis_studio/config.py` and `desktop/electron/main.cjs`: people's data is in that
 folder, and the README's paths to it stay as they are. The package `thesis_studio`, the connector
