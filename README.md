@@ -212,8 +212,8 @@ Every change is kept in the change log, with the tool that made it. A topic's ch
 
 ## A tour of the pages
 
-The look is "Still water": pale glass in light mode, deep water in dark mode, in one of six colours. The menu sits at the
-top, the bottom or the left. Choose all three in Settings > Appearance. The menu folds down to icons with the button at its
+The look is "Still water": pale glass in light mode, deep water in dark mode, in one of six colours. The menu floats at
+the top or the bottom, or sits at the left. Choose all three in Settings > Appearance. The menu folds down to icons with the button at its
 end or **Ctrl+B**, and remembers your choice.
 
 | Page | What you do there |
