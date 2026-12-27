@@ -68,10 +68,6 @@ class SourceResult:
 
 
 # ------------------------------------------------------------------ helpers
-def _year_range(from_year: int | None, to_year: int | None) -> tuple[int | None, int | None]:
-    return (int(from_year) if from_year else None), (int(to_year) if to_year else None)
-
-
 def _doi(value: str | None) -> str | None:
     if not value:
         return None

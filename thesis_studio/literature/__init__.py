@@ -51,14 +51,6 @@ def run(http: Http, query: str, *, sources: list[str] | None = None, limit: int 
 
 
 # ------------------------------------------------------------------ merging
-def identity(rec: dict) -> tuple[str, str]:
-    if rec.get("doi"):
-        return ("doi", rec["doi"].lower())
-    if rec.get("pmid"):
-        return ("pmid", str(rec["pmid"]))
-    return ("title", normalize_text(rec.get("title")))
-
-
 def merge(results: list[SourceResult]) -> list[dict]:
     """One record per paper: matched on DOI first, then PMID, then normalised title. ``found_in`` lists
     every source that returned it, in the fixed source order; empty fields are filled from later sources."""

@@ -166,19 +166,3 @@ def update_meeting(conn: sqlite3.Connection, actor: Actor, meeting_id: int, **fi
 
 def list_meetings(conn: sqlite3.Connection) -> list[dict]:
     return [dict(r) for r in conn.execute("SELECT * FROM meetings ORDER BY held_on DESC, id DESC")]
-
-
-def add_note(conn: sqlite3.Connection, actor: Actor, entity_type: str, entity_id: int, body: str) -> int:
-    body = require_text(body, "The note")
-    with write_tx(conn):
-        cur = conn.execute(
-            "INSERT INTO notes (entity_type, entity_id, body, created_at, created_by) VALUES (?, ?, ?, ?, ?)",
-            (entity_type, entity_id, body, now_iso(), actor.who))
-        log_change(conn, actor, "note", cur.lastrowid, "create", None,
-                   {"entity_type": entity_type, "entity_id": entity_id, "body": body})
-        return cur.lastrowid
-
-
-def list_notes(conn: sqlite3.Connection, entity_type: str, entity_id: int) -> list[dict]:
-    return [dict(r) for r in conn.execute(
-        "SELECT * FROM notes WHERE entity_type = ? AND entity_id = ? ORDER BY id", (entity_type, entity_id))]

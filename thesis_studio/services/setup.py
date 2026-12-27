@@ -15,8 +15,6 @@ from .common import Actor, RuleViolation, dumps, now_iso
 from .profile import clean_profile, country_name, get_profile, money
 from .settings import get_setting
 
-SETUP_ACTOR = Actor("system", "system", tool="setup")
-
 PHASES = [
     ("Explore your field", "Read recent reviews in your field; set up your profile; skim the topic map and lenses.",
      "A feel for where the open questions are"),

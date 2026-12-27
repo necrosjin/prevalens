@@ -61,7 +61,8 @@ already do my topic T-001, and suggest a novelty score."*
 **Without Claude**, open a topic and press **Find papers**. The app searches the free paper databases you tick, with words
 from the topic's title that you can change. Tick the papers that fit, and they go to **Papers** and to the topic. The app
 does not read or judge them for you. The **Findings table** then puts the aim, method and findings of those papers side
-by side: your own words where you saved some, otherwise sentences from the abstract, picked by simple rules and marked.
+by side: your own words where you saved some, otherwise sentences from the abstract, picked by simple rules (or by the
+[offline model](#the-offline-model-optional), if you downloaded it) and marked.
 You can also add papers by hand or import a list from Zotero or PubMed (BibTeX, RIS or PubMed files), count published work
 in OpenAlex, write topics and costs, score them, compare them and save the page for your supervisor.
 
@@ -236,7 +237,7 @@ end or **Ctrl+B**, and remembers your choice.
 | **Plan** | The phases of topic work; status, dates, work and output |
 | **Topic map** (science fields) | Your field's grid (for health: severity x body system). Each cell: status (to verify, verified, promising, dropped) with a reason, evidence notes, papers, topics and searches |
 | **Topic lenses** (science fields) | Seven more ways into a topic: causes and risks, groups at risk, health system, data sources, methods, cost and economics, priority lists and policy. Check items with papers or other sources (plans, datasets, reports), and **build a topic idea** from items in different lenses |
-| **Papers** | Library with full-text search and a tab for staged (unread) search results; a findings table (aim, method, findings) for the library and for each topic, which can look up missing abstracts; import BibTeX, RIS or PubMed MEDLINE; export BibTeX or RIS for Zotero; attach PDFs; record stated gaps. For the science fields also study details and a quality appraisal (JBI, QUADAS-2, RoB 2) |
+| **Papers** | Library with full-text search and a tab for staged (unread) search results; a findings table (aim, method, findings) for the library and for each topic, which can look up missing abstracts and fill blanks with the offline model; import BibTeX, RIS or PubMed MEDLINE; export BibTeX or RIS for Zotero; attach PDFs; record stated gaps. For the science fields also study details and a quality appraisal (JBI, QUADAS-2, RoB 2) |
 | **Search log** | Every search with tool, query, hits and relevant results; disconfirmation searches flagged |
 | **Evidence map** (science fields) | Extracted papers in a grid (any two of organism, host, region, design, period, risk of bias...), with empty cells as candidate gaps |
 | **Topics** and the **topic page** | Cards with filters. Per topic: **Find papers** (a search made from the title, in the databases you tick), the question, and for the science fields the design with its check and the sample size; cost (fixed or per sample) against the budget, feasibility checks, scores with rubrics and Claude's proposals to accept or reject, evidence, novelty checks, who's working on it (OpenAlex), outputs and funding, history |
@@ -245,7 +246,7 @@ end or **Ctrl+B**, and remembers your choice.
 | **Opportunities** | Funding, scholarships, conferences and calls with deadlines; secured funding raises a topic's budget ceiling |
 | **Supervisor** | Meeting notes and your supervisor's publications |
 | **Decisions** | Your decision log: what was settled, when and why, searchable. Record and correct decisions here; Claude records them too (`add_decision`) and reads them (`list_decisions`) before suggesting something already settled |
-| **Settings** | Profile, weights (proposal or approved), budget and cost bands, criteria and rubrics, feasibility checks, ranking settings, contact email, theme colour and menu position |
+| **Settings** | Profile, weights (proposal or approved), budget and cost bands, criteria and rubrics, feasibility checks, ranking settings, contact email, offline model, theme colour and menu position |
 | Anywhere | **Ctrl+K**: a code (T-004, P-0012, GI-I) jumps straight there; words search topics, papers and cells |
 
 ## How the ranking works

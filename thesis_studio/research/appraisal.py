@@ -15,7 +15,6 @@ from __future__ import annotations
 
 YES_NO = ("yes", "no", "unclear", "na")
 LEVELS = ("low", "moderate", "high")
-LEVEL_TEXT = {"low": "low risk of bias", "moderate": "moderate risk of bias", "high": "high risk of bias"}
 
 TOOLS: dict[str, dict] = {
     "jbi_prevalence": {

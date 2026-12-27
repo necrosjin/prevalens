@@ -1,8 +1,6 @@
 import { cloneElement, isValidElement, useEffect, useId, useRef, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
-import { ACTOR_LABEL } from "../lib/format";
-import type { Who } from "../api/types";
 
 export function PageHeader({ kicker, title, subtitle, actions }: { kicker?: ReactNode; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
@@ -31,10 +29,6 @@ export function Section({ title, aside, actions, children }: { title: ReactNode;
 
 export function Badge({ tone = "", dot = false, children, title }: { tone?: string; dot?: boolean; children: ReactNode; title?: string }) {
   return <span className={`badge ${tone}`} title={title}>{dot && <span className="dot" />}{children}</span>;
-}
-
-export function Actor({ who }: { who: Who | string }) {
-  return <span className={`actor actor-${who}`}>{ACTOR_LABEL[who as Who] ?? who}</span>;
 }
 
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {

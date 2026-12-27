@@ -277,10 +277,6 @@ hr.rule { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
 .tone-severe { background: var(--severe-soft); color: var(--severe); border-color: transparent; }
 .tone-intermediate { background: var(--intermediate-soft); color: var(--intermediate); border-color: transparent; }
 .tone-low { background: var(--low-soft); color: var(--low); border-color: transparent; }
-.actor { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; padding: 1px 7px; border-radius: 5px; }
-.actor-me { background: var(--accent-soft); color: var(--accent); }
-.actor-claude { background: var(--intermediate-soft); color: var(--intermediate); }
-.actor-import, .actor-system { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
 
 /* ------------------------------------------------------------ buttons */
 .btn {
@@ -321,7 +317,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .found summary { cursor: pointer; } .found p { margin: 6px 0 0; max-width: 78ch; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
 .form-grid .full { grid-column: 1 / -1; }
-.form-error { color: var(--bad); font-size: 13px; background: var(--bad-soft); padding: 8px 12px; border-radius: 11px; }
 .search-input { max-width: 380px; }
 .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
 .toolbar select { width: auto; }

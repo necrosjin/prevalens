@@ -263,7 +263,6 @@ export interface GapSummary {
   total: number; by_type: Record<string, number>;
   items: { code: string; text: string; gap_type: GapType | null; paper: string; year: number | null }[];
 }
-export interface GapTypeInfo { label: string; meaning: string; example: string }
 
 // The decision behind the Compare page and the page exported for the supervisor (services/decision.py).
 export type GivenBy = "me" | "claude_accepted" | "claude_unreviewed";

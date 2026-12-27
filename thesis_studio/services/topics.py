@@ -17,8 +17,6 @@ from .settings import budget, cost_band_range, get_gate_checks, get_setting
 
 TOPIC_STATUSES = ("idea", "candidate", "shortlisted", "finalist", "chosen", "dropped")
 CLAUDE_STATUSES = ("idea", "candidate", "dropped")
-COST_CATEGORIES = ("samples", "tests", "travel", "consumables", "equipment", "software",
-                   "publication", "ethics", "other")
 
 
 def _validation_message(what: str, e: ValidationError) -> str:

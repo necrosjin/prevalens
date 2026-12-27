@@ -18,13 +18,10 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from ..db.connection import write_tx
 from .audit import log_change
-from .common import Actor, NotFound, RuleViolation, StudioError, clean, now_iso, row_to_dict, savepoint
+from .common import Actor, RuleViolation, StudioError, now_iso, row_to_dict, savepoint
 from .papers import resolve_paper_ids
-from .settings import get_criteria, get_criterion
+from .settings import get_criterion
 from .topics import get_topic_row
-
-CURRENT = ("unreviewed", "reviewed")
-
 
 class ScoreIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -238,7 +235,3 @@ def pending_reviews(conn: sqlite3.Connection, limit: int = 200) -> list[dict]:
            FROM scores s JOIN topics t ON t.id = s.topic_id
            WHERE s.status IN ('unreviewed', 'suggested') AND t.archived = 0
            ORDER BY s.created_at LIMIT ?""", (limit,))]
-
-
-def criteria_keys(conn: sqlite3.Connection) -> list[str]:
-    return [c["key"] for c in get_criteria(conn)]

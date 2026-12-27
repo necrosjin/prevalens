@@ -11,7 +11,7 @@ from ..db.connection import write_tx
 from ..research import lenses as L
 from ..research import packs
 from .audit import diff, log_change
-from .common import Actor, NotFound, RuleViolation, clean, dumps, loads, next_code, now_iso, row_to_dict
+from .common import Actor, NotFound, RuleViolation, clean, dumps, loads, next_code, now_iso
 from .profile import refuse_plain
 
 STATUSES = ("to_verify", "verified", "promising", "dropped")

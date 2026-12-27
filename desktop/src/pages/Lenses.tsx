@@ -473,8 +473,3 @@ function IdeaModal({ items, onClose }: { items: string[]; onClose: () => void })
   );
 }
 
-export function LensChips({ items }: { items: { code: string; name: string; status: string }[] }) {
-  if (!items.length) return null;
-  return <span className="row wrap" style={{ gap: 4 }}>{items.map((i) => <Badge key={i.code} tone={i.status === "promising" ? "tone-ok" : ""} title={i.name}>{i.code} {i.name}</Badge>)}</span>;
-}
-

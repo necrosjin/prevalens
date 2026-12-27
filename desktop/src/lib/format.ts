@@ -1,4 +1,4 @@
-import type { CellStatus, GateOverall, GateResult, Role, TopicStatus, Who } from "../api/types";
+import type { CellStatus, GateOverall, GateResult, Role, TopicStatus } from "../api/types";
 
 // Amounts are stored in the currency of the student's profile (the API names them *_pkr for history).
 let CURRENCY = "";            // set from the profile when the app loads
@@ -56,7 +56,6 @@ export function ago(iso: string | null | undefined): string {
 /** What a ranking's chances are about: the top 3, or first place when only two or three topics are ranked. */
 export const chanceOf = (topK: number) => topK === 1 ? "chance of coming first" : `chance of top ${topK}`;
 
-export const ACTOR_LABEL: Record<Who, string> = { me: "You", claude: "Claude", import: "Import", system: "System" };
 
 export const CELL_STATUS: Record<CellStatus, { label: string; tone: string }> = {
   to_verify: { label: "To verify", tone: "" },

@@ -1,6 +1,5 @@
 // Research design: the framed question and design check, the sample-size calculator, and the field scan.
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { Badge, Empty, ErrorBox, Field, Loading, Section } from "./ui";
 import { Icon } from "./Icon";
@@ -446,8 +445,4 @@ export function FramingBadge({ code }: { code: string }) {
   if (!data) return null;
   if (!data.framed) return <Badge>Question not framed</Badge>;
   return <Badge tone={VERDICT[data.check.verdict].tone} dot title={data.verdict_note ?? undefined}>{VERDICT[data.check.verdict].label}</Badge>;
-}
-
-export function TopicLink({ code }: { code: string }) {
-  return <Link to={`/topics/${code}`} className="mono">{code}</Link>;
 }

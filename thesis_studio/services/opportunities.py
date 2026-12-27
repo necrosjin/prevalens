@@ -13,7 +13,7 @@ from datetime import date
 
 from ..db.connection import write_tx
 from .audit import diff, log_change
-from .common import Actor, NotFound, RuleViolation, clean, next_code, now_iso, row_to_dict
+from .common import Actor, NotFound, RuleViolation, clean, next_code, now_iso
 from .profile import is_plain
 
 KINDS = {"funding": "Funding or grant", "scholarship": "Scholarship or fellowship", "conference": "Conference",
