@@ -1,12 +1,15 @@
 # A finished example: three topic ideas and one choice
 
 > **What is invented and what is real.** The student, the supervisor, the topics, the scores, the costs and the time
-> plans are invented. The 13 papers are real, and so are the searches. The searches were run on 23 December 2026.
-> One paper, [Kremer and others, 2023](https://doi.org/10.3386/w31853), is a working paper: it has not been through a
-> journal's review. The novelty reason for T-001 also names a Swedish student thesis from 2026, which is not one of the 13 papers.
+> plans are invented. The 13 papers are real, and so are the searches. The searches were run on 23 December 2026, and the
+> app made the time check on 24 December 2026. This page keeps those dates and is not updated.
+>
+> One paper, [Kremer and others, 2023](https://doi.org/10.3386/w31853), is a working paper: this version has not been
+> through a journal's review. The novelty reason for T-001 also names a Swedish student thesis from 2026, which is not one of
+> the 13 papers.
 
 The invented student is doing a master's in mathematics education in South Africa. The student taught maths for four years,
-knows some Python, has 6,000 rand to spend and has until the end of October 2027.
+knows some Python, has 6,000 rand to spend and must finish by the end of October 2027. On 24 December 2026 that left 10 months.
 
 The scores were written for this example and then entered through the app's own functions. The app worked out the totals,
 the money and time checks and the text under "Why not the others". This page repeats what the app shows, and
@@ -30,7 +33,7 @@ the money and time checks and the text under "Why not the others". This page rep
 | Uses the student's skills (counts for 15) | 4.5 | 3 | 2.5 |
 | The student's interest (counts for 15) | 4 | 5 | 2.5 |
 | Impact (counts for 10) | 2.5 | 4 | 3.5 |
-| Months needed, 10 left | 9 | 12 | 7 |
+| Months needed (10 left on 24 December 2026) | 9 | 12 | 7 |
 | Cost | ZAR 1,800 to 3,000 | ZAR 3,120 to 4,680 | ZAR 200 to 300 |
 | Checks | Passed | One failed, two not settled | Passed |
 | **Outcome** | **Chosen** | Shortlisted, not chosen | Shortlisted, not chosen |
@@ -53,7 +56,7 @@ Counts for 20 of 100.
 | **3 out of 5** | **3.5 out of 5** | **1.5 out of 5** |
 | The method is not new: a 2020 paper counted mixed problems in six maths texts, and a 2026 Swedish student thesis did it for the statistics and probability problems in two books. On 23 December 2026 I searched ERIC (10 records) and OpenAlex (12 records) for mixed practice in maths textbooks, and neither showed a study of South African books. The South African textbook studies I found ask other things, such as how hard the tasks are. | A 2021 review of 50 classroom experiments found that only 6% were done in non-WEIRD countries (outside the Western, educated, industrialised, rich and democratic group). I nearly scored this higher because ERIC showed nothing for South Africa, but a second search in DOAJ on 23 December 2026 found a 2024 study with pre-service mathematics students. | Language and maths scores in South Africa have been studied with TIMSS data from 1999 and from 2015. The two studies differ on whether home language matters, which leaves a little room. I searched ERIC (9 records) and OpenAlex (35 records) on 23 December 2026. No title there, and no abstract I could search, compares 2015 with 2023. Still, the new part is mainly the newer year. |
 | Given by: Claude, accepted by the student | Given by: Claude, accepted by the student | Given by: Claude, accepted by the student |
-| Papers: [Rohrer and others, 2020](https://doi.org/10.1007/s10648-020-09516-2); [Ekol and Mlotshwa, 2022](https://doi.org/10.4102/pythagoras.v43i1.677) | Papers: [Agarwal and others, 2021](https://doi.org/10.1007/s10648-021-09595-9); [May, 2024](https://doi.org/10.4102/pythagoras.v45i1.755) | Papers: [Prinsloo and Harvey, 2018](https://doi.org/10.1007/s11165-018-9769-9); [Howie, 2003](https://doi.org/10.1080/10288457.2003.10740545) |
+| Papers: [P-0001 Rohrer and others, 2020](https://doi.org/10.1007/s10648-020-09516-2); [P-0006 Ekol and Mlotshwa, 2022](https://doi.org/10.4102/pythagoras.v43i1.677) | Papers: [P-0007 Agarwal and others, 2021](https://doi.org/10.1007/s10648-021-09595-9); [P-0009 May, 2024](https://doi.org/10.4102/pythagoras.v45i1.755) | Papers: [P-0010 Prinsloo and Harvey, 2018](https://doi.org/10.1007/s11165-018-9769-9); [P-0011 Howie, 2003](https://doi.org/10.1080/10288457.2003.10740545) |
 
 ### Publishability
 
@@ -64,7 +67,7 @@ Counts for 15 of 100.
 | **3.5 out of 5** | **3.5 out of 5** | **3 out of 5** |
 | Journals have printed this kind of count before: word problems in South African workbooks (2019) and mixed problems in six maths texts (2020). Using one publisher's books keeps the claim narrow. | The 2021 review shows that classroom studies of this kind get published and that few come from non-WEIRD countries. Four classes is small beside published trials: one maths trial on mixed practice used 54. | Journals have printed South African TIMSS studies, including the 2015 language study and a 2026 paper that already uses the 2023 data. A repeat with only a newer year would need a sharper angle. |
 | Given by: Claude, accepted by the student | Given by: Claude, accepted by the student | Given by: Claude, accepted by the student |
-| Papers: [Rohrer and others, 2020](https://doi.org/10.1007/s10648-020-09516-2); [Mostert, 2019](https://doi.org/10.4102/sajce.v9i1.655) | Papers: [Rohrer and others, 2020](https://doi.org/10.1037/edu0000367); [Agarwal and others, 2021](https://doi.org/10.1007/s10648-021-09595-9) | Papers: [Prinsloo and Harvey, 2018](https://doi.org/10.1007/s11165-018-9769-9); [Ngoveni, 2026](https://doi.org/10.1007/s44217-026-02289-w) |
+| Papers: [P-0001 Rohrer and others, 2020](https://doi.org/10.1007/s10648-020-09516-2); [P-0005 Mostert, 2019](https://doi.org/10.4102/sajce.v9i1.655) | Papers: [P-0002 Rohrer and others, 2020](https://doi.org/10.1037/edu0000367); [P-0007 Agarwal and others, 2021](https://doi.org/10.1007/s10648-021-09595-9) | Papers: [P-0010 Prinsloo and Harvey, 2018](https://doi.org/10.1007/s11165-018-9769-9); [P-0012 Ngoveni, 2026](https://doi.org/10.1007/s44217-026-02289-w) |
 
 ### Supervisor fit
 
@@ -119,7 +122,7 @@ Counts for 10 of 100.
 | **2.5 out of 5** | **4 out of 5** | **3.5 out of 5** |
 | Publishers and teachers could use the count, but the gain for pupils is uncertain. Mixed practice raised scores one month later in a trial of 54 classes, yet a year-long trial in Nigeria found no effect on the end-of-year assessment. A meta-analysis puts the benefit for maths tasks as small. | Teachers could use the answer straight away, because quizzes are cheap. A review of 222 studies found that quizzes raise achievement by a medium amount, but four classes could not settle the question for South Africa. | Schools and education departments choose the teaching language, so they could use the answer. A study of the 2015 data found that a match between home and teaching language significantly predicted maths scores, and its authors say better language proficiency would help achievement. An older study of the 1999 data found that English proficiency mattered but home language itself did not, so a clear answer would be useful. |
 | Given by: Claude, accepted by the student | Given by: Claude, accepted by the student | Given by: Claude, accepted by the student |
-| Papers: [Rohrer and others, 2020](https://doi.org/10.1037/edu0000367); [Kremer and others, 2023](https://doi.org/10.3386/w31853); [Brunmair and Richter, 2019](https://doi.org/10.1037/bul0000209) | Papers: [Agarwal and others, 2021](https://doi.org/10.1007/s10648-021-09595-9); [Yang and others, 2021](https://doi.org/10.1037/bul0000309) | Papers: [Prinsloo and Harvey, 2018](https://doi.org/10.1007/s11165-018-9769-9); [Howie, 2003](https://doi.org/10.1080/10288457.2003.10740545) |
+| Papers: [P-0002 Rohrer and others, 2020](https://doi.org/10.1037/edu0000367); [P-0003 Kremer and others, 2023](https://doi.org/10.3386/w31853); [P-0004 Brunmair and Richter, 2019](https://doi.org/10.1037/bul0000209) | Papers: [P-0007 Agarwal and others, 2021](https://doi.org/10.1007/s10648-021-09595-9); [P-0008 Yang and others, 2021](https://doi.org/10.1037/bul0000309) | Papers: [P-0010 Prinsloo and Harvey, 2018](https://doi.org/10.1007/s11165-018-9769-9); [P-0011 Howie, 2003](https://doi.org/10.1080/10288457.2003.10740545) |
 
 ## The checks
 
@@ -133,13 +136,14 @@ A check that is failed or not settled does not lower the score. It keeps the top
 | One student can finish it in the time the thesis allows | Passed. Needs 9 months; 10 left until the end of October 2027. | **Failed**. Needs 12 months; 10 left until the end of October 2027. | Passed. Needs 7 months; 10 left until the end of October 2027. |
 | The method can answer the question | Not checked. The app does not check the method for "Another subject". Ask the supervisor. | Not checked. The app does not check the method for "Another subject". Ask the supervisor. | Not checked. The app does not check the method for "Another subject". Ask the supervisor. |
 
-The student opened two sources on 23 December 2026: the [textbook files](https://www.siyavula.com/read) for T-001 and
+Two sources behind these checks are real and were opened on 23 December 2026: the [textbook files](https://www.siyavula.com/read) for T-001 and
 the [TIMSS data files](https://www.iea.nl/data-tools/repository/timss) for T-003. TIMSS is an international test of
-school maths and science. The time check above is from 24 December 2026.
+school maths and science. The time check is from
+24 December 2026.
 
 ## Why not the others
 
-The app writes this part from the scores, the checks and the reasons above.
+The app wrote this part on 24 December 2026, from the scores, the checks and the reasons above.
 
 ### T-002: Do short weekly recall quizzes help Grade 9 pupils remember algebra?
 
@@ -187,7 +191,7 @@ Choose the textbook study: it scores highest by a small margin and it passes eve
 
 - **Where the winner loses.** The quiz topic scores higher on novelty, further study, interest and impact. The textbook
   topic has the lowest impact score of the three.
-- **Why not the quizzes.** It is the student's favourite and only just behind on points. It needs 12 months and only 10 are left, and no school has agreed yet.
+- **Why not the quizzes.** It is the student's favourite and only just behind on points. It needs 12 months and the student has 10, and no school has agreed yet.
 - **Why not home language.** It is the easiest to finish, but the question has been studied with two earlier rounds of the same survey, and it uses the student's skills least.
 - **What would change it.** If two schools agreed in writing and the student had 12 months or more, the quiz topic would pass the time check and the choice would be very close.
 
@@ -245,8 +249,8 @@ Three student theses came up. Only their abstracts were read, in OpenAlex, and n
   has checked the page.
 - **It does not show a clear winner on points.** The top two are 1.5 points apart. Half a point more on novelty would put the
   quiz topic first. The time check is what separates them.
-- **It does not show that nine months is enough.** The app trusts the student's own estimate. Nobody has counted the problems in
-  the textbooks yet, so the plan depends on a small pilot.
+- **It does not show that nine months is enough.** The app trusts the student's own estimate. The number of problems
+  in the textbooks is not known here, so the plan depends on a small pilot.
 - **It does not show a check of the method.** The app has none for "Another subject".
 - **It does not replace the supervisor.** It gives the two of them something to talk about.
 
