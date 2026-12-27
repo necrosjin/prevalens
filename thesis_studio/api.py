@@ -28,7 +28,8 @@ from .research import appraisal as appraisal_tools
 from .research import design as research_design
 from .research import samplesize
 from .services import (audit, cards, decision, evidence, extraction, field, findings, framework, framing, gaps, lenses,
-                       literature, papers, plan, ranking, records, references, scoring, searches, settings, topics)
+                       literature, offline_model, papers, plan, ranking, records, references, scoring, searches,
+                       settings, topics)
 from .services.common import Actor, NotFound, RuleViolation, StudioError
 
 log = logging.getLogger("thesis_studio.api")
@@ -209,6 +210,18 @@ def create_app(db_path: str | Path, *, token: str, thesis_dir: str | Path, backu
     @route("/api/findings-table")
     def findings_table():
         return jsonify(findings.findings_table(db(), request.args.get("topic")))
+
+    @route("/api/findings-table/pick", methods=["POST"])
+    def pick_with_model():
+        return jsonify(findings.pick_with_model(db(), body().get("code") or ""))
+
+    @route("/api/offline-model")
+    def offline_status():
+        return jsonify(offline_model.status())
+
+    @route("/api/offline-model", methods=["POST"])
+    def offline_action():
+        return jsonify(offline_model.act(body().get("action") or ""))
 
     @route("/api/findings-table/abstracts", methods=["POST"])
     def get_missing_abstracts():

@@ -1,16 +1,21 @@
 """The findings table: the aim, method and findings of many papers side by side, without Claude.
 
 What the student saved comes first. Where nothing is saved, the abstract's own sentences are shown and marked as
-such: picked by section headings, else by wording, never rewritten and never stored as the student's notes.
+such: picked by section headings, else by wording, else by the optional offline model. They are never rewritten and never
+stored as the student's notes.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import sqlite3
 
 from ..config import contact_email
+from ..db.connection import write_tx
 from ..literature.http import Http, SourceError
 from ..literature.sources import ABSTRACT_FINDERS, plain_abstract
+from . import offline_model
 from .common import Actor, RuleViolation, clean, normalize_text
 from .literature import _http
 from .papers import find_papers, get_paper_row, update_paper
@@ -75,18 +80,43 @@ def split_abstract(abstract: str | None) -> dict[str, str | None]:
     return {p: " ".join(b for b in out[p] if b) or None for p in PARTS}
 
 
+def _hash(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _picks(conn: sqlite3.Connection) -> dict[tuple[int, str], dict]:
+    """What the offline model picked before, by paper and abstract: an edited abstract is read again."""
+    return {(r["paper_id"], r["abstract_hash"]): json.loads(r["picks"]) for r in conn.execute("SELECT * FROM abstract_picks")}
+
+
+def pick_with_model(conn: sqlite3.Connection, code: str) -> dict:
+    """Lets the offline model read one abstract and keeps its picks, also when it found nothing."""
+    paper = get_paper_row(conn, code)
+    text = plain_abstract(paper["abstract"])
+    if not text:
+        raise RuleViolation(f"{code} has no abstract saved.")
+    picks = offline_model.pick([s for s in _SENTENCE.split(text) if s])
+    with write_tx(conn):
+        conn.execute("INSERT OR REPLACE INTO abstract_picks (paper_id, abstract_hash, picks) VALUES (?, ?, ?)",
+                     (paper["id"], _hash(text), json.dumps(picks)))
+    return picks
+
+
 def findings_table(conn: sqlite3.Connection, topic: str | None = None) -> list[dict]:
     """One row per paper of a topic (read or not), or of the whole read library, newest first."""
-    rows = []
+    rows, picked = [], _picks(conn)
     for p in find_papers(conn, topic=topic, staged=None if topic else False, limit=200):
         saved = {"aim": p["aim"], "method": p["method"], "findings": p["key_findings"]}
         quoted = split_abstract(p["abstract"])
         row = {k: p[k] for k in ("code", "title", "authors", "year", "journal")} | {"abstract": plain_abstract(p["abstract"])}
+        by_model = picked.get((p["id"], _hash(row["abstract"]))) if row["abstract"] else None
         for part in PARTS:
-            row[part] = saved[part] or quoted[part]
-            row[f"{part}_from"] = "saved" if saved[part] else "abstract" if quoted[part] else None
+            model = " ".join((by_model or {}).get(part, []))
+            row[part] = saved[part] or quoted[part] or model or None
+            row[f"{part}_from"] = "saved" if saved[part] else "abstract" if quoted[part] else "model" if model else None
         if not row["method"] and p["study_design"]:
             row.update(method=p["study_design"], method_from="saved")
+        row["for_model"] = bool(row["abstract"]) and by_model is None and not all(row[part] for part in PARTS)
         rows.append(row)
     return rows
 

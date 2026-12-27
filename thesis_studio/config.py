@@ -81,6 +81,10 @@ HUB_JSON = _env_path("THESIS_STUDIO_HUB") or ((THESIS_DIR / "data" / "hub_data.j
 HUB_DIR = HUB_JSON.parent.parent                                # export_hub writes <dir>/data/hub_data.json
 HUB_HTML = HUB_DIR / "Thesis Hub.html"
 
+# The optional offline model (1.6 GB): downloaded once per computer, outside the data folder and its backups.
+OFFLINE_MODEL_DIR = _env_path("THESIS_STUDIO_OFFLINE_MODEL") or (
+    Path(os.environ["LOCALAPPDATA"]) / DATA_FOLDER if os.environ.get("LOCALAPPDATA") else DATA_DIR) / "offline-model"
+
 AUTO_BACKUPS_TO_KEEP = 14
 
 # Off-site backups (optional): a local clone of a private git repository, inside the backups folder.

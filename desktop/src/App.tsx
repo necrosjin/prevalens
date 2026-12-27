@@ -6,6 +6,7 @@ import type { SettingsResponse, SetupInfo } from "./api/types";
 import { setCurrency } from "./lib/format";
 import { useProfile } from "./lib/profile";
 import { SetupPage } from "./pages/Setup";
+import { FirstChoice } from "./components/offlineModel";
 import { ErrorBox } from "./components/ui";
 import { OpportunitiesPage } from "./pages/Opportunities";
 import { Dashboard } from "./pages/Dashboard";
@@ -30,9 +31,9 @@ import { WritingPage } from "./pages/Writing";
 export function App() {
   const setup = useData<SetupInfo>(["setup"], "/api/setup");
   if (setup.error) return <div className="page"><ErrorBox error={setup.error} /></div>;
-  if (setup.data && !setup.data.set_up) return <SetupPage info={setup.data} />;
+  if (setup.data && !setup.data.set_up) return <><SetupPage info={setup.data} /><FirstChoice /></>;
   if (!setup.data) return <SetupPage info={undefined} />;
-  return <Studio setup={setup} />;
+  return <><Studio setup={setup} /><FirstChoice /></>;
 }
 
 function Studio({ setup }: { setup: { data?: SetupInfo } }) {

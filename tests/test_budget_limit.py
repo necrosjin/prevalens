@@ -24,7 +24,7 @@ def _as_before_0007(conn, value: dict) -> None:
 
 def test_a_zero_budget_becomes_no_limit(db):
     _as_before_0007(db, {"amount_pkr": 0.0, "provisional": False, "note": "Old note"})
-    assert migrate(db) == [7, 8]
+    assert migrate(db) == [7, 8, 9]
     b = budget(db)
     assert b["applies"] is False and b["amount_pkr"] is None and b["note"] == "Old note"
     log = db.execute("SELECT * FROM change_log WHERE tool = 'migration 0007'").fetchall()

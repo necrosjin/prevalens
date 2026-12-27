@@ -337,6 +337,8 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .table .num { text-align: right; white-space: nowrap; }
 .table .nowrap { white-space: nowrap; }
 
+.choice { display: grid; gap: 6px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.choice:hover:not(:disabled), .choice:focus-visible { border-color: var(--accent); }
 .topic-tabs .tab { padding-left: 10px; padding-right: 10px; }
 .table.findings { table-layout: fixed; min-width: 860px; }
 .findings th:first-child { width: 24%; } .findings th:last-child { width: 58px; }

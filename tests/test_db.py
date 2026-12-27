@@ -20,7 +20,7 @@ from thesis_studio.services.setup import set_up
 
 
 def test_fresh_database_is_fully_migrated(empty_db):
-    assert current_version(empty_db) == latest_version() == 8
+    assert current_version(empty_db) == latest_version() == 9
     assert empty_db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
     assert empty_db.execute("PRAGMA foreign_keys").fetchone()[0] == 1
     assert migrate(empty_db) == []

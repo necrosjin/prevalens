@@ -7,6 +7,7 @@ import { COLOURS, MENUS, applyLook, useAction, useData } from "../lib/hooks";
 import { currency, date, pkr } from "../lib/format";
 import { useProfile } from "../lib/profile";
 import { CostBandsEditor, RankingSettingsEditor } from "../components/settingsExtra";
+import { OfflineModelSettings } from "../components/offlineModel";
 import { ProfileSettings } from "../components/profileSettings";
 
 export function SettingsPage() {
@@ -23,6 +24,7 @@ export function SettingsPage() {
     ["gate", "Feasibility gate", <Gates s={data} />],
     ["bands", "Cost bands", <CostBandsEditor s={data} />],
     ["ranking", "Ranking settings", <RankingSettingsEditor s={data} />],
+    ["model", "Offline model", <OfflineModelSettings />],
     ["appearance", "Appearance and OpenAlex", <div className="grid grid-2"><Appearance s={data} /><OpenAlex s={data} /></div>],
   ];
   const go = (id: string) => document.getElementById(`set-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });

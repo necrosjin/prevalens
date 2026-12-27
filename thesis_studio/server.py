@@ -24,6 +24,7 @@ from .dataio.backup import auto_backup
 from .dataio.hub_export import export_hub
 from .dataio.hub_import import import_hub, is_empty
 from .db import connect, open_database
+from .services import offline_model
 
 log = logging.getLogger("thesis_studio")
 STATIC_DIR = config.STUDIO_DIR / "desktop" / "dist"
@@ -116,7 +117,9 @@ def main(argv: list[str] | None = None) -> int:
 
     log.info("Listening on 127.0.0.1:%s", port)
     print(f"THESIS_STUDIO_READY {port}", flush=True)
+    offline_model.resume()
     server.serve_forever()
+    offline_model.stop()
     log.info("Server stopped")
     return 0
 

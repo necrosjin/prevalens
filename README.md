@@ -170,6 +170,19 @@ records: no topics, papers, searches, scores or decisions.
 Field packs live in `thesis_studio/research/packs/`; the [README there](thesis_studio/research/packs/README.md) explains how to
 add one.
 
+### The offline model (optional)
+
+On the first start the app asks whether to download a small offline model (1.6 GB) or to use the app manually. The model
+fills blanks in the findings table: it reads an abstract on your computer and names the sentences that hold the aim, method
+and findings, so the table always quotes the abstract. In our small test (48 English abstracts, 144 boxes) the word rules
+alone got 98 boxes right, 12 wrong and left 34 blank; with the model it was 121, 18 and 5. Check what it picks.
+
+It needs 64-bit Windows, about 2.1 GB of disk space for the download and 3 GB of free memory while it
+works, and takes about 10 to 15 seconds a paper on an ordinary laptop. You can add or remove it in **Settings > Offline model**. The model is
+[MiniCPM5-2B](https://huggingface.co/openbmb/MiniCPM5-2B-GGUF) (Apache 2.0), run by
+[llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT); both are pinned and checked before use. They are kept in
+`%LOCALAPPDATA%\Prevalens\offline-model` (`THESIS_STUDIO_OFFLINE_MODEL` names another folder).
+
 ## Connect Claude Desktop (MCP)
 
 Prevalens includes an MCP server, so a chat in [Claude Desktop](https://claude.ai/download) can read and write
@@ -327,6 +340,8 @@ backup --routine | backup-status | history`.
 - The app contacts only the paper databases it searches or counts in (OpenAlex and Crossref, and for the four science
   fields also Europe PMC and PubMed), with your query (or the DOI or title of a
   paper whose abstract you ask it to look up) and, if you gave one, your contact email.
+- If you choose the offline model, it is downloaded once from Hugging Face and GitHub. After that it works without the
+  internet, and no abstract leaves your computer.
 - With Claude Desktop connected, what Claude reads from the database is sent to Anthropic as part of your chat,
   like anything else you share in a chat.
 - Off-site backups go only to a repository you choose. Keep it private.

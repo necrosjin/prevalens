@@ -77,11 +77,16 @@ export interface AddPaperResult {
   code?: string; title?: string; message?: string; matches?: string; filled?: string[]; gaps_added?: string[];
 }
 
-type FindingsSource = "saved" | "abstract" | null;
+type FindingsSource = "saved" | "abstract" | "model" | null;
 export interface FindingsRow {
   code: string; title: string; authors: string | null; year: number | null; journal: string | null; abstract: string | null;
   aim: string | null; method: string | null; findings: string | null;
   aim_from: FindingsSource; method_from: FindingsSource; findings_from: FindingsSource;
+  for_model: boolean;
+}
+export interface OfflineModel {
+  supported: boolean; choice: "download" | "manual" | null; error: string | null;
+  state: "ready" | "downloading" | "absent"; done: number; total: number;
 }
 export interface FoundPaper {
   title: string; doi?: string; pmid?: string; openalex_id?: string; authors?: string; year?: number; journal?: string;
