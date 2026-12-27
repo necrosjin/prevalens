@@ -5,7 +5,7 @@ import type { PickReport, RankingResult, Snapshot } from "../api/types";
 import { Badge, Empty, ErrorBox, Loading, Meter, PageHeader, Section } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { ConfidenceBadge } from "../components/gaps";
-import { ROLE_LABEL, dateTime, pkr, pkrRange, score, titleCase } from "../lib/format";
+import { ROLE_LABEL, chanceOf, dateTime, pkr, pkrRange, score, titleCase } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
 import { METHOD_NOT_CHECKED, supervisorName, useProfile } from "../lib/profile";
 
@@ -22,7 +22,7 @@ export function RankingPage() {
   if (error || !r) return <div className="page"><ErrorBox error={error} /></div>;
   return (
     <div className="page">
-      <PageHeader kicker="Topics · Ranking" title="The best three, and why"
+      <PageHeader kicker="Topics · Ranking" title={r.finalists.length > 3 ? "The best three, and why" : "Your topics, ranked"}
         subtitle={<>Weights: {r.weight_set.name} <Badge tone={r.weight_set.status === "approved" ? "tone-ok" : "tone-warn"}>
           {r.weight_set.status === "approved" ? "approved" : "proposal"}</Badge> · {r.params.runs.toLocaleString("en-US")} simulated
           weightings · {r.budget.applies === false ? "no budget limit" : r.budget.amount_pkr === null ? "no budget set" : <>budget {pkr(r.budget.amount_pkr)}{r.budget.provisional ? " (provisional)" : ""}</>}</>}
@@ -33,7 +33,7 @@ export function RankingPage() {
       {plain && <div className="callout warn small" style={{ marginBottom: 12 }}>{METHOD_NOT_CHECKED}</div>}
       <FinalThree r={r} />
       <Judgement r={r} />
-      <Section title="Robust ranking" aside="ordered by the chance of staying in the top 3">
+      <Section title="Robust ranking" aside={r.ranked.length > 1 ? `ordered by the ${chanceOf(r.params.top_k)}` : undefined}>
         {r.ranked.length ? <RankTable r={r} /> : (
           <Empty title="Nothing can be ranked yet">A topic is ranked once it passes every gate check{plain ? " and" : ","} every weighted criterion is scored{plain ? "" : " and its design can answer its question"}.</Empty>
         )}
@@ -109,6 +109,7 @@ function FinalThree({ r }: { r: RankingResult }) {
 
 function PickCard({ p }: { p: PickReport }) {
   const profile = useProfile();
+  const help = profile?.plain && p.slot === "ambitious" ? "The highest upside: novelty, publishability, further study" : SLOT_HELP[p.slot];
   return (
     <div className={`card pick-card slot-${p.slot}`}>
       <div className="pick-head">
@@ -117,15 +118,16 @@ function PickCard({ p }: { p: PickReport }) {
       </div>
       <h3 className="card-title pick-title"><Link to={`/topics/${p.code}`}>{p.title}</Link></h3>
       {p.research_question && <div className="small ink-2 clamp-3">{p.research_question}</div>}
-      <div className="tiny muted">{profile?.plain && p.slot === "ambitious" ? "The highest upside: novelty, publishability, further study" : SLOT_HELP[p.slot]}</div>
+      {help && <div className="tiny muted">{help}</div>}
       <div className="pick-stats">
         <div><span className="kicker">Combined</span><strong>{p.combined != null ? Math.round(p.combined * 100) : "—"}</strong></div>
         <div><span className="kicker">Risk</span><strong>{Math.round(p.risk_index * 100)}%</strong></div>
         <div><span className="kicker">Confidence</span><ConfidenceBadge level={p.confidence} /></div>
       </div>
+      <div className="small ink-2">{p.standing}</div>
       {p.why.length > 0 && (
         <div className="pick-why">
-          <div className="kicker">Why it won</div>
+          <div className="kicker">Strongest points</div>
           <ul>{p.why.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
       )}
@@ -240,7 +242,7 @@ function RankTable({ r }: { r: RankingResult }) {
       <table className="table">
         <thead><tr>
           <th>#</th><th>Topic</th><th className="num">Weighted</th><th className="num">Expected</th>
-          <th style={{ width: 170 }}>Chance of top 3</th><th className="num">Likely rank</th><th>Confidence</th><th>Notes</th>
+          {r.ranked.length > 1 && <th style={{ width: 170 }}>{titleCase(chanceOf(r.params.top_k))}</th>}<th className="num">Likely rank</th><th>Confidence</th><th>Notes</th>
         </tr></thead>
         <tbody>
           {r.ranked.map((x) => (
@@ -249,7 +251,7 @@ function RankTable({ r }: { r: RankingResult }) {
               <td><div>{x.title}</div><div className="small muted mono">{x.code}{x.cell ? ` · ${x.cell}` : ""}</div></td>
               <td className="num">{score(x.point_score)}</td>
               <td className="num">{score(x.expected_score)}<div className="tiny muted">{score(x.score_p05, 0)}–{score(x.score_p95, 0)}</div></td>
-              <td><div className="row"><div style={{ flex: 1 }}><Meter value={x.p_top * 100} /></div><span className="small strong" style={{ width: 38, textAlign: "right" }}>{Math.round(x.p_top * 100)}%</span></div></td>
+              {x.p_top !== null && <td><div className="row"><div style={{ flex: 1 }}><Meter value={x.p_top * 100} /></div><span className="small strong" style={{ width: 38, textAlign: "right" }}>{Math.round(x.p_top * 100)}%</span></div></td>}
               <td className="num">{x.rank_p05 === x.rank_p95 ? x.rank_p05 : `${x.rank_p05}–${x.rank_p95}`}</td>
               <td><ConfidenceBadge level={x.confidence.label} /></td>
               <td className="small">
@@ -291,13 +293,14 @@ function Snapshots() {
     <Section title="Saved rankings" aside="how the order changed over time">
       <div className="table-wrap">
         <table className="table">
-          <thead><tr><th>When</th><th>Label</th><th>Top 3</th><th>Final three</th></tr></thead>
+          <thead><tr><th>When</th><th>Label</th><th>First three, in order</th><th>Final three</th></tr></thead>
           <tbody>
             {data.map((s) => (
               <tr key={s.id}>
                 <td className="nowrap">{dateTime(s.run_at)}</td>
                 <td>{s.label ?? <span className="muted">—</span>}</td>
-                <td className="mono small">{s.top.join(", ") || "—"}</td>
+                <td className="small"><span className="mono">{s.top.join(", ") || "—"}</span>
+                  {s.top.length > 1 && <div className="tiny muted">by {chanceOf(s.top_k)}</div>}</td>
                 <td className="mono small">{s.final_three.join(", ") || "—"}</td>
               </tr>
             ))}
@@ -314,10 +317,11 @@ function HowItWorks({ r }: { r: RankingResult }) {
     ["Gate", "Only topics that pass every feasibility check, with every weighted criterion scored and minimum scores met."],
     ["Weighted score", "Each criterion scored 0–5, weighted, out of 100."],
     ["Confidence", "From the papers behind each score (systematic reviews count double, preprints half, older papers less), your review, and for novelty a disconfirmation search."],
-    ["Robustness", `${r.params.runs.toLocaleString("en-US")} runs vary every weight by up to ±${Math.round(r.params.weight_jitter * 100)}% and every score by its confidence (high ±${r.params.spread.high}, medium ±${r.params.spread.medium}, low ±${r.params.spread.low}). The order is the chance of staying in the top 3.`],
+    ["Robustness", `${r.params.runs.toLocaleString("en-US")} runs vary every weight by up to ±${Math.round(r.params.weight_jitter * 100)}% and every score by its confidence (high ±${r.params.spread.high}, medium ±${r.params.spread.medium}, low ±${r.params.spread.low}). The order is the ${chanceOf(r.params.top_k)}.${r.params.top_k === 1
+      ? " With three ranked topics or fewer, every topic is always in the top 3, so that chance would say nothing." : ""}`],
     ["Finalists", `Up to ${r.params.finalists_max} ranked topics whose scores you have all reviewed.`],
-    ["Your judgement", `Head-to-head comparisons of the finalists, ${Math.round((1 - r.params.model_share) * 100)}% of the combined score, with a check for contradictions.`],
-    ["The final three", `Safe, ambitious and balanced${plain ? "" : ", never two from the same disease-map cell or pathogen"}.`],
+    ["Your judgement", `Head-to-head comparisons of the finalists, ${Math.round((1 - r.params.model_share) * 100)}% of the combined score, with a check for contradictions when three or more are compared.`],
+    ["The final three", `With four or more finalists: safe, ambitious and balanced${plain ? "" : ", never two from the same disease-map cell or pathogen"}. With exactly three, all three are shown, highest combined score first.`],
   ];
   return (
     <details style={{ marginTop: 34 }}>
@@ -325,7 +329,7 @@ function HowItWorks({ r }: { r: RankingResult }) {
       <div className="card stack" style={{ marginTop: 12 }}>
         {steps.map(([name, text], i) => (
           <div key={name} className="row top">
-            <span className="serif" style={{ fontSize: 20, color: "var(--accent)", width: 22 }}>{i + 1}</span>
+            <span className="serif" style={{ fontSize: 20, color: "var(--accent)", width: 22, flexShrink: 0 }}>{i + 1}</span>
             <div><div className="strong">{name}</div><div className="small ink-2">{text}</div></div>
           </div>
         ))}

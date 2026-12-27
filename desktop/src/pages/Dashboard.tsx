@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import type { Change, Framework, RankingResult, Status, TopicRow } from "../api/types";
 import { Badge, ErrorBox, Field, Loading, Modal } from "../components/ui";
 import { Icon } from "../components/Icon";
-import { GATE, TOPIC_STATUS, ago, date, pkr, score, tierTone, titleCase } from "../lib/format";
+import { GATE, TOPIC_STATUS, ago, chanceOf, date, pkr, score, tierTone, titleCase } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
 import { useProfile } from "../lib/profile";
 
@@ -111,7 +111,7 @@ export function Dashboard() {
                 ) : (
                   <>
                     {rk.data.final_three.ready ? (
-                      <div className="callout small">Final three: {rk.data.final_three.picks.map((p, i) => (
+                      <div className="callout small">{rk.data.finalists.length > 3 ? "Final three" : "Your three finalists, by combined score"}: {rk.data.final_three.picks.map((p, i) => (
                         <span key={p.code}>{i > 0 && " · "}<strong>{titleCase(p.slot)}</strong> <Link to={`/topics/${p.code}`}>{p.code}</Link></span>
                       ))}{!rk.data.final_three.uses_your_judgement && " (your head-to-head comparisons still to do)"}</div>
                     ) : (
@@ -125,7 +125,8 @@ export function Dashboard() {
                             <span className="dash-topic-title">{t.title}</span>
                             <span className="tiny muted">{t.code}{t.cell ? ` · ${t.cell}` : ""} · weighted {score(t.point_score)}</span>
                           </span>
-                          <span className="dash-topic-side"><strong>{Math.round(t.p_top * 100)}%</strong><span className="tiny muted">chance of top 3</span></span>
+                          {t.p_top !== null && <span className="dash-topic-side"><strong>{Math.round(t.p_top * 100)}%</strong>
+                            <span className="tiny muted">{chanceOf(rk.data.params.top_k)}</span></span>}
                         </Link>
                       ))}
                     </div>

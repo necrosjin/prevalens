@@ -69,7 +69,7 @@ def test_ranking_on_the_database(world, db):
     report = r["final_three"]["report"]
     assert {p["slot"] for p in report} == {"safe", "ambitious", "balanced"}
     top = next(p for p in report if p["code"] == "T-005")
-    assert any("simulated weightings" in w for w in top["why"])
+    assert "simulated weightings" in top["standing"]
     assert any("Fills a gap named by 1 paper" in w for w in top["why"])
     assert top["key_papers"][0]["role"] == "names_gap"
     assert top["questions_for_supervisor"] and any("budget ceiling" in q for q in top["questions_for_supervisor"])

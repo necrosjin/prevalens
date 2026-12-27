@@ -11,6 +11,7 @@ items, or every lens item of one topic shared by the other:
   ambitious  highest upside among the rest;
   balanced   best combined score among the rest.
 If a slot can only be filled by a topic in the same area, that is said out loud.
+With exactly three finalists nothing is chosen: they are first, second and third by combined score.
 """
 from __future__ import annotations
 
@@ -97,6 +98,10 @@ def pick_three(cands: list[Candidate]) -> list[dict]:
         picks.append({"slot": slot, "code": best.code, "conflict": None if ok else conflict(best)})
         chosen.append(best)
 
+    if len(cands) == 3:
+        for slot, c in zip(("first", "second", "third"), by_combined):
+            take(slot, [c], key=None)
+        return picks
     n_low = max(1, math.ceil(len(cands) / 3))
     low_risk = sorted(cands, key=lambda c: (c.risk, -c.combined, c.code))[:n_low]
     take("safe", low_risk, key=lambda c: (-c.combined, c.code))

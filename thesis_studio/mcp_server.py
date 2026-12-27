@@ -143,11 +143,12 @@ R5. scan_field shows who works on a topic (groups in {country}, researchers abro
    and report every disagreement flag. If other sources contradict the OpenAlex signal, mark it with
    dispute_novelty_signal and the reason. Consensus, Elicit and Wiley cannot be queried by the app: search them
    in the chat, add what you find with add_papers (source_tool naming the source), and log the search.
-9. Ranking: get_rankings (robust order: chance of staying top 3 over 10,000 simulated weightings and
-   score errors, with confidence), run_sensitivity (what single change would move a topic) and
-   get_final_three (safe, ambitious, balanced, with reasons, risks and questions for {the_supervisor}). Only
-   topics whose scores {student} has reviewed can reach the final three; head-to-head judgements of the
-   finalists are made in the app.
+9. Ranking: get_rankings (robust order: chance of staying in the top 3, or in first place when two or three
+   topics are ranked, over 10,000 simulated weightings and score errors, with confidence), run_sensitivity
+   (what single change would move a topic) and get_final_three (safe, ambitious, balanced, with strongest
+   points, risks and questions for {the_supervisor}). With exactly three finalists nothing was chosen: they are
+   first, second and third, so never call them the best three. Only topics whose scores {student} has reviewed
+   can reach the final three; head-to-head judgements of the finalists are made in the app.
    get_rankings also lists 'provisional' topics: held back only by open items (gate checks undecided, question
    not framed, criteria unscored), with their score over the criteria scored so far and the range the full
    score could reach. Present them as interim; they never become finalists. Over a provisional budget the
@@ -200,11 +201,13 @@ How to work (agreed; follow it):
 9. Opportunities: record funding, scholarships, conferences and calls you find with add_opportunity (link and
    deadline from the provider's own page) and link them to topics. Secured funding linked to a topic raises its
    budget ceiling, but only the student marks funding secured. Draft each topic's outputs plan with set_outputs_plan.
-10. Ranking: get_rankings (chance of staying top 3 over 10,000 simulated weightings and score errors, with
-   confidence), run_sensitivity (what single change would move a topic) and get_final_three (safe, ambitious,
-   balanced, with reasons, risks and questions for {the_supervisor}). Only topics whose scores {student} has reviewed
-   can reach the final three; head-to-head judgements of the finalists are made in the app. 'provisional' topics are
-   held back only by open items: present them as interim. No ranking says that a method is sound.
+10. Ranking: get_rankings (chance of staying in the top 3, or in first place when two or three topics are ranked,
+   over 10,000 simulated weightings and score errors, with confidence), run_sensitivity (what single change would
+   move a topic) and get_final_three (safe, ambitious, balanced, with strongest points, risks and questions for
+   {the_supervisor}). With exactly three finalists nothing was chosen: they are first, second and third, so never
+   call them the best three. Only topics whose scores {student} has reviewed can reach the final three; head-to-head
+   judgements of the finalists are made in the app. 'provisional' topics are held back only by open items: present
+   them as interim. No ranking says that a method is sound.
 
 Codes: topics T-001, papers P-0001, research gaps G-0001, searches S-001, decisions D-001.
 """
@@ -638,9 +641,11 @@ def build_server(db_path: str | Path) -> MCPServer:
 
     @server.tool(annotations=READ)
     def get_rankings() -> dict[str, Any]:
-        """The robust ranking: for each rankable topic its weighted score, expected score and chance of
-        staying in the top 3 over 10,000 simulated weightings and score errors, its likely rank range,
-        and its confidence. 'provisional' lists topics held back only by open items (gate checks undecided,
+        """The robust ranking: for each rankable topic its weighted score, expected score, its chance over 10,000
+        simulated weightings and score errors, its likely rank range, and its confidence. 'chance_of' says what the
+        chance is of: staying in the top 3, or in first place when two or three topics are ranked (all of them are
+        always in the top 3). With one ranked topic there is no chance to give.
+        'provisional' lists topics held back only by open items (gate checks undecided,
         criteria unscored, or in health and biology fields the question not framed): their score over the criteria
         scored so far, renormalised,
         and the range the full score could reach, with what still blocks them. They are an interim view and
@@ -649,9 +654,11 @@ def build_server(db_path: str | Path) -> MCPServer:
             r = ranking_svc.compute(conn, report=False)
             return {
                 "weights": r["weight_set"],
+                "chance_of": ranking_svc.place(r) if len(r["ranked"]) > 1 else None,
                 "ranked": [{"position": x["position"], "code": x["code"], "title": x["title"],
                             "point_score": round(x["point_score"], 1), "expected_score": round(x["expected_score"], 1),
-                            "chance_top_3": round(x["p_top"], 3), "likely_rank": f"{x['rank_p05']}-{x['rank_p95']}",
+                            "chance": None if x["p_top"] is None else round(x["p_top"], 3),
+                            "likely_rank": f"{x['rank_p05']}-{x['rank_p95']}",
                             "confidence": x["confidence"]["label"], "unreviewed": x["unreviewed"],
                             "novelty_flag": x["novelty_flag"]} for x in r["ranked"]],
                 "provisional": [{"position": x["position"], "code": x["code"], "title": x["title"], "provisional": True,
@@ -669,24 +676,29 @@ def build_server(db_path: str | Path) -> MCPServer:
     @server.tool(annotations=READ)
     def run_sensitivity(topic: str | None = Field(default=None, description="Limit to one topic code")) -> dict[str, Any]:
         """What would change the ranking: for each rankable topic, the single weight or score change that
-        would move it into or out of the top 3, with the simulation settings and confidence behind it."""
+        would move it into or out of the top 3, or of first place when two or three topics are ranked ('chance_of'
+        says which), with the simulation settings and confidence behind it."""
         with session() as conn:
             r = ranking_svc.compute(conn, report=False)
             rows = [x for x in r["ranked"] if topic is None or x["code"] == topic.strip().upper()]
             return {
                 "settings": r["params"],
-                "topics": [{"code": x["code"], "chance_top_3": round(x["p_top"], 3), "chance_first": round(x["p_first"], 3),
+                "chance_of": ranking_svc.place(r) if len(r["ranked"]) > 1 else None,
+                "topics": [{"code": x["code"], "chance": None if x["p_top"] is None else round(x["p_top"], 3),
+                            "chance_first": None if x["p_first"] is None else round(x["p_first"], 3),
                             "score_range_90": [round(x["score_p05"], 1), round(x["score_p95"], 1)],
                             "confidence": {k: {"level": v["level"], "why": v["reasons"]}
                                            for k, v in x["confidence"]["by_criterion"].items()},
-                            "what_would_change_it": [ranking_svc.tip_text(t, r["labels"]) for t in r["tipping"].get(x["code"], [])]}
+                            "what_would_change_it": [ranking_svc.tip_text(t, r) for t in r["tipping"].get(x["code"], [])]}
                            for x in rows],
             }
 
     @server.tool(annotations=READ)
     def get_final_three() -> dict[str, Any]:
-        """The recommended three topics (safe, ambitious, balanced) with why each won, risks, cost,
-        key papers, what would change it, and questions for the supervisor. If not ready, says what is missing
+        """The final three topics, highest combined score first, each with where it stands, its strongest points ('why'),
+        risks, cost, key papers, what would change it, and questions for the supervisor. With four or more finalists
+        they are a choice: safe, ambitious, balanced. With exactly three finalists nothing was chosen: they are first,
+        second and third, so do not call them the best three or recommended. If not ready, says what is missing
         (e.g. fewer than 3 rankable topics, or scores the student has not reviewed)."""
         with session() as conn:
             r = ranking_svc.compute(conn)

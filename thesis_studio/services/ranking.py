@@ -1,11 +1,12 @@
 """Runs the ranking engine on the database: builds the engine's inputs, adds the student's head-to-head
-comparisons, and writes the report for the final three (why it won, risks, cost and samples, key
-papers, what would change it, questions for the supervisor)."""
+comparisons, and writes the report for the final three (where it stands, its strongest points, risks, cost
+and samples, key papers, what would change it, questions for the supervisor)."""
 from __future__ import annotations
 
 import copy
 import hashlib
 import sqlite3
+from dataclasses import replace
 from datetime import date
 
 from ..db.connection import write_tx
@@ -23,7 +24,8 @@ from .topics import gate_status, get_topic_row, topic_cost
 DEFAULT_QUALITY = {"low": 1.0, "moderate": 0.8, "high": 0.5, "unappraised": 1.0}
 DEFAULT_RESEARCH_RULES = {"require_framing": True}
 ROLE_ORDER = ("names_gap", "supports_need", "method", "prior_work", "against", "context")
-SLOT_TEXT = {"safe": "Safe", "ambitious": "Ambitious", "balanced": "Balanced"}
+SLOT_TEXT = {"safe": "Safe", "ambitious": "Ambitious", "balanced": "Balanced",
+             "first": "First", "second": "Second", "third": "Third"}
 
 
 # ------------------------------------------------------------------ inputs
@@ -139,6 +141,7 @@ def _compute(conn: sqlite3.Connection, *, report: bool) -> dict:
         "SELECT code, title FROM topics WHERE archived = 0 AND status = 'dropped' ORDER BY code")]
     result["comparisons"] = [{"a": a, "b": b, **v} for (a, b), v in comps.items()
                              if a in result["finalists"] and b in result["finalists"]]
+    params = replace(params, top_k=result["params"]["top_k"])        # the number used, so the hash stands for these results
     result["inputs_hash"] = hashlib.sha256(dumps({"inputs": [repr(i) for i in inputs], "params": repr(params),
                                                   "comparisons": sorted(comps)}).encode()).hexdigest()[:16]
     result["budget"] = budget(conn)
@@ -148,9 +151,15 @@ def _compute(conn: sqlite3.Connection, *, report: bool) -> dict:
 
 
 # ------------------------------------------------------------------ the report for each pick
-def tip_text(tip: dict, labels: dict) -> str:
-    name = labels.get(tip["criterion"], tip["criterion"])
-    effect = "Drops out of the top 3" if tip["effect"] == "leaves the top" else "Enters the top 3"
+def place(result: dict) -> str:
+    """What the chances and the tipping points of this ranking are about."""
+    k = result["params"]["top_k"]
+    return "first place" if k == 1 else f"the top {k}"
+
+
+def tip_text(tip: dict, result: dict) -> str:
+    name = result["labels"].get(tip["criterion"], tip["criterion"])
+    effect = f"{'Drops out of' if tip['effect'] == 'leaves the top' else 'Moves into'} {place(result)}"
     if tip["kind"] == "weight":
         move = "falls to" if tip["direction"] == "down" else "rises to"
         return f"{effect} if the {name} weight {move} {tip['threshold']:g} (now {tip['current']:g})."
@@ -179,14 +188,15 @@ def pick_report(conn: sqlite3.Connection, result: dict, pick: dict) -> dict:
 
     contribs = sorted(row["contributions"].items(), key=lambda kv: -kv[1])
     why = [f"{labels.get(k, k)}: {v:.1f} of {weights[k]:.0f} points" for k, v in contribs[:3]]
-    why.insert(0, f"In the top 3 in {row['p_top'] * 100:.0f}% of 10,000 simulated weightings; expected score "
-                  f"{row['expected_score']:.1f} (weighted score {row['point_score']:.1f}).")
+    standing = (f"Expected score {row['expected_score']:.1f} (weighted score {row['point_score']:.1f})."
+                + (f" In {place(result)} in {row['p_top'] * 100:.0f}% of 10,000 simulated weightings."
+                   if row["p_top"] is not None else ""))
     gaps_named = [e for e in ev if e["role"] == "names_gap"]
     if gaps_named:
         why.append(f"Fills a gap named by {len({e['code'] for e in gaps_named})} paper(s): "
                    + "; ".join(sorted({e['gap_text'] or e['title'] for e in gaps_named})[:2]))
     if row.get("judgement_part") is not None:
-        why.append(f"Your head-to-head judgements put it at {row['judgement_part'] * 100:.0f}% of your favourite.")
+        standing += f" Your head-to-head judgements put it at {row['judgement_part'] * 100:.0f}% of your favourite."
 
     risks = []
     values = {r["criterion_key"]: r["value"] for r in conn.execute(
@@ -219,7 +229,7 @@ def pick_report(conn: sqlite3.Connection, result: dict, pick: dict) -> dict:
     if metrics and (metrics["counts"].get("preprints_recent") or 0) > 0:
         risks.append(f"{metrics['counts']['preprints_recent']} recent preprint(s) on the topic: others may be working on it.")
     if pick.get("conflict"):
-        risks.append(f"Overlaps another pick ({pick['conflict']}).")
+        risks.append(f"Overlaps another of the three ({pick['conflict']}).")
 
     key_papers = sorted(ev, key=lambda e: (ROLE_ORDER.index(e["role"]) if e["role"] in ROLE_ORDER else 9, -(e["year"] or 0)))
     seen, papers = set(), []
@@ -266,15 +276,15 @@ def pick_report(conn: sqlite3.Connection, result: dict, pick: dict) -> dict:
 
     return {
         "slot": pick["slot"], "slot_label": SLOT_TEXT.get(pick["slot"], pick["slot"]), "code": code, "title": t["title"],
-        "research_question": framing.question(conn, t), "why": why, "risks": risks or ["No major risk flagged."],
+        "research_question": framing.question(conn, t), "standing": standing, "why": why, "risks": risks or ["No major risk flagged."],
         "cost": {"low_pkr": cost["low_pkr"], "high_pkr": cost["high_pkr"], "band": cost["band"], "basis": cost["basis"]},
         "samples": {"availability": t["sample_availability"], "source": t["sample_source"], "cost_per_sample_pkr": t["sample_cost_pkr"]},
         "key_papers": papers,
         "outputs": [{k: o[k] for k in ("kind", "kind_label", "title", "target", "due", "status")} for o in outputs],
         "opportunities": [{k: o[k] for k in ("code", "title", "kind_label", "status", "deadline", "amount_pkr")}
                           for o in opps],
-        "what_would_change_it": [tip_text(x, labels) for x in result["tipping"].get(code, [])][:5]
-                                or ["No single change of one weight or one score moves it out of the top 3."],
+        "what_would_change_it": [tip_text(x, result) for x in result["tipping"].get(code, [])][:5]
+                                or [f"No single change of one weight or one score moves it into or out of {place(result)}."],
         "questions_for_supervisor": questions[:5],
         "risk_index": row["risk"]["value"], "confidence": row["confidence"]["label"], "combined": row.get("combined"),
     }
@@ -327,6 +337,7 @@ def list_snapshots(conn: sqlite3.Connection, limit: int = 50) -> list[dict]:
         d = dict(r)
         res = loads(d.pop("results"))
         d["params"] = loads(d["params"])
+        d["top_k"] = d["params"].get("top_k", 3)            # what the order was: chance of the top 3, or of first place
         d["top"] = [x["code"] for x in res["ranked"][:3]]
         d["final_three"] = [p["code"] for p in res["final_three"]["picks"]]
         out.append(d)

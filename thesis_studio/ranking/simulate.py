@@ -1,4 +1,5 @@
-"""Robustness: how often each topic stays in the top 3 when the weights and the scores are uncertain.
+"""Robustness: how often each topic stays in the top k (3, or 1 with few topics) when the weights and the
+scores are uncertain.
 
 Each run varies every weight by up to ±30% (then rescales to 100) and every score by a triangular error
 whose width depends on that score's confidence (high ±0.5, medium ±1, low ±1.5), clipped to 0–5.

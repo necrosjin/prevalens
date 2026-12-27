@@ -98,10 +98,10 @@ Every criterion has a 0–5 rubric (stored in the database, editable in Settings
 4. **Eligibility.** Ranked only if every gate check passes, every active criterion is scored, and minimum scores are met.
 5. **Score.** Weighted sum out of 100: Σ wᵢ · sᵢ / 5 with weights normalised to 100.
 6. **Confidence.** Per score from weighted evidence, your review, a logged disconfirmation search (for novelty) and signal disagreement → High / Medium / Low. Topic confidence is weight-averaged.
-7. **Robustness.** 10,000 seeded simulation runs vary each weight by ±30% (renormalised) and each score by its confidence (High ±0.5, Medium ±1, Low ±1.5, clipped to 0–5). Output: expected score, chance of top 3, chance of #1, 90% rank range, plus one-at-a-time tipping points.
-8. **Your judgement.** Finalists (top 6–8 by chance of top 3, scores reviewed) are compared in pairs on a 5-point scale. AHP priorities by geometric mean with a consistency ratio. Combined score = 0.6 × model + 0.4 × you (editable). Disagreements are shown.
-9. **Picking the 3.** Risk index from cost against budget, sample access, dependence on outside labs or data, and timeline. Best combined score in the safe, balanced and ambitious slots, with no shared pathogen or cell.
-10. **Report.** For each winner: why it won, risks, cost and samples, key papers, tipping points, questions for the supervisor. Printable to PDF.
+7. **Robustness.** 10,000 seeded simulation runs vary each weight by ±30% (renormalised) and each score by its confidence (High ±0.5, Medium ±1, Low ±1.5, clipped to 0–5). Output: expected score, chance of top 3, chance of #1, 90% rank range, plus one-at-a-time tipping points. With three ranked topics or fewer all are always in the top 3, so the order, the chance shown and the tipping points use first place instead (`params.top_k` = 1); one topic alone gets no chance.
+8. **Your judgement.** Finalists (top 6–8 by chance of top 3, scores reviewed) are compared in pairs on a 5-point scale. AHP priorities by geometric mean with a consistency ratio (from three topics up: one pair cannot contradict itself). Combined score = 0.6 × model + 0.4 × you (editable). Disagreements are shown.
+9. **Picking the 3.** Risk index from cost against budget, sample access, dependence on outside labs or data, and timeline. Best combined score in the safe, balanced and ambitious slots, with no shared pathogen or cell, shown highest combined score first. Exactly three finalists are no choice: they are shown as first, second and third.
+10. **Report.** For each of the three: where it stands, its strongest points, risks, cost and samples, key papers, tipping points, questions for the supervisor. Printable to PDF.
 
 Optional: Settings can derive weights from pairwise comparisons of the criteria (same AHP code).
 

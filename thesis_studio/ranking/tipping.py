@@ -1,8 +1,8 @@
 """What would change the ranking: one change at a time, everything else fixed.
 
 Weight tipping: how far one criterion's weight has to move (others rescaled to 100) before a topic
-enters or leaves the top 3. Score tipping: the smallest change to one of its own scores (in steps of
-0.5) that does the same.
+enters or leaves the top k (3, or 1 with few topics). Score tipping: the smallest change to one of its
+own scores (in steps of 0.5) that does the same.
 """
 from __future__ import annotations
 

@@ -8,12 +8,16 @@
 3. Weighted score out of 100 (score.py).
 4. Robustness: simulation over uncertain weights and scores (simulate.py).
 5. Tipping points: what single change would move a topic in or out of the top 3 (tipping.py).
+   With three ranked topics or fewer, all are always in the top 3, so steps 4 to 6 look at first place instead
+   (params.top_k in the result says which).
 6. Finalists: eligible topics whose scores the student has all reviewed, best chance of the top 3 first.
 7. The student's head-to-head judgements of the finalists (ahp.py), blended 60/40 with the model.
 8. The final three: safe, ambitious, balanced, never from the same area: cell, pathogen, or the same lens items (portfolio.py).
+   Exactly three finalists are no choice: they are shown as first, second and third.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Mapping
 
 import numpy as np
@@ -99,6 +103,8 @@ def rank(topics: list[TopicInput], p: Params, comparisons: Mapping[tuple[str, st
                             "contributions": contributions(values, weights)}
 
     codes = sorted(rows)
+    if len(codes) <= p.top_k:       # every topic is always in the top 3, which says nothing: look at first place
+        p = replace(p, top_k=1)
     by_code = {t.code: t for t in topics}
     # The interim view: topics held back only by open items, best current score first. They never enter the
     # simulation, the finalists or the final three, which still need every check passed and every score in.
@@ -115,11 +121,13 @@ def rank(topics: list[TopicInput], p: Params, comparisons: Mapping[tuple[str, st
         sim = simulate(codes, values, spreads, w, runs=p.runs, jitter=p.weight_jitter, seed=p.seed, top_k=p.top_k)
         for c in codes:
             rows[c].update(sim[c])
+        if len(codes) == 1:         # a topic on its own always comes first: no chance to show
+            rows[codes[0]].update(p_top=None, p_first=None)
         tips_w = weight_tipping(codes, criteria, values, w, p.top_k)
         tips_s = score_tipping(codes, criteria, values, w, p.top_k)
         result["tipping"] = {c: tips_w.get(c, []) + tips_s.get(c, []) for c in codes}
 
-    ranked = sorted(rows.values(), key=lambda r: (-round(r["p_top"], 6), -r["expected_score"], r["code"]))
+    ranked = sorted(rows.values(), key=lambda r: (-round(r["p_top"] or 0, 6), -r["expected_score"], r["code"]))
     for i, r in enumerate(ranked, 1):
         r["position"] = i
     result["ranked"] = ranked
@@ -157,10 +165,17 @@ def rank(topics: list[TopicInput], p: Params, comparisons: Mapping[tuple[str, st
         picks = pick_three(cands)
         for pk in picks:
             pk["combined"] = rows[pk["code"]]["combined"]
+        picks.sort(key=lambda pk: (-pk["combined"], pk["code"]))
+    no_choice = []
+    if len(finalists) == 3:
+        no_choice = ["You have three ranked topics, so all three are shown, highest combined score first. Add more topics to "
+                     "compare." if len(ranked) == 3 else
+                     "Only three topics are finalists, so all three are shown, highest combined score first."
+                     + (f" Review the scores of {', '.join(waiting)} to compare more." if waiting else "")]
     result["final_three"] = {
         "ready": len(picks) == 3, "reasons": reasons, "picks": picks,
         "uses_your_judgement": bool(pr),
-        "notes": ([] if pr or len(finalists) < 2 else
+        "notes": no_choice + ([] if pr or len(finalists) < 2 else
                   [f"Compare the finalists head to head to add your judgement ({len(judgement['missing'])} "
                    f"pair{'' if len(judgement['missing']) == 1 else 's'} left)."])
                  + ([] if judgement.get("consistent") in (None, True) else

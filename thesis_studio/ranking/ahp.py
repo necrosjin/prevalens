@@ -3,7 +3,8 @@
 Each comparison is on a 5-point scale: 2 strongly prefer A, 1 prefer A, 0 equal, -1 prefer B,
 -2 strongly prefer B, mapped to Saaty's values 5, 3, 1, 1/3, 1/5. Priorities come from the row
 geometric means; the consistency ratio (CR) flags contradictions such as A > B, B > C, C > A.
-CR up to 0.10 is the usual threshold for acceptable consistency.
+CR up to 0.10 is the usual threshold for acceptable consistency. A single pair cannot contradict itself, so two
+topics have no CR.
 """
 from __future__ import annotations
 
@@ -59,5 +60,6 @@ def judge(codes: list[str], comparisons: Mapping[tuple[str, str], int]) -> dict:
     if missing or len(order) < 2:
         return {"complete": False, "missing": missing, "priorities": {}, "cr": None, "consistent": None}
     pr = priorities(a)
+    checked = len(order) > 2
     return {"complete": True, "missing": [], "priorities": {c: float(w) for c, w in zip(order, pr["weights"])},
-            "cr": round(pr["cr"], 4), "consistent": pr["cr"] <= CONSISTENT_CR}
+            "cr": round(pr["cr"], 4) if checked else None, "consistent": pr["cr"] <= CONSISTENT_CR if checked else None}

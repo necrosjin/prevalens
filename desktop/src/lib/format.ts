@@ -53,6 +53,9 @@ export function ago(iso: string | null | undefined): string {
   return date(iso);
 }
 
+/** What a ranking's chances are about: the top 3, or first place when only two or three topics are ranked. */
+export const chanceOf = (topK: number) => topK === 1 ? "chance of coming first" : `chance of top ${topK}`;
+
 export const ACTOR_LABEL: Record<Who, string> = { me: "You", claude: "Claude", import: "Import", system: "System" };
 
 export const CELL_STATUS: Record<CellStatus, { label: string; tone: string }> = {

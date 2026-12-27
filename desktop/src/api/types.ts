@@ -155,7 +155,7 @@ export interface Confidence { label: Level; value: number; by_criterion: Record<
 export interface RankRow {
   position: number; code: string; title: string; cell: string | null; pathogen: string | null;
   point_score: number; expected_score: number; score_p05: number; score_p95: number;
-  p_top: number; p_first: number; mean_rank: number; rank_p05: number; rank_p95: number;
+  p_top: number | null; p_first: number | null; mean_rank: number; rank_p05: number; rank_p95: number;
   confidence: Confidence; novelty_flag: boolean; novelty_signal: number | null; unreviewed: string[];
   risk: { value: number; parts: Record<string, number> }; upside: number; contributions: Record<string, number>;
   model_part?: number; judgement_part?: number | null; combined?: number;
@@ -167,8 +167,8 @@ export interface ProvisionalRow {
 }
 export interface Tip { criterion: string; kind: "weight" | "score"; direction?: "up" | "down"; current: number; threshold: number; effect: string }
 export interface PickReport {
-  slot: "safe" | "ambitious" | "balanced"; slot_label: string; code: string; title: string; research_question: string | null;
-  why: string[]; risks: string[]; cost: { low_pkr: number | null; high_pkr: number | null; band: string | null; basis: string | null };
+  slot: "safe" | "ambitious" | "balanced" | "first" | "second" | "third"; slot_label: string; code: string; title: string; research_question: string | null;
+  standing: string; why: string[]; risks: string[]; cost: { low_pkr: number | null; high_pkr: number | null; band: string | null; basis: string | null };
   samples: { availability: string | null; source: string | null; cost_per_sample_pkr: number | null };
   key_papers: { code: string; title: string; year: number | null; role: Role }[];
   outputs: { kind: string; kind_label: string; title: string; target: string | null; due: string | null; status: string }[];
@@ -201,7 +201,7 @@ export interface NoveltyCheck {
   disagreement: string[]; headline: string;
   not_machine_queryable: { source: string; why: string; last_manual_sweep: string | null }[];
 }
-export interface Snapshot { id: number; run_at: string; label: string | null; inputs_hash: string; created_by: Who; top: string[]; final_three: string[] }
+export interface Snapshot { id: number; run_at: string; label: string | null; inputs_hash: string; created_by: Who; top: string[]; top_k: number; final_three: string[] }
 export interface Backup { name: string; size: number; modified: number }
 export interface Paths { thesis: string; hub_html: string; has_hub?: boolean; papers: string; exports: string; backups: string }
 
