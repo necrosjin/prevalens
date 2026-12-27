@@ -77,6 +77,12 @@ export interface AddPaperResult {
   code?: string; title?: string; message?: string; matches?: string; filled?: string[]; gaps_added?: string[];
 }
 
+export interface FoundPaper {
+  title: string; doi?: string; pmid?: string; openalex_id?: string; authors?: string; year?: number; journal?: string;
+  abstract?: string; url?: string; evidence_type?: EvidenceType; found_in: string[]; in_library: string | null;
+}
+export interface FoundPapers { query: string; missing: string[]; records: FoundPaper[] }
+
 export interface CostItem {
   id?: number; category: string; description: string; quantity: number; unit_cost_low_pkr: number;
   unit_cost_high_pkr: number; source: string | null; is_quote: number | boolean; sort_order?: number;
@@ -132,7 +138,7 @@ export interface SettingsResponse {
   overview: { budget: Budget; cost_bands: CostBand[]; weights: { id: number; name: string; status: string; note: string | null; weights: Record<string, number> } };
   values: {
     budget?: Budget; cost_bands?: CostBand[]; topic_rules?: { require_promising_cell: boolean };
-    openalex?: { enabled: boolean; email: string | null }; ui?: { theme?: "system" | "light" | "dark" };
+    openalex?: { enabled: boolean; email: string | null }; ui?: { theme?: "system" | "light" | "dark"; colour?: string; menu?: string };
     meta?: Record<string, string | null>;
   } & Partial<RankingSettings>;
   defaults: RankingSettings & { cost_bands: CostBand[] };

@@ -58,8 +58,10 @@ already do my topic T-001, and suggest a novelty score."*
 4. You read the reason and the papers, then accept or reject the score. It counts from the start, unless you reject it. If
    you had already accepted a score there, that one stays and the new one waits as a suggestion.
 
-**Without Claude**, the app does not find papers for you. You can still add papers by hand or import a list from Zotero
-or PubMed (BibTeX, RIS or PubMed files), count published work in OpenAlex, write topics and costs, score them, compare them and
+**Without Claude**, open a topic and press **Find papers**. The app searches the free paper databases you tick, with words
+from the topic's title that you can change. Tick the papers that fit, and they go to **Papers** and to the topic. The app
+does not read or judge them for you. You can also add papers by hand or import a list from Zotero or PubMed (BibTeX, RIS or
+PubMed files), count published work in OpenAlex, write topics and costs, score them, compare them and
 save the page for your supervisor.
 
 To set it up, see [Connect Claude Desktop](#connect-claude-desktop-mcp). If you build with MCP: the server is
@@ -162,7 +164,7 @@ records: no topics, papers, searches, scores or decisions.
 | Microbiology and molecular biology | Everything on this page, with a map for the field |
 | Biotechnology and biochemistry | Everything on this page, with a map for the field |
 | Zoology, botany and ecology | Everything on this page, with a map for the field |
-| **Another subject** (you type its name) | Papers, search log, topics, scores, checks, Compare, Ranking and decisions. No topic map, topic lenses, evidence map, method check, sample size or study quality appraisal. Claude's search uses OpenAlex and Crossref, not PubMed and Europe PMC |
+| **Another subject** (you type its name) | Papers, search log, topics, scores, checks, Compare, Ranking and decisions. No topic map, topic lenses, evidence map, method check, sample size or study quality appraisal. The paper search uses OpenAlex and Crossref, not PubMed and Europe PMC |
 
 Field packs live in `thesis_studio/research/packs/`; the [README there](thesis_studio/research/packs/README.md) explains how to
 add one.
@@ -210,8 +212,9 @@ Every change is kept in the change log, with the tool that made it. A topic's ch
 
 ## A tour of the pages
 
-The look is "Still water": pale aqua glass in light mode, deep water in dark mode (Settings > Theme, or follow
-your system). The sidebar folds down to icons with the button at its foot or **Ctrl+B**, and remembers your choice.
+The look is "Still water": pale glass in light mode, deep water in dark mode, in one of six colours. The menu sits at the
+top, the bottom or the left. Choose all three in Settings > Appearance. The menu folds down to icons with the button at its
+end or **Ctrl+B**, and remembers your choice.
 
 | Page | What you do there |
 |---|---|
@@ -222,13 +225,13 @@ your system). The sidebar folds down to icons with the button at its foot or **C
 | **Papers** | Library with full-text search and a tab for staged (unread) search results; import BibTeX, RIS or PubMed MEDLINE; export BibTeX or RIS for Zotero; attach PDFs; record stated gaps. For the science fields also study details and a quality appraisal (JBI, QUADAS-2, RoB 2) |
 | **Search log** | Every search with tool, query, hits and relevant results; disconfirmation searches flagged |
 | **Evidence map** (science fields) | Extracted papers in a grid (any two of organism, host, region, design, period, risk of bias...), with empty cells as candidate gaps |
-| **Topics** and the **topic page** | Cards with filters. Per topic: the question, and for the science fields the design with its check and the sample size; cost (fixed or per sample) against the budget, feasibility checks, scores with rubrics and Claude's proposals to accept or reject, evidence, novelty checks, who's working on it (OpenAlex), outputs and funding, history |
+| **Topics** and the **topic page** | Cards with filters. Per topic: **Find papers** (a search made from the title, in the databases you tick), the question, and for the science fields the design with its check and the sample size; cost (fixed or per sample) against the budget, feasibility checks, scores with rubrics and Claude's proposals to accept or reject, evidence, novelty checks, who's working on it (OpenAlex), outputs and funding, history |
 | **Compare** | Up to three topics side by side. For every score: the reason and who gave it, with the papers if it has any. Under it, "Why not the others". Shortlist and finalist buttons, and **Export for supervisor**: one page to send or print to PDF |
 | **Ranking** | The final three (safe, balanced and ambitious when four or more topics are finalists) with their strongest points, risks, cost, key papers and what would change the result; head-to-head comparison of finalists; saved rankings; printable for your supervisor |
 | **Opportunities** | Funding, scholarships, conferences and calls with deadlines; secured funding raises a topic's budget ceiling |
 | **Supervisor** | Meeting notes and your supervisor's publications |
 | **Decisions** | Your decision log: what was settled, when and why, searchable. Record and correct decisions here; Claude records them too (`add_decision`) and reads them (`list_decisions`) before suggesting something already settled |
-| **Settings** | Profile, weights (proposal or approved), budget and cost bands, criteria and rubrics, feasibility checks, ranking settings, contact email, theme |
+| **Settings** | Profile, weights (proposal or approved), budget and cost bands, criteria and rubrics, feasibility checks, ranking settings, contact email, theme colour and menu position |
 | Anywhere | **Ctrl+K**: a code (T-004, P-0012, GI-I) jumps straight there; words search topics, papers and cells |
 
 ## How the ranking works

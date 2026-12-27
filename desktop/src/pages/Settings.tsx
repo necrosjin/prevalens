@@ -3,7 +3,7 @@ import { api } from "../api/client";
 import type { Criterion, GateCheck, SettingsResponse } from "../api/types";
 import { Badge, ErrorBox, Field, Loading, Modal, PageHeader, Section } from "../components/ui";
 import { Icon } from "../components/Icon";
-import { applyTheme, useAction, useData } from "../lib/hooks";
+import { COLOURS, MENUS, applyLook, useAction, useData } from "../lib/hooks";
 import { currency, date, pkr } from "../lib/format";
 import { useProfile } from "../lib/profile";
 import { CostBandsEditor, RankingSettingsEditor } from "../components/settingsExtra";
@@ -252,19 +252,30 @@ function EditGate({ g, onClose }: { g: GateCheck; onClose: () => void }) {
 }
 
 function Appearance({ s }: { s: SettingsResponse }) {
-  const current = s.values.ui?.theme ?? "system";
-  const [theme, setTheme] = useState(current);
-  useEffect(() => setTheme(current), [current]);
+  const saved = s.values.ui;
+  const [ui, setUi] = useState(saved ?? {});
+  useEffect(() => setUi(saved ?? {}), [saved]);
   const save = useAction((value: object) => api.put("/api/settings/ui", { value }));
-  const choose = (t: "system" | "light" | "dark") => { setTheme(t); applyTheme(t); save.run({ ...(s.values.ui ?? {}), theme: t }).catch(() => {}); };
-  return (
-    <Section title="Appearance">
-      <div className="card row">
-        {(["system", "light", "dark"] as const).map((t) => (
-          <label key={t} className="check panel" style={{ flex: 1 }}>
-            <input type="radio" checked={theme === t} onChange={() => choose(t)} />{t === "system" ? "Follow Windows" : t === "light" ? "Light" : "Dark"}
+  const choose = (change: object) => { const next = { ...ui, ...change }; setUi(next); applyLook(next); save.run(next).catch(() => {}); };
+  const row = (key: "theme" | "colour" | "menu", label: string, options: Record<string, string>, fallback: string) => (
+    <div role="radiogroup" aria-label={label}>
+      <div className="label" style={{ marginBottom: 6 }}>{label}</div>
+      <div className="row wrap">
+        {Object.entries(options).map(([k, text]) => (
+          <label key={k} className="check panel" style={{ flex: 1, whiteSpace: "nowrap" }}>
+            <input type="radio" name={`look-${key}`} checked={(ui[key] ?? fallback) === k} onChange={() => choose({ [key]: k })} />
+            {key === "colour" && <span className="swatch" data-colour={k} />}{text}
           </label>
         ))}
+      </div>
+    </div>
+  );
+  return (
+    <Section title="Appearance">
+      <div className="card stack loose">
+        {row("theme", "Light or dark", { system: "Follow Windows", light: "Light", dark: "Dark" }, "system")}
+        {row("colour", "Theme colour", COLOURS, "blue")}
+        {row("menu", "Menu position", MENUS, "top")}
       </div>
     </Section>
   );

@@ -10,6 +10,7 @@ import { LogSearchModal } from "../components/papers";
 import { FieldScanTab, FramingBadge, QuestionDesignTab, SampleSizeTab, type FramingResponse } from "../components/research";
 import { LinkSourceModal } from "./Lenses";
 import { OutputsFundingTab } from "../components/outputs";
+import { FindPapers } from "../components/findPapers";
 import { ChangeRow } from "../components/ChangeRow";
 import { GATE, GATE_RESULT, TOPIC_STATUS, currency, date, pkr, pkrRange, score, splitCodes, tierTone, titleCase } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
@@ -50,6 +51,7 @@ export function TopicPage() {
         <div className="row wrap between" style={{ gap: 12 }}>
           <span className="kicker">{t.code} · Topic</span>
           <div className="row wrap" style={{ gap: 8 }}>
+            <FindPapers key={t.code} code={t.code} linked={t.evidence.map((e) => e.code)} />
             <button className={`status-pill st-${t.status}`} onClick={() => setModal("status")} title="Change the status">{TOPIC_STATUS[t.status]}<Icon name="edit" size={12} /></button>
             <button className="btn btn-sm" onClick={() => setModal("edit")}><Icon name="edit" size={14} />Edit</button>
             <button className="btn btn-sm btn-ghost" disabled={archive.busy} onClick={() => archive.run(!t.archived).catch(() => {})}

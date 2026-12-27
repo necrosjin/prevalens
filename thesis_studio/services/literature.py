@@ -7,12 +7,15 @@ sources. The network part lives in thesis_studio/literature; this module writes 
   check_novelty      the same query on every source: per-source counts (and home-country and home-region
                      counts where the source can filter by country), overlap, and disagreement flags. Logged
                      as disconfirmation searches and kept as a novelty check (N-001).
+  find_for_topic     the app's own "Find papers" button: a query made from the topic, best matches first.
+  add_to_topic       the papers the student ticked: into the library, and linked to the topic.
 
 Consensus, Elicit and Wiley Scholar Gateway cannot be queried from here (no public API). They stay manual;
 both tools say when each was last swept by hand.
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 
 from ..db.connection import write_tx
@@ -22,12 +25,15 @@ from ..literature.sources import LABELS, MANUAL_SOURCES, NOT_QUERIED, SCOPE
 from ..research import countries as C
 from .audit import log_change
 from .common import Actor, NotFound, RuleViolation, StudioError, clean, dumps, loads, next_code, now_iso
+from .evidence import link_evidence
 from .papers import add_papers
 from .profile import get_profile, is_plain, query_example, refuse_plain
 from .searches import log_search
 from .settings import get_setting
 
 MAX_LIMIT = 100
+RECORD_FIELDS = ("title", "doi", "pmid", "pmcid", "openalex_id", "authors", "year", "journal", "abstract", "url",
+                 "evidence_type")
 PLAIN_SOURCES = ["crossref", "openalex"]        # Europe PMC and PubMed hold medicine and biology only
 
 
@@ -159,8 +165,7 @@ def search_literature(conn: sqlite3.Connection, actor: Actor, query: str, *, sou
     addable = [r for r in records if r["found_in"] != [LABELS["crossref"]]]
     if add and addable:
         tool = lambda r: "search_literature: " + ", ".join(r["found_in"])
-        payload = [{k: r.get(k) for k in ("title", "doi", "pmid", "pmcid", "openalex_id", "authors", "year",
-                                          "journal", "abstract", "url", "evidence_type") if r.get(k) not in (None, "")}
+        payload = [{k: r.get(k) for k in RECORD_FIELDS if r.get(k) not in (None, "")}
                    | {"source_tool": tool(r), "staged": bool(staged)} for r in addable]
         added = add_papers(conn, actor, payload)
     for r in records:
@@ -187,6 +192,63 @@ def search_literature(conn: sqlite3.Connection, actor: Actor, query: str, *, sou
             "staged": bool(add and staged), "searches_logged": searches,
             "not_added_crossref_only": (len(records) - len(addable)) if add else 0,
             "not_machine_queryable": manual_sweeps(conn)}
+
+
+# ------------------------------------------------------------------ the "Find papers" button
+STOPWORDS = frozenset("""a about after all among an and any are as at be been before being between both but by can could did do
+does during each for from had has have how if in into is it its may more most much new no not of on only or other our over
+same should so some such than that the their them then there these they this those through to under up use used uses
+using via was we were what when where whether which while who whose why will with within without would you your
+analysis approach assessment case effect effects evaluation impact role study""".split())
+MAX_TERMS = 8
+
+
+def topic_query(conn: sqlite3.Connection, topic: str) -> str:
+    """The topic's saved query, else the words of its title joined with OR. All of a title's words together
+    (AND) nearly always find nothing; the order of the results does the narrowing."""
+    row = conn.execute("SELECT title, openalex_queries FROM topics WHERE code = ?", (topic.strip().upper(),)).fetchone()
+    if row is None:
+        raise NotFound(f"No topic {topic!r}.")
+    saved = clean((loads(row["openalex_queries"], {}) or {}).get("core"))
+    if saved:
+        return saved
+    words = [w for w in re.findall(r"[^\W_]+(?:-[^\W_]+)*", row["title"])
+             if len(w) > 2 and not w.isdigit() and w.lower() not in STOPWORDS]
+    words = list({w.lower(): w for w in words}.values())[:MAX_TERMS]
+    if not words:
+        raise RuleViolation("The title has no words to search with. Type your own search words.")
+    return " OR ".join(words)
+
+
+def _match(query: str, rec: dict) -> int:
+    """How many of the query's words a record has; a word in the title counts twice."""
+    words = {w.rstrip("s") for w in re.findall(r"[^\W_]+", query.lower()) if len(w) > 2} - {"and", "not"}
+    title, abstract = (rec.get("title") or "").lower(), (rec.get("abstract") or "").lower()
+    return sum(2 if w in title else 1 if w in abstract else 0 for w in words)
+
+
+def find_for_topic(conn: sqlite3.Connection, actor: Actor, topic: str, *, query: str | None = None,
+                   sources: list[str] | None = None, http: Http | None = None, searchers: dict | None = None) -> dict:
+    query = clean(query) or topic_query(conn, topic)
+    out = search_literature(conn, actor, query, sources=sources, topic=topic, with_abstracts=True,
+                            purpose="Find papers for this topic (the count says nothing about novelty)",
+                            http=http, searchers=searchers)
+    out["records"].sort(key=lambda r: -_match(query, r))       # stable: ties keep the sources' own order
+    return out
+
+
+def add_to_topic(conn: sqlite3.Connection, actor: Actor, topic: str, records: list[dict]) -> dict:
+    if not isinstance(records, list) or not records or not all(isinstance(r, dict) for r in records):
+        raise RuleViolation("Choose at least one paper.")
+    _target(conn, topic, None)                                 # refuse an unknown topic before adding anything
+    payload = [{k: r.get(k) for k in RECORD_FIELDS if r.get(k) not in (None, "")}
+               | {"source_tool": "Find papers: " + ", ".join(map(str, r.get("found_in") or []))} for r in records]
+    with write_tx(conn):
+        results = add_papers(conn, actor, payload)
+        codes = [r["code"] for r in results if r.get("code")]
+        if codes:
+            link_evidence(conn, actor, codes, "context", topic=topic)
+    return {"linked": codes, "problems": [r for r in results if not r.get("code")]}
 
 
 def check_novelty(conn: sqlite3.Connection, actor: Actor, query: str, *, topic: str | None = None,

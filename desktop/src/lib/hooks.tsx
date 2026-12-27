@@ -82,9 +82,15 @@ export function useLiveUpdates(): boolean {
   return online;
 }
 
-// ------------------------------------------------------------------ theme
-export function applyTheme(theme: string | undefined) {
+// ------------------------------------------------------------------ look
+export const COLOURS = { blue: "Blue", aqua: "Aqua", green: "Green", violet: "Violet", rose: "Rose", grey: "Grey" };
+export const MENUS = { top: "Top", bottom: "Bottom", left: "Left" };
+
+/** Light or dark, the theme colour and where the menu sits. app.css reads all three from the root element. */
+export function applyLook(ui: { theme?: string; colour?: string; menu?: string } = {}) {
   const root = document.documentElement;
-  if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+  if (ui.theme === "light" || ui.theme === "dark") root.dataset.theme = ui.theme;
   else delete root.dataset.theme;
+  root.dataset.colour = ui.colour ?? "blue";
+  root.dataset.menu = ui.menu ?? "top";
 }

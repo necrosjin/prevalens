@@ -27,8 +27,8 @@ from .db import connect
 from .research import appraisal as appraisal_tools
 from .research import design as research_design
 from .research import samplesize
-from .services import (audit, cards, decision, evidence, extraction, field, framework, framing, gaps, lenses, papers, plan,
-                       ranking, records, references, scoring, searches, settings, topics)
+from .services import (audit, cards, decision, evidence, extraction, field, framework, framing, gaps, lenses, literature,
+                       papers, plan, ranking, records, references, scoring, searches, settings, topics)
 from .services.common import Actor, NotFound, RuleViolation, StudioError
 
 log = logging.getLogger("thesis_studio.api")
@@ -333,6 +333,15 @@ def create_app(db_path: str | Path, *, token: str, thesis_dir: str | Path, backu
     def patch_topic(code: str):
         topics.update_topic(db(), me(), code, without(body(), "reason"))
         return jsonify(cards.get_topic(db(), code))
+
+    @route("/api/topics/<code>/find-papers", methods=["POST"])
+    def find_topic_papers(code: str):
+        b = body()
+        return jsonify(literature.find_for_topic(db(), me(), code, query=b.get("query"), sources=b.get("sources")))
+
+    @route("/api/topics/<code>/found-papers", methods=["POST"])
+    def add_found_papers(code: str):
+        return jsonify(literature.add_to_topic(db(), me(), code, body().get("records")))
 
     @route("/api/topics/<code>/costs", methods=["PUT"])
     def put_costs(code: str):

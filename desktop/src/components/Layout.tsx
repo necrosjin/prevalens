@@ -11,7 +11,7 @@ type Item = { to: string; label: string; icon: string; count?: number; soon?: st
 
 const COLLAPSED_KEY = "prevalens.sidebar.collapsed";
 
-/** The sidebar folds down to icons (button at the bottom, or Ctrl+B); the choice is remembered. */
+/** The menu folds down to icons (button at its end, or Ctrl+B); the choice is remembered. */
 function useCollapsed(): [boolean, () => void] {
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(COLLAPSED_KEY) === "1"; } catch { return false; }
@@ -77,7 +77,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <nav className="nav" key={i} aria-label={g.label ?? "Main"}>
             {g.label && <div className="nav-label"><span className="nav-text">{g.label}</span></div>}
             {g.items.map((it) => (
-              <NavLink key={it.to} to={it.to} end={it.to === "/"} title={collapsed ? it.label : undefined}
+              <NavLink key={it.to} to={it.to} end={it.to === "/"} title={it.label}
                 className={({ isActive }) => (isActive ? "active" : "")}>
                 <Icon name={it.icon} />
                 <span className="nav-text">{it.label}</span>
@@ -91,8 +91,8 @@ export function Layout({ children }: { children: ReactNode }) {
           <span className={`live ${online ? "" : "off"}`} title={online ? "Data service connected" : "Data service offline"}>
             <span className="nav-text">{online ? "Data service connected" : "Data service offline"}</span>
           </span>
-          <button className="collapse-btn" onClick={toggle} title={collapsed ? "Expand the sidebar (Ctrl+B)" : "Collapse the sidebar (Ctrl+B)"}
-            aria-label={collapsed ? "Expand the sidebar" : "Collapse the sidebar"} aria-expanded={!collapsed}>
+          <button className="collapse-btn" onClick={toggle} title={collapsed ? "Expand the menu (Ctrl+B)" : "Collapse the menu (Ctrl+B)"}
+            aria-label={collapsed ? "Expand the menu" : "Collapse the menu"} aria-expanded={!collapsed}>
             <Icon name={collapsed ? "expand" : "collapse"} size={16} />
             <span className="nav-text">Collapse</span>
           </button>

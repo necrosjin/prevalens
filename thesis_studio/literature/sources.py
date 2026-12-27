@@ -79,11 +79,15 @@ def _doi(value: str | None) -> str | None:
     return v if re.match(r"^10\.\d{4,9}/\S+$", v) else None
 
 
-def _title(value: str | None) -> str:
-    """Plain title: no HTML tags (Europe PMC and OpenAlex keep <i> for species names), single spaces."""
+def _plain(value: str | None) -> str:
+    """No HTML tags (Europe PMC and OpenAlex keep <i> for species names), single spaces."""
     import html
-    t = re.sub(r"<[^>]+>", " ", html.unescape(value or ""))
-    return " ".join(t.split()).rstrip(".")
+    t = re.sub(r"</?[a-zA-Z][^>]*>", " ", html.unescape(value or ""))
+    return " ".join(t.split())
+
+
+def _title(value: str | None) -> str:
+    return _plain(value).rstrip(".")
 
 
 def _abstract(index: dict | None) -> str | None:
@@ -132,7 +136,7 @@ def europepmc(http: Http, query: str, *, limit: int, years, home: list[str] | No
             "title": _title(r.get("title")), "doi": _doi(r.get("doi")), "pmid": r.get("pmid"),
             "pmcid": r.get("pmcid"), "authors": r.get("authorString"), "year": int(r["pubYear"]) if str(r.get("pubYear", "")).isdigit() else None,
             "journal": ((r.get("journalInfo") or {}).get("journal") or {}).get("title"),
-            "abstract": r.get("abstractText"),
+            "abstract": _plain(r.get("abstractText")) or None,
             "evidence_type": "preprint" if r.get("source") == "PPR" else ("review" if "review" in pubtypes else "primary"),
             "url": f"https://europepmc.org/article/{r.get('source')}/{r.get('id')}" if r.get("id") else None,
         })
@@ -168,7 +172,8 @@ def pubmed(http: Http, query: str, *, limit: int, years, home: list[str] | None 
            region: list[str] | None = None) -> SourceResult:
     term = _pubmed_term(query, years)
     s = http.get_json("PubMed", EUTILS + "esearch.fcgi",
-                      _ncbi_params(db="pubmed", term=term, retmode="json", retmax=max(0, min(limit, 100))))
+                      _ncbi_params(db="pubmed", term=term, retmode="json", sort="relevance",
+                                   retmax=max(0, min(limit, 100))))
     er = s.get("esearchresult") or {}
     if "ERROR" in er:
         raise SourceError("PubMed", str(er["ERROR"]))

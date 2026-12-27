@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Layout } from "./components/Layout";
-import { applyTheme, useData } from "./lib/hooks";
+import { applyLook, useData } from "./lib/hooks";
 import type { SettingsResponse, SetupInfo } from "./api/types";
 import { setCurrency } from "./lib/format";
 import { useProfile } from "./lib/profile";
@@ -37,7 +37,7 @@ export function App() {
 
 function Studio({ setup }: { setup: { data?: SetupInfo } }) {
   const { data: settings } = useData<SettingsResponse>(["settings"], "/api/settings");
-  useEffect(() => { applyTheme(settings?.values.ui?.theme); }, [settings?.values.ui?.theme]);
+  useEffect(() => { applyLook(settings?.values.ui); }, [settings?.values.ui]);
   const profile = useProfile();
   setCurrency(profile?.currency ?? "");
   const { pathname } = useLocation();
