@@ -275,7 +275,7 @@ function Appearance({ s }: { s: SettingsResponse }) {
       <div className="card stack loose">
         {row("theme", "Light or dark", { system: "Follow Windows", light: "Light", dark: "Dark" }, "system")}
         {row("colour", "Theme colour", COLOURS, "blue")}
-        {row("menu", "Menu position", MENUS, "top")}
+        {row("menu", "Menu position", MENUS, "bottom")}
       </div>
     </Section>
   );

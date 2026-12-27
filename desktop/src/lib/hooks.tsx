@@ -92,5 +92,5 @@ export function applyLook(ui: { theme?: string; colour?: string; menu?: string }
   if (ui.theme === "light" || ui.theme === "dark") root.dataset.theme = ui.theme;
   else delete root.dataset.theme;
   root.dataset.colour = ui.colour ?? "blue";
-  root.dataset.menu = ui.menu ?? "top";
+  root.dataset.menu = ui.menu ?? "bottom";
 }
