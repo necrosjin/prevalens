@@ -41,6 +41,7 @@ const DEV_URL = process.env.THESIS_STUDIO_DEV_URL;                 // e.g. http:
 
 let backend = null;
 let win = null;
+let splash = null;
 let port = null;
 let token = process.env.THESIS_STUDIO_DEV_TOKEN || "dev";
 let quitting = false;
@@ -70,7 +71,8 @@ function startBackend() {
       windowsHide: true,
       stdio: ["pipe", "pipe", "pipe"],
     });
-    const timer = setTimeout(() => reject(new Error("The backend did not start within 40 seconds.")), 40000);
+    // Loading the Python libraries can take over 40 s just after the laptop starts or wakes up.
+    const timer = setTimeout(() => reject(new Error("The backend did not start within 3 minutes.")), 180000);
     let buffer = "";
     backend.stdout.on("data", (chunk) => {
       buffer += chunk.toString("utf8");
@@ -89,6 +91,8 @@ function startBackend() {
     backend.on("exit", (code) => {
       log(`backend exited with ${code}`);
       backend = null;
+      clearTimeout(timer);
+      reject(new Error(`The backend stopped while starting (code ${code}).`));   // no effect once it is ready
       if (!quitting && win) {
         dialog.showErrorBox(APP_NAME, `The data service stopped unexpectedly (code ${code}).\n` +
           `See ${path.join(LOG_DIR, "server.log")}. The window will close.`);
@@ -113,6 +117,15 @@ function stopBackend() {
     try { proc.stdin.end(); } catch { /* already closed */ }
     setTimeout(() => { if (backend) { try { proc.kill(); } catch { /* gone */ } } resolve(); }, 5000);
   });
+}
+
+function showSplash() {
+  splash = new BrowserWindow({ width: 420, height: 160, title: APP_NAME, resizable: false, maximizable: false,
+    icon: fs.existsSync(ICON) ? ICON : undefined, autoHideMenuBar: true, webPreferences: { sandbox: true } });
+  splash.on("closed", () => { splash = null; });
+  splash.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(`<!doctype html><html lang="en"><title>${APP_NAME}</title>
+    <style>:root{color-scheme:light dark}body{font:16px system-ui;display:grid;place-content:center;height:90vh;text-align:center}</style>
+    <p role="status">Starting. This can take a minute or two<br>if the computer is busy or has just woken up.</p></html>`));
 }
 
 function createWindow(url) {
@@ -142,7 +155,7 @@ function createWindow(url) {
     if (/^https:\/\//.test(target)) shell.openExternal(target);
     return { action: "deny" };
   });
-  win.once("ready-to-show", () => win.show());
+  win.once("ready-to-show", () => { win.show(); if (splash) splash.close(); });
   win.on("closed", () => { win = null; });
   win.loadURL(url);
 }
@@ -189,7 +202,8 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("second-instance", () => {
-    if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
+    const w = win || splash;
+    if (w) { if (w.isMinimized()) w.restore(); w.focus(); }
   });
 
   app.whenReady().then(async () => {
@@ -199,10 +213,12 @@ if (!app.requestSingleInstanceLock()) {
       if (DEV_URL) {
         createWindow(DEV_URL);
       } else {
+        showSplash();
         port = await startBackend();
         createWindow(`http://127.0.0.1:${port}/`);
       }
     } catch (err) {
+      if (quitting) return;                                       // the student closed the starting window
       log(`startup failed: ${err && err.stack ? err.stack : err}`);
       dialog.showErrorBox(`${APP_NAME} could not start`,
         `${err.message}\n\nDetails are in ${path.join(LOG_DIR, "server.log")} and electron.log.`);
