@@ -1,7 +1,7 @@
 import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
-import { helpFor, isDetail, OPEN_HELP } from "../lib/help";
+import { helpFor, isDetail, openTab, showHelp } from "../lib/help";
 import { Icon } from "./Icon";
 
 export function PageHeader({ kicker, title, subtitle, actions }: { kicker?: ReactNode; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
@@ -13,7 +13,7 @@ export function PageHeader({ kicker, title, subtitle, actions }: { kicker?: Reac
         {kicker && <div className="kicker">{kicker}</div>}
         <h1 className="title">{title}</h1>
         {intro && <p className="subtitle">{intro}</p>}
-        <button className="link-btn small" onClick={() => window.dispatchEvent(new Event(OPEN_HELP))}>How this page works</button>
+        <button className="link-btn small" onClick={() => showHelp("")}>How this page works</button>
       </div>
       {actions && <div className="row" style={{ justifyContent: "flex-end", flex: "none" }}>{actions}</div>}
     </header>
@@ -34,10 +34,14 @@ export function Long({ text, className = "" }: { text: string | null | undefined
 }
 
 export function Section({ title, aside, actions, children }: { title: ReactNode; aside?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+  const { pathname } = useLocation();
+  const name = typeof title === "string" && helpFor(pathname).parts?.[title] ? title : null;      // a section with help of its own
   return (
     <section>
       <div className="row between">
-        <h2 className="section-title">{title}{aside && <span className="aside">{aside}</span>}</h2>
+        <h2 className="section-title">{title}
+          {name && <button className="help-dot" title="How this part works" aria-label={`Help: ${name}`} onClick={() => showHelp(name)}>?</button>}
+          {aside && <span className="aside">{aside}</span>}</h2>
         {actions && <div className="row" style={{ marginTop: 26 }}>{actions}</div>}
       </div>
       {children}
@@ -136,14 +140,24 @@ export function Field({ label, hint, children, full = false }: { label: ReactNod
 }
 
 export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { id: T; label: ReactNode; count?: number }[] }) {
+  const { pathname } = useLocation();
+  const label = tabs.find((t) => t.id === value)?.label;
+  const name = typeof label === "string" && helpFor(pathname).parts?.[label] ? label : null;      // the open tab, if it has help of its own
+  useEffect(() => {
+    openTab.name = name;
+    return () => { openTab.name = null; };
+  }, [name]);
   return (
-    <div className="tabs" role="tablist">
-      {tabs.map((t) => (
-        <button key={t.id} role="tab" className={`tab ${value === t.id ? "active" : ""}`} onClick={() => onChange(t.id)}>
-          {t.label}{t.count !== undefined && <span className="count">{t.count}</span>}
-        </button>
-      ))}
-    </div>
+    <>
+      <div className="tabs" role="tablist">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" aria-selected={value === t.id} className={`tab ${value === t.id ? "active" : ""}`} onClick={() => onChange(t.id)}>
+            {t.label}{t.count !== undefined && <span className="count">{t.count}</span>}
+          </button>
+        ))}
+      </div>
+      {name && <div className="tab-help"><button className="link-btn small" onClick={() => showHelp(name)}>How this tab works</button></div>}
+    </>
   );
 }
 

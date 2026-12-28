@@ -11,9 +11,16 @@
       "See topics with scores or checks still open.",
       "See deadlines in the next two months, and recent activity."
     ],
-    "steps": ["Read the next step at the top.", "Open the page it names.", "Come back here to see what is next."],
+    "steps": [
+      "Read the next step at the top.",
+      "Open the page it names.",
+      "Come back here to see what is next."
+    ],
     "know": [],
-    "ask": ["What should I do first?", "What does this page show?"]
+    "ask": [
+      "What should I do first?",
+      "What does this page show?"
+    ]
   },
   "/plan": {
     "title": "Plan",
@@ -24,14 +31,25 @@
       "See the dates, the work and the output of each phase.",
       "Edit a phase to change its status or dates."
     ],
-    "steps": ["Find the phase marked Now.", "Do the work it lists.", "Edit the phase and set it to done when you finish."],
+    "steps": [
+      "Find the phase marked Now.",
+      "Do the work it lists.",
+      "Edit the phase and set it to done when you finish."
+    ],
     "know": [],
-    "ask": ["How do I mark a phase as done?", "What does a phase show?"]
+    "ask": [
+      "How do I mark a phase as done?",
+      "What does a phase show?"
+    ]
   },
   "/map": {
     "title": "Topic map",
     "what": "A grid of places where a thesis topic can come from.",
-    "can": ["See every cell with its code and status.", "Find a cell with the search box.", "Click a cell to open and check it."],
+    "can": [
+      "See every cell with its code and status.",
+      "Find a cell with the search box.",
+      "Click a cell to open and check it."
+    ],
     "steps": [
       "Click a cell that interests you.",
       "Check four things: importance in your country, how much research exists, where samples or data would come from, and test costs.",
@@ -43,7 +61,11 @@
       "A topic needs a promising cell here, or a promising item in Topic lenses.",
       "A dropped cell stays on the map and can be brought back."
     ],
-    "ask": ["How do I mark a cell as promising?", "What do the rows and columns mean?", "What does each status mean?"]
+    "ask": [
+      "How do I mark a cell as promising?",
+      "What do the rows and columns mean?",
+      "What does each status mean?"
+    ]
   },
   "/map/": {
     "title": "A cell of the topic map",
@@ -55,9 +77,58 @@
       "See the topics built on this cell.",
       "See the searches made for this cell."
     ],
-    "steps": ["Search for papers on this cell and link them.", "Write what you found with Edit notes.", "Use Change status and give your reason."],
-    "know": ["A reason is needed when you change the status.", "A topic can be built only on a promising cell or lens item."],
-    "ask": ["How do I change the status?", "What should I write in the notes?"]
+    "steps": [
+      "Search for papers on this cell and link them.",
+      "Write what you found with Edit notes.",
+      "Use Change status and give your reason."
+    ],
+    "know": [
+      "A reason is needed when you change the status.",
+      "A topic can be built only on a promising cell or lens item."
+    ],
+    "ask": [
+      "How do I change the status?",
+      "What should I write in the notes?"
+    ],
+    "parts": {
+      "Evidence": {
+        "what": "The papers that support what you say about this cell.",
+        "can": [
+          "Link papers from your library with Link papers."
+        ],
+        "know": [
+          "Claude can link papers too."
+        ],
+        "ask": [
+          "How do I add evidence?"
+        ]
+      },
+      "Topics here": {
+        "what": "The topics built on this cell.",
+        "can": [
+          "Start a topic on this cell with New topic."
+        ],
+        "know": [
+          "A topic can be built only on a promising cell or lens item."
+        ],
+        "ask": [
+          "How do I start a topic here?",
+          "Why can't I add a topic?"
+        ]
+      },
+      "Searches": {
+        "what": "The searches made for this cell.",
+        "can": [
+          "Add a search with Log search."
+        ],
+        "know": [
+          "Searches by Claude are added automatically."
+        ],
+        "ask": [
+          "How do I add a search?"
+        ]
+      }
+    }
   },
   "/lenses": {
     "title": "Topic lenses",
@@ -80,7 +151,11 @@
       "Starter items are only prompts. Their text is not evidence.",
       "Strong topics often combine a cause, a group and a method."
     ],
-    "ask": ["What does Build a topic idea do?", "Can I use a government plan as a source?", "How many lenses are there?"]
+    "ask": [
+      "What does Build a topic idea do?",
+      "Can I use a government plan as a source?",
+      "How many lenses are there?"
+    ]
   },
   "/papers": {
     "title": "Papers",
@@ -93,13 +168,73 @@
       "Tab Staged, not read yet: search results you have not read.",
       "Tab Findings table: aim, method and findings of your papers side by side."
     ],
-    "steps": ["Add or import your papers.", "Open a paper and write its key findings.", "Use the Findings table to compare papers."],
+    "steps": [
+      "Add or import your papers.",
+      "Open a paper and write its key findings.",
+      "Use the Findings table to compare papers."
+    ],
     "know": [
       "The same paper is not added twice. It is matched by its DOI.",
       "In the Findings table, text taken from an abstract is marked.",
       "The offline model can fill blanks in the Findings table."
     ],
-    "ask": ["How do I bring my Zotero papers in?", "What is the Staged tab?", "What happens if I add a paper twice?"]
+    "ask": [
+      "How do I bring my Zotero papers in?",
+      "What is the Staged tab?",
+      "What happens if I add a paper twice?"
+    ],
+    "parts": {
+      "Library": {
+        "what": "All the papers in your library.",
+        "can": [
+          "Search titles, abstracts, findings, authors and journals.",
+          "Filter by type of paper.",
+          "Sort the list.",
+          "Tick Show archived to see archived papers.",
+          "Click a paper to open it."
+        ],
+        "know": [
+          "The same paper is not added twice. It is matched by its DOI."
+        ],
+        "ask": [
+          "How do I find a paper?",
+          "How do I see archived papers?"
+        ]
+      },
+      "Staged, not read yet": {
+        "what": "Search results that you have not read yet.",
+        "can": [
+          "Open a staged paper and read it.",
+          "Move it to the library when it is worth keeping."
+        ],
+        "know": [
+          "Staged papers were added in bulk by a search.",
+          "They do not count as papers in your library until you move them."
+        ],
+        "ask": [
+          "What is a staged paper?",
+          "How do I keep a staged paper?"
+        ]
+      },
+      "Findings table": {
+        "what": "The aim, method and findings of the papers, side by side.",
+        "can": [
+          "Read what each paper aimed at, how it worked, and what it found.",
+          "Get missing abstracts with one button.",
+          "Fill blanks with the offline model, if you downloaded it.",
+          "Write your own words for a paper with the pencil."
+        ],
+        "know": [
+          "Each box shows your own saved words. If there are none, it shows sentences taken from the paper's abstract.",
+          "Text taken from an abstract is marked. It is quoted, not rewritten.",
+          "The offline model can pick a wrong sentence."
+        ],
+        "ask": [
+          "Where does the text in the table come from?",
+          "How do I fill the blanks?"
+        ]
+      }
+    }
   },
   "/papers/": {
     "title": "A paper",
@@ -111,12 +246,99 @@
       "See the searches that found it.",
       "Edit its details and attach a PDF."
     ],
-    "steps": ["Read the abstract.", "Write the key findings in your own words.", "Record any gap the paper names."],
+    "steps": [
+      "Read the abstract.",
+      "Write the key findings in your own words.",
+      "Record any gap the paper names."
+    ],
     "know": [
       "A stated gap is a research gap that the paper's own authors name.",
       "For the science fields there are also study details and a quality appraisal."
     ],
-    "ask": ["What can I record about a paper?", "What is a stated gap?"]
+    "ask": [
+      "What can I record about a paper?",
+      "What is a stated gap?"
+    ],
+    "parts": {
+      "Key findings": {
+        "what": "What the paper found, in your own words.",
+        "can": [
+          "Read the key findings you noted.",
+          "Change them when you edit the paper."
+        ],
+        "know": [
+          "The findings table shows these words first."
+        ],
+        "ask": [
+          "Where are key findings used?"
+        ]
+      },
+      "Study details (extraction)": {
+        "what": "The study's details in fixed fields, so that papers can be compared.",
+        "can": [
+          "Press Extract to fill in the details.",
+          "Record the design, the country, the sample size and more."
+        ],
+        "know": [
+          "Extracted papers are counted in the Evidence map."
+        ],
+        "ask": [
+          "What is extraction for?"
+        ]
+      },
+      "Quality appraisal (risk of bias)": {
+        "what": "Your judgement of how far the paper can be trusted.",
+        "can": [
+          "Choose the appraisal tool.",
+          "Give your overall judgement and the reason.",
+          "Press Save appraisal."
+        ],
+        "know": [
+          "The tools are JBI, QUADAS-2 and RoB 2.",
+          "A paper with a high risk of bias adds less confidence to a score."
+        ],
+        "ask": [
+          "What does a high risk of bias do?",
+          "Which tools are there?"
+        ]
+      },
+      "Gaps it names": {
+        "what": "Research gaps that the paper's own authors name.",
+        "can": [
+          "Add a gap with Add gap."
+        ],
+        "know": [
+          "Record only what the paper itself says is missing."
+        ],
+        "ask": [
+          "What is a stated gap?",
+          "How do I add a gap?"
+        ]
+      },
+      "Linked to": {
+        "what": "The topics and map cells this paper supports.",
+        "can": [
+          "Link the paper to a topic with Topic.",
+          "Link it to a map cell with Cell."
+        ],
+        "know": [],
+        "ask": [
+          "How do I link this paper to a topic?"
+        ]
+      },
+      "Found by searches": {
+        "what": "The searches that found this paper.",
+        "can": [
+          "See which search found the paper."
+        ],
+        "know": [
+          "It shows where the paper came from, for your search record."
+        ],
+        "ask": [
+          "What does this part show?"
+        ]
+      }
+    }
   },
   "/searches": {
     "title": "Search log",
@@ -126,24 +348,43 @@
       "Search the log.",
       "Add a search you ran yourself with Log search."
     ],
-    "steps": ["Run a search, in the app or elsewhere.", "If you ran it elsewhere, add it with Log search.", "Write how many results were relevant."],
+    "steps": [
+      "Run a search, in the app or elsewhere.",
+      "If you ran it elsewhere, add it with Log search.",
+      "Write how many results were relevant."
+    ],
     "know": [
       "Searches by Claude and by Find papers are added automatically.",
       "A disconfirmation search looks for work that already does your topic. It is flagged.",
       "The log shows what was searched. It does not prove that a topic is new."
     ],
-    "ask": ["What is a disconfirmation search?", "Does an empty search prove my topic is new?", "How do I add my own search?"]
+    "ask": [
+      "What is a disconfirmation search?",
+      "Does an empty search prove my topic is new?",
+      "How do I add my own search?"
+    ]
   },
   "/evidence-map": {
     "title": "Evidence map",
     "what": "Your extracted studies counted in a grid, to spot possible gaps.",
-    "can": ["Choose what the rows and the columns show.", "Swap rows and columns.", "Show only papers linked to a topic."],
-    "steps": ["Choose the rows and the columns.", "Look for empty cells.", "Check an empty cell with a search before you trust it."],
+    "can": [
+      "Choose what the rows and the columns show.",
+      "Swap rows and columns.",
+      "Show only papers linked to a topic."
+    ],
+    "steps": [
+      "Choose the rows and the columns.",
+      "Look for empty cells.",
+      "Check an empty cell with a search before you trust it."
+    ],
     "know": [
       "An empty cell means no study in your library covers that combination.",
       "It is only a hint. Your library does not hold all research."
     ],
-    "ask": ["What does an empty cell mean?", "Can I trust an empty cell?"]
+    "ask": [
+      "What does an empty cell mean?",
+      "Can I trust an empty cell?"
+    ]
   },
   "/topics": {
     "title": "Topics",
@@ -154,9 +395,19 @@
       "Add a topic with New topic.",
       "Click a card to open the topic."
     ],
-    "steps": ["Add a topic with New topic.", "Open it and find papers.", "Settle its checks and score it."],
-    "know": ["Topics without scores come last.", "Each topic must pass the feasibility gate and is scored on the weighted criteria."],
-    "ask": ["How do I add a topic?", "Why is my topic last in the list?"]
+    "steps": [
+      "Add a topic with New topic.",
+      "Open it and find papers.",
+      "Settle its checks and score it."
+    ],
+    "know": [
+      "Topics without scores come last.",
+      "Each topic must pass the feasibility gate and is scored on the weighted criteria."
+    ],
+    "ask": [
+      "How do I add a topic?",
+      "Why is my topic last in the list?"
+    ]
   },
   "/topics/": {
     "title": "A topic",
@@ -184,7 +435,209 @@
       "In a check, unknown is never a pass.",
       "For the science fields there are two more tabs: Question & design and Sample size."
     ],
-    "ask": ["What should I do first on a topic?", "Claude gave a score. What do I do with it?", "What range can a score have?"]
+    "ask": [
+      "What should I do first on a topic?",
+      "Claude gave a score. What do I do with it?",
+      "What range can a score have?"
+    ],
+    "parts": {
+      "Overview": {
+        "what": "The study in short: what it is, its samples and its timing.",
+        "can": [
+          "Read the objectives, the methods and your notes.",
+          "See the samples, the sample size and the duration.",
+          "See what the topic is built on, and what it depends on.",
+          "Add a source that is not a paper with Link a source.",
+          "Change these details with Edit, at the top of the page."
+        ],
+        "know": [
+          "Long text shows three lines. Press Show more to read all of it."
+        ],
+        "ask": [
+          "How do I change the objectives?",
+          "What is on this tab?"
+        ]
+      },
+      "Question & design": {
+        "what": "Frame your research question, and check that the study design can answer it.",
+        "can": [
+          "Choose the question type.",
+          "Fill in the population, the setting, the time frame and the outcome.",
+          "Say how the outcome is measured.",
+          "Choose the study design, the unit and the sampling.",
+          "Press Save and check to see the result of the check."
+        ],
+        "know": [
+          "A topic is ranked only when its question is framed and the design can answer it.",
+          "The check judges your menu choices. It cannot tell if your wording makes sense. Your supervisor can.",
+          "Some question types also need an exposure, a comparator and a hypothesis."
+        ],
+        "ask": [
+          "Why must I frame the question?",
+          "What does Save and check do?"
+        ]
+      },
+      "Sample size": {
+        "what": "Work out how many samples your study needs.",
+        "can": [
+          "Choose the method that fits your question.",
+          "Enter the numbers it asks for, such as proportions, the significance level and the power.",
+          "Press Calculate.",
+          "Keep the result with Save on topic."
+        ],
+        "know": [
+          "Design effect and intra-cluster correlation matter when you sample in groups.",
+          "Expected losses adds samples for the ones you will lose.",
+          "Remove saved plan takes the saved calculation off the topic."
+        ],
+        "ask": [
+          "How do I keep the result?",
+          "What is expected losses for?"
+        ]
+      },
+      "Scores": {
+        "what": "Score the topic on each criterion, with a reason.",
+        "can": [
+          "Press Score to give a score from 0 to 5, in half steps.",
+          "Write why, and name the papers behind it.",
+          "Press Change to change a score.",
+          "Accept or reject a score that Claude suggested.",
+          "See the confidence of each score."
+        ],
+        "know": [
+          "Only you can score your interest.",
+          "A score from Claude is marked Unreviewed until you accept or reject it.",
+          "A score from Claude needs at least one paper. For your own scores, papers are optional.",
+          "Confidence says how far a score can be trusted. It comes from the papers and from your review."
+        ],
+        "ask": [
+          "How do I give a score?",
+          "What does confidence mean?",
+          "Claude gave a score. What do I do with it?"
+        ]
+      },
+      "Gate": {
+        "what": "The feasibility checks a topic must pass before it is ranked.",
+        "can": [
+          "Press Set to settle a check.",
+          "Give the result and write why."
+        ],
+        "know": [
+          "A result is pass, fail or unknown.",
+          "Unknown is never a pass.",
+          "The budget check is worked out from the Cost tab.",
+          "A topic that fails a check is not ranked."
+        ],
+        "ask": [
+          "How do I settle a check?",
+          "What happens if a check is unknown?"
+        ]
+      },
+      "Cost": {
+        "what": "List what the study costs. The app compares the total with your budget.",
+        "can": [
+          "Add a cost with Add line.",
+          "Give the category, what it is, and where the price comes from.",
+          "Say if it is charged once or per sample.",
+          "Give a low and a high unit price.",
+          "Press Save breakdown."
+        ],
+        "know": [
+          "The total is a range, from low to high.",
+          "The budget check on the Gate tab uses this total.",
+          "With no budget set, cost is shown as not checked."
+        ],
+        "ask": [
+          "How do I add a cost?",
+          "What is the total used for?"
+        ]
+      },
+      "Outputs & funding": {
+        "what": "What the topic will produce besides the thesis, and what could pay for it.",
+        "can": [
+          "Add a planned output with Add output: its kind, title, venue and date.",
+          "Press Save plan.",
+          "Link funding or an opportunity with Add for this topic."
+        ],
+        "know": [
+          "An output is a paper, a dataset or a talk.",
+          "A topic that gives an output as well as the thesis is worth more to you.",
+          "Secured funding raises the topic's budget ceiling."
+        ],
+        "ask": [
+          "What is an output?",
+          "How do I link funding to this topic?"
+        ]
+      },
+      "Evidence": {
+        "what": "The papers behind this topic, counts of published work, and its searches.",
+        "can": [
+          "Link papers from your library with Link papers.",
+          "See counts of published work from OpenAlex, for your country and your region.",
+          "Update the counts with Refresh.",
+          "See the query behind the counts with Query.",
+          "Mark the novelty signal as disputed when other sources contradict it.",
+          "Add a search with Log search."
+        ],
+        "know": [
+          "Claude can link papers too.",
+          "When the signal is disputed, the counts stay and the ranking stops using the signal.",
+          "Few published works do not prove that a topic is new."
+        ],
+        "ask": [
+          "How do I add papers to this topic?",
+          "When should I mark the signal as disputed?"
+        ]
+      },
+      "Findings": {
+        "what": "The aim, method and findings of the papers, side by side.",
+        "can": [
+          "Read what each paper aimed at, how it worked, and what it found.",
+          "Get missing abstracts with one button.",
+          "Fill blanks with the offline model, if you downloaded it.",
+          "Write your own words for a paper with the pencil."
+        ],
+        "know": [
+          "Each box shows your own saved words. If there are none, it shows sentences taken from the paper's abstract.",
+          "Text taken from an abstract is marked. It is quoted, not rewritten.",
+          "The offline model can pick a wrong sentence."
+        ],
+        "ask": [
+          "Where does the text in the table come from?",
+          "How do I fill the blanks?"
+        ]
+      },
+      "Who's working on it": {
+        "what": "Who publishes on this topic, from OpenAlex.",
+        "can": [
+          "See the newest papers from your country.",
+          "See institutions and researchers in your country, and researchers abroad.",
+          "See which countries publish on it.",
+          "Change the query or the years, then press Scan again."
+        ],
+        "know": [
+          "The lists depend on the OpenAlex query. Check the query first."
+        ],
+        "ask": [
+          "What does this tab show?",
+          "How do I run the scan again?"
+        ]
+      },
+      "History": {
+        "what": "Every change made to this topic.",
+        "can": [
+          "See what changed, when, and who changed it: you or Claude."
+        ],
+        "know": [
+          "Nothing is deleted. Old values stay in the history.",
+          "This tab only shows changes. To change something back, edit it on its own tab."
+        ],
+        "ask": [
+          "What does this tab show?",
+          "Can a change be lost?"
+        ]
+      }
+    }
   },
   "/compare": {
     "title": "Compare",
@@ -196,9 +649,39 @@
       "Shortlist a topic, or make it a finalist.",
       "Save one page for your supervisor with Export for supervisor."
     ],
-    "steps": ["Add the topics you want to compare.", "Read the scores and reasons.", "Read Why not the others.", "Export the page for your supervisor."],
-    "know": ["The exported page can be sent, or printed to PDF.", "The app does not choose for you. It shows the reasons."],
-    "ask": ["How do I send this to my supervisor?", "What does Why not the others show?", "How many topics can I compare?"]
+    "steps": [
+      "Add the topics you want to compare.",
+      "Read the scores and reasons.",
+      "Read Why not the others.",
+      "Export the page for your supervisor."
+    ],
+    "know": [
+      "The exported page can be sent, or printed to PDF.",
+      "The app does not choose for you. It shows the reasons."
+    ],
+    "ask": [
+      "How do I send this to my supervisor?",
+      "What does Why not the others show?",
+      "How many topics can I compare?"
+    ],
+    "parts": {
+      "Why not the others": {
+        "what": "Where each other topic lost against the leading one.",
+        "can": [
+          "Read where a topic lost most.",
+          "Read where it was better.",
+          "See if a failed check or an open item holds it back."
+        ],
+        "know": [
+          "Close means that one score moving by one point could turn the order round.",
+          "The app does not choose. It shows the reasons."
+        ],
+        "ask": [
+          "What does this part show?",
+          "What does close mean here?"
+        ]
+      }
+    }
   },
   "/ranking": {
     "title": "Ranking",
@@ -222,7 +705,85 @@
       "The ranking is repeated 10,000 times with slightly changed weights and scores.",
       "The app does not choose your topic."
     ],
-    "ask": ["Why is my topic not ranked?", "What does provisional mean?", "What is a tipping point?"]
+    "ask": [
+      "Why is my topic not ranked?",
+      "What does provisional mean?",
+      "What is a tipping point?"
+    ],
+    "parts": {
+      "Robust ranking": {
+        "what": "The ranked topics, ordered by how well they hold their place.",
+        "can": [
+          "See each topic's weighted score, out of 100.",
+          "See how often it stays on top when weights and scores shift a little.",
+          "See its tipping points: the smallest change that would move it."
+        ],
+        "know": [
+          "A topic is ranked once it passes every gate check and every weighted criterion is scored.",
+          "The ranking is repeated 10,000 times with slightly changed weights and scores.",
+          "With three ranked topics or fewer, the order is by the chance of coming first."
+        ],
+        "ask": [
+          "When is a topic ranked?",
+          "What is a tipping point?"
+        ]
+      },
+      "Provisional ranking": {
+        "what": "Topics that still have open items.",
+        "can": [
+          "See the score over the criteria scored so far.",
+          "See the range where the full score could end.",
+          "See what is still open."
+        ],
+        "know": [
+          "A provisional topic never enters the final three.",
+          "Settle its open items to move it to the robust ranking."
+        ],
+        "ask": [
+          "Why is my topic provisional?",
+          "How do I move it to the robust ranking?"
+        ]
+      },
+      "Not ranked": {
+        "what": "Topics that cannot be ranked.",
+        "can": [
+          "See which topics are left out."
+        ],
+        "know": [
+          "A topic is left out when it fails a feasibility check or a minimum score."
+        ],
+        "ask": [
+          "Why is a topic not ranked?"
+        ]
+      },
+      "Your judgement": {
+        "what": "Compare finalists in pairs, so your own view counts too.",
+        "can": [
+          "For each pair, say which topic you prefer."
+        ],
+        "know": [
+          "Finalists are ranked topics whose scores you have all reviewed.",
+          "Your judgement counts for part of the combined score."
+        ],
+        "ask": [
+          "What is a finalist?",
+          "How does my judgement count?"
+        ]
+      },
+      "Saved rankings": {
+        "what": "Copies of earlier rankings.",
+        "can": [
+          "Save the ranking of today with a label.",
+          "Look at an earlier ranking again."
+        ],
+        "know": [
+          "A saved ranking is a copy. It keeps the order it had when you saved it."
+        ],
+        "ask": [
+          "What is a saved ranking?"
+        ]
+      }
+    }
   },
   "/opportunities": {
     "title": "Opportunities",
@@ -233,17 +794,66 @@
       "Link each one to the topics it fits.",
       "Mark funding as secured."
     ],
-    "steps": ["Add an opportunity with its deadline.", "Link it to the topics it could support.", "Mark it secured when you have the funding."],
-    "know": ["Secured funding raises that topic's budget ceiling.", "Deadlines in the next two months show on the Overview."],
-    "ask": ["What happens when I mark funding as secured?", "Where do I see coming deadlines?"]
+    "steps": [
+      "Add an opportunity with its deadline.",
+      "Link it to the topics it could support.",
+      "Mark it secured when you have the funding."
+    ],
+    "know": [
+      "Secured funding raises that topic's budget ceiling.",
+      "Deadlines in the next two months show on the Overview."
+    ],
+    "ask": [
+      "What happens when I mark funding as secured?",
+      "Where do I see coming deadlines?"
+    ]
   },
   "/supervisor": {
     "title": "Supervisor",
     "what": "Your meetings with your supervisor, and their publications.",
-    "can": ["Record a meeting with Add meeting notes.", "Keep the action items of each meeting.", "List your supervisor's publications."],
-    "steps": ["After each meeting, press Add meeting notes.", "Write what was said and the action items.", "Add your supervisor's publications."],
-    "know": ["The publications help you judge supervisor fit.", "Add your supervisor's name in Settings, under Profile."],
-    "ask": ["Why list my supervisor's publications?", "Where do I add my supervisor's name?"]
+    "can": [
+      "Record a meeting with Add meeting notes.",
+      "Keep the action items of each meeting.",
+      "List your supervisor's publications."
+    ],
+    "steps": [
+      "After each meeting, press Add meeting notes.",
+      "Write what was said and the action items.",
+      "Add your supervisor's publications."
+    ],
+    "know": [
+      "The publications help you judge supervisor fit.",
+      "Add your supervisor's name in Settings, under Profile."
+    ],
+    "ask": [
+      "Why list my supervisor's publications?",
+      "Where do I add my supervisor's name?"
+    ],
+    "parts": {
+      "Meetings": {
+        "what": "Notes of your meetings with your supervisor.",
+        "can": [
+          "Record a meeting with Add meeting notes.",
+          "Write the notes and the action items."
+        ],
+        "know": [],
+        "ask": [
+          "How do I record a meeting?"
+        ]
+      },
+      "Their publications": {
+        "what": "What your supervisor has published.",
+        "can": [
+          "Add a publication with Add."
+        ],
+        "know": [
+          "They help you judge supervisor fit."
+        ],
+        "ask": [
+          "Why list these publications?"
+        ]
+      }
+    }
   },
   "/decisions": {
     "title": "Decisions",
@@ -253,9 +863,20 @@
       "Search the log by any word.",
       "Correct a decision. The old text stays in the history."
     ],
-    "steps": ["After a meeting or a choice, press Record decision.", "Write what was decided and why.", "Show the log to your supervisor when asked."],
-    "know": ["Claude records decisions here too.", "Claude reads the log before it suggests something that is already settled."],
-    "ask": ["I made a mistake in a decision. How do I fix it?", "What goes into a decision?", "Why does Claude read this log?"]
+    "steps": [
+      "After a meeting or a choice, press Record decision.",
+      "Write what was decided and why.",
+      "Show the log to your supervisor when asked."
+    ],
+    "know": [
+      "Claude records decisions here too.",
+      "Claude reads the log before it suggests something that is already settled."
+    ],
+    "ask": [
+      "I made a mistake in a decision. How do I fix it?",
+      "What goes into a decision?",
+      "Why does Claude read this log?"
+    ]
   },
   "/settings": {
     "title": "Settings",
@@ -269,25 +890,215 @@
       "Offline model: download or remove it.",
       "Appearance: light or dark, a theme colour, and the menu at the top, the bottom or the left."
     ],
-    "steps": ["Fill in your profile.", "Set your budget, if you have one.", "Agree the weights with your supervisor, then approve them."],
+    "steps": [
+      "Fill in your profile.",
+      "Set your budget, if you have one.",
+      "Agree the weights with your supervisor, then approve them."
+    ],
     "know": [
       "Weights start as a proposal until you approve them.",
       "Change weights before you score.",
       "Only you can change these. Claude can read them but cannot edit them."
     ],
-    "ask": ["When should I change the weights?", "Can Claude change my settings?", "Where can the menu sit?"]
+    "ask": [
+      "When should I change the weights?",
+      "Can Claude change my settings?",
+      "Where can the menu sit?"
+    ],
+    "parts": {
+      "Profile": {
+        "what": "Who you are and where you study.",
+        "can": [
+          "Enter your name, degree, programme, university and department.",
+          "Enter your supervisor, your skills and where you want to go next.",
+          "Press Save profile."
+        ],
+        "know": [
+          "The app words its pages from your profile.",
+          "Claude cannot change your profile."
+        ],
+        "ask": [
+          "What is the profile used for?",
+          "Can Claude change my profile?"
+        ]
+      },
+      "Weights": {
+        "what": "How much each criterion counts in the total score.",
+        "can": [
+          "Change a weight.",
+          "Keep your changes as a proposal with Save as proposal.",
+          "Make them final with Approve these weights."
+        ],
+        "know": [
+          "The table shows each weight's share of the total.",
+          "Weights start as a proposal until you approve them.",
+          "Change weights before you score, ideally with your supervisor.",
+          "Claude cannot change weights."
+        ],
+        "ask": [
+          "How do I make my weights final?",
+          "Can Claude change my weights?"
+        ]
+      },
+      "Budget": {
+        "what": "The money you have for the study.",
+        "can": [
+          "Enter your budget and a note.",
+          "Press Save budget."
+        ],
+        "know": [
+          "The app compares each topic's cost with this budget.",
+          "With no budget set, cost is shown as not checked.",
+          "Secured funding raises a topic's budget ceiling."
+        ],
+        "ask": [
+          "What is the budget used for?",
+          "What if I have no budget?"
+        ]
+      },
+      "Topic rules": {
+        "what": "One rule about where a topic may come from.",
+        "can": [
+          "Turn the rule on or off: topics need a promising cell or lens item.",
+          "Press Save."
+        ],
+        "know": [
+          "When the rule is on, a topic needs a promising map cell or topic-lens item.",
+          "You can override the rule with a reason. Claude cannot."
+        ],
+        "ask": [
+          "What does this rule do?",
+          "Can Claude override the rule?"
+        ]
+      },
+      "Criteria and rubrics": {
+        "what": "What each criterion is, and what each score means.",
+        "can": [
+          "Read each criterion and its rubric.",
+          "Change a criterion or its rubric with Edit."
+        ],
+        "know": [
+          "A rubric says what each score step looks like.",
+          "Claude must name the rubric step that its score matches.",
+          "Claude cannot change rubrics."
+        ],
+        "ask": [
+          "What is a rubric?",
+          "Can Claude change a rubric?"
+        ]
+      },
+      "Feasibility gate": {
+        "what": "The checks every topic must pass.",
+        "can": [
+          "Read each check.",
+          "Change the checks with Edit."
+        ],
+        "know": [
+          "Each topic's Gate tab uses these checks.",
+          "A topic that fails a check is not ranked.",
+          "Claude cannot change the rules of the checks."
+        ],
+        "ask": [
+          "Where are these checks used?",
+          "Can Claude change the checks?"
+        ]
+      },
+      "Cost bands": {
+        "what": "Names for ranges of cost, such as low or high.",
+        "can": [
+          "Add a band with Add band.",
+          "Set where each band starts and ends.",
+          "Press Save cost bands.",
+          "Go back with Reset to defaults."
+        ],
+        "know": [
+          "A topic's cost is shown with the band it falls in."
+        ],
+        "ask": [
+          "What is a cost band?",
+          "How do I add a band?"
+        ]
+      },
+      "Ranking settings": {
+        "what": "The numbers behind the robust ranking.",
+        "can": [
+          "Set how many runs the ranking repeats.",
+          "Set how much the weights and the scores may vary.",
+          "Set the smallest and the largest number of finalists.",
+          "Press Save ranking settings, or Reset to defaults."
+        ],
+        "know": [
+          "The same seed always gives the same result."
+        ],
+        "ask": [
+          "What does the seed do?",
+          "How do I go back to the defaults?"
+        ]
+      },
+      "Offline model": {
+        "what": "A small language model that runs on this computer.",
+        "can": [
+          "Download it (1.6 GB), pause the download, or continue it.",
+          "Remove it."
+        ],
+        "know": [
+          "It fills blanks in the findings table.",
+          "It answers your questions in this help.",
+          "It reads only a page's help or a paper's abstract. It sends nothing anywhere: it works on this computer.",
+          "It can be wrong. Check what it gives you.",
+          "It needs 64-bit Windows and about 3 GB of free memory."
+        ],
+        "ask": [
+          "What does the offline model do?",
+          "Does the offline model send my work anywhere?"
+        ]
+      },
+      "Appearance": {
+        "what": "How the app looks.",
+        "can": [
+          "Choose light, dark, or follow Windows.",
+          "Choose a theme colour.",
+          "Put the menu at the top, the bottom or the left."
+        ],
+        "know": [],
+        "ask": [
+          "Where can the menu sit?",
+          "How do I get dark mode?"
+        ]
+      },
+      "OpenAlex": {
+        "what": "Settings for OpenAlex, a free database of published work.",
+        "can": [
+          "Turn Fetch publication counts on or off.",
+          "Give a contact email that is sent with requests."
+        ],
+        "know": [
+          "With a contact email, OpenAlex answers faster."
+        ],
+        "ask": [
+          "Why give a contact email?",
+          "What is OpenAlex?"
+        ]
+      }
+    }
   },
   "/data": {
     "title": "Data and backups",
     "what": "Your database file and its backups.",
-    "can": ["See where your data is kept.", "See your backups."],
+    "can": [
+      "See where your data is kept.",
+      "See your backups."
+    ],
     "steps": [],
     "know": [
       "Everything lives in one database file.",
       "It is backed up automatically each day. The last 14 daily backups are kept.",
       "A backup is also made before any upgrade."
     ],
-    "ask": ["How often is my data backed up?", "How many backups are kept?"]
+    "ask": [
+      "How often is my data backed up?",
+      "How many backups are kept?"
+    ]
   },
   "/writing": {
     "title": "Thesis writing",
@@ -299,6 +1110,8 @@
       "It will cite papers from your library.",
       "It will keep notes beside each section."
     ],
-    "ask": ["What will this page do?"]
+    "ask": [
+      "What will this page do?"
+    ]
   }
 }
