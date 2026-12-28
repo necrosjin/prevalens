@@ -27,8 +27,8 @@ export function FirstChoice() {
       <div className="stack">
         <button className="card choice" disabled={busy} onClick={() => download.run("download").catch(() => {})}>
           <strong>Download the offline model (1.6 GB)</strong>
-          <span className="small muted">A small language model that finds the aim, method and findings in more of your papers' abstracts. It runs on this
-            computer, so your papers are not sent anywhere. It needs about 3 GB of free memory while it works, and it can pick a wrong sentence.</span>
+          <span className="small muted">A small language model that finds the aim, method and findings in more of your papers' abstracts, and answers questions
+            about the page you are on (Help, or F1). It runs on this computer, so your papers are not sent anywhere. It needs about 3 GB of free memory while it works, and it can pick a wrong sentence.</span>
         </button>
         <button className="card choice" disabled={busy} onClick={() => manual.run("manual").catch(() => {})}>
           <strong>Use the app manually</strong>
@@ -48,10 +48,10 @@ export function OfflineModelSettings() {
   return (
     <Section title="Offline model">
       <div className="card stack">
-        <p className="small muted" style={{ margin: 0 }}>Optional. MiniCPM5-2B, a small language model that runs on this computer and fills blanks in the findings
-          table with sentences from the abstract. It is downloaded from Hugging Face, and the program that runs it (llama.cpp) from GitHub.</p>
+        <p className="small muted" style={{ margin: 0 }}>Optional. MiniCPM5-2B, a small language model that runs on this computer. It fills blanks in the findings
+          table with sentences from the abstract, and answers questions in Help (F1). It is downloaded from Hugging Face, and the program that runs it (llama.cpp) from GitHub.</p>
         {!m.supported ? <div>It needs 64-bit Windows for now. The rest of the app works without it.</div>
-          : m.state === "ready" ? <div className="row between wrap"><span>Downloaded and ready. Use it from any findings table.</span>
+          : m.state === "ready" ? <div className="row between wrap"><span>Downloaded and ready. Use it from any findings table, or from Help on any page.</span>
             <button className="btn btn-sm" disabled={act.busy} onClick={() => setRemoving(true)}>Remove</button></div>
           : m.state === "downloading" ? <div className="stack">
             <progress value={m.done} max={m.total} aria-label="Download of the offline model" style={{ width: "100%" }} />

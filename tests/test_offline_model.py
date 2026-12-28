@@ -95,6 +95,21 @@ def test_blanks_are_filled_from_the_abstract_and_an_edited_abstract_is_read_agai
     assert row()["findings"] is None and row()["for_model"]
 
 
+def test_the_helper_answers_from_the_help_text_only_when_asked_properly(client, monkeypatch):  # noqa: F811
+    ask = lambda **b: client.post("/api/offline-model/explain", json={"page": "Papers", "text": "Your library.", **b})  # noqa: E731
+    assert ask(question="What is this?").status_code == 422, "no model, no answer"
+    sent = []
+    monkeypatch.setattr(om, "ready", lambda: True)
+    monkeypatch.setattr(om, "_serve", lambda: None)
+    monkeypatch.setattr(om, "_ask", lambda path, q, t: sent.append(q) or {"choices": [{"message": {"content": '{"answer": " Your papers. "}'}}]})
+    assert ask(question="What is this?").get_json() == {"answer": "Your papers."}
+    assert sent[0]["messages"][-1]["content"] == "Page: Papers\nHelp text: Your library.\n\nQuestion: What is this?"
+    assert ask(question=" ").status_code == 422 and ask(question="x" * 301).status_code == 422 and len(sent) == 1
+    monkeypatch.setattr(om, "stop", lambda: None)
+    monkeypatch.setattr(om, "_ask", lambda *a: {"choices": [{"message": {"content": '{"answer": ""}'}}]})
+    assert "did not answer" in ask(question="What is this?").get_json()["error"], "an empty answer is not shown as one"
+
+
 def test_the_model_can_only_quote(monkeypatch):
     monkeypatch.setattr(om, "ready", lambda: True)
     monkeypatch.setattr(om, "_serve", lambda: None)

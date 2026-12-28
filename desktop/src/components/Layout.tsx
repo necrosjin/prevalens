@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { BrandMark, Icon } from "./Icon";
+import { PageHelp } from "./helper";
 import { QuickSearch } from "./QuickSearch";
 import { useData, useLiveUpdates } from "../lib/hooks";
 import type { SetupInfo, Status } from "../api/types";
@@ -73,6 +74,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </div>
         <QuickSearch />
+        <PageHelp />
         {groups.map((g, i) => (
           <nav className="nav" key={i} aria-label={g.label ?? "Main"}>
             {g.label && <div className="nav-label"><span className="nav-text">{g.label}</span></div>}

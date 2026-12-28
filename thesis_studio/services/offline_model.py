@@ -254,12 +254,57 @@ def pick(sentences: list[str]) -> dict[str, list[str]]:
                              {"role": "user", "content": "\n".join(f"{i}. {s}" for i, s in enumerate(sentences, 1))}],
                 "temperature": 0, "max_tokens": 120, "chat_template_kwargs": {"enable_thinking": False},
                 "response_format": {"type": "json_schema", "json_schema": {"name": "picks", "schema": _SCHEMA, "strict": True}}}
+    return _answer(question, lambda out: {p: [sentences[n - 1] for n in sorted(set(out[p])) if 1 <= n <= len(sentences)]
+                                          for p in PARTS})
+
+
+MAX_QUESTION, MAX_HELP = 300, 3000
+_HELPER = ("You are the helper inside a desktop app that students use to choose a thesis topic. Answer the student's question "
+           "about the page they are on. Use only the help text. Two short sentences at most. If the help text does not answer "
+           "the question, set in_help to false and say that the help does not say. Never choose for the student.")
+# in_help is not used: the model sets it wrongly. But without it, it adds "the help does not say" to good answers (40 questions tried).
+_REPLY = {"type": "object", "properties": {"in_help": {"type": "boolean"}, "answer": {"type": "string"}},
+          "required": ["in_help", "answer"], "additionalProperties": False}
+
+
+_NOTES = "Page: Notes\nHelp text: The list shows your saved notes, newest first. Click a note to open it. New note adds one.\n\nQuestion: "
+# Two worked examples. Without them it says yes to things no help text mentions, such as undo (tried on 95 questions).
+_SHOWN = [{"role": "user", "content": _NOTES + "Can I undo a change to a note?"},
+          {"role": "assistant", "content": '{"in_help": false, "answer": "The help for this page does not say."}'},
+          {"role": "user", "content": _NOTES + "How do I add a note?"},
+          {"role": "assistant", "content": '{"in_help": true, "answer": "Use New note."}'}]
+
+
+def explain(page: str, text: str, question: str) -> str:
+    """A short answer to a question about one page. The model sees that page's help text and nothing of the student's work."""
+    if not ready():
+        raise RuleViolation("The offline model is not downloaded. You can get it in Settings.")
+    page, text, question = (" ".join(str(x or "").split()) for x in (page, text, question))
+    if not question or not text:
+        raise RuleViolation("Write a question first.")
+    if len(question) > MAX_QUESTION:
+        raise RuleViolation(f"Keep the question under {MAX_QUESTION} characters.")
+    ask = {"messages": [{"role": "system", "content": _HELPER}, *_SHOWN,
+                        {"role": "user", "content": f"Page: {page[:80]}\nHelp text: {text[:MAX_HELP]}\n\nQuestion: {question}"}],
+           "temperature": 0, "max_tokens": 200, "chat_template_kwargs": {"enable_thinking": False},
+           "response_format": {"type": "json_schema", "json_schema": {"name": "reply", "schema": _REPLY, "strict": True}}}
+    return _answer(ask, _said)
+
+
+def _said(out: dict) -> str:
+    answer = out["answer"].strip()
+    if not answer:
+        raise ValueError("an empty answer")
+    return answer
+
+
+def _answer(question: dict, read):
+    """One question to the model, and what `read` makes of its JSON answer."""
     with _serve_lock:
         try:
             _serve()
-            out = json.loads(_ask("/v1/chat/completions", question, 300)["choices"][0]["message"]["content"])
-            return {p: [sentences[n - 1] for n in sorted(set(out[p])) if 1 <= n <= len(sentences)] for p in PARTS}
-        except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
+            return read(json.loads(_ask("/v1/chat/completions", question, 300)["choices"][0]["message"]["content"]))
+        except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as e:
             log.warning("Offline model: %s", e)
             stop()                             # a fresh start next time
             raise RuleViolation("The offline model did not answer. Close other programs to free memory, then try "

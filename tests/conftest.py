@@ -22,6 +22,14 @@ ME = Actor("me", "app", tool="test")
 CLAUDE = Actor("claude", "mcp", tool="test", source="PubMed")
 
 
+@pytest.fixture(autouse=True)
+def no_real_offline_model(tmp_path, monkeypatch):
+    """No test starts the model installed on this computer, or reads or writes its first-start choice."""
+    from thesis_studio.services import offline_model
+    monkeypatch.setattr(offline_model, "ROOT", tmp_path / "offline-model")
+    monkeypatch.setattr(offline_model, "CHOICE", tmp_path / "offline_model.json")
+
+
 @pytest.fixture
 def me() -> Actor:
     return ME
