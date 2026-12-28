@@ -59,13 +59,32 @@ def _env_path(name: str) -> Path | None:
 
 
 LEGACY_DATA_DIR = STUDIO_DIR / "data"
-LEGACY = _env_path("THESIS_STUDIO_DATA") is None and (LEGACY_DATA_DIR / "thesis_studio.db").exists()
+_LEGACY_INSTALL = _env_path("THESIS_STUDIO_DATA") is None and (LEGACY_DATA_DIR / "thesis_studio.db").exists()
+# Where the first project and the list of projects are kept. Every later project has its own folder in ROOT_DIR/projects.
+ROOT_DIR = _env_path("THESIS_STUDIO_DATA") or (LEGACY_DATA_DIR if _LEGACY_INSTALL else user_data_dir())
+
+
+def _open_project() -> str:
+    """The id of the project that is open; "" is the first one. projects.py writes the file, and
+    desktop/electron/main.cjs reads it by the same rule."""
+    if _env_path("THESIS_STUDIO_DB"):
+        return ""
+    try:
+        data = json.loads((ROOT_DIR / "projects.json").read_text(encoding="utf-8"))
+        pid = data.get("open") or ""
+        return pid if re.fullmatch(r"[a-z0-9-]{1,40}", pid) and any(p.get("id") == pid for p in data["projects"]) else ""
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ""
+
+
+PROJECT = _open_project()
+LEGACY = _LEGACY_INSTALL and not PROJECT      # a later project never touches the first one's Thesis Hub or papers folder
 THESIS_DIR = STUDIO_DIR.parent if LEGACY else None
 # The owner's own installation shows the Data and backups page; the published app does not (its backups
 # still run on every open and from backup_routine.py). PREVALENS_DATA_PAGE=1 shows it anywhere.
 PRIVATE_EDITION = LEGACY or os.environ.get("PREVALENS_DATA_PAGE") == "1"             # the legacy layout's project folder
 
-DATA_DIR = _env_path("THESIS_STUDIO_DATA") or (LEGACY_DATA_DIR if LEGACY else user_data_dir())
+DATA_DIR = ROOT_DIR / "projects" / PROJECT if PROJECT else ROOT_DIR
 DB_PATH = _env_path("THESIS_STUDIO_DB") or DATA_DIR / "thesis_studio.db"
 BACKUP_DIR = _env_path("THESIS_STUDIO_BACKUPS") or DATA_DIR / "backups"
 LOG_DIR = DATA_DIR / "logs"
@@ -83,7 +102,7 @@ HUB_HTML = HUB_DIR / "Thesis Hub.html"
 
 # The optional offline model (1.6 GB): downloaded once per computer, outside the data folder and its backups.
 OFFLINE_MODEL_DIR = _env_path("THESIS_STUDIO_OFFLINE_MODEL") or (
-    Path(os.environ["LOCALAPPDATA"]) / DATA_FOLDER if os.environ.get("LOCALAPPDATA") else DATA_DIR) / "offline-model"
+    Path(os.environ["LOCALAPPDATA"]) / DATA_FOLDER if os.environ.get("LOCALAPPDATA") else ROOT_DIR) / "offline-model"
 
 AUTO_BACKUPS_TO_KEEP = 14
 

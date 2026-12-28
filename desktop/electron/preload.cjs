@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld("studio", {
   version: config.version,
   openPath: (target) => ipcRenderer.invoke("studio:open-path", String(target)),
   openExternal: (url) => ipcRenderer.invoke("studio:open-external", String(url)),
+  restart: () => ipcRenderer.invoke("studio:restart"),
   pickPdf: (suggestedName) => ipcRenderer.invoke("studio:pick-pdf", String(suggestedName || "")),
 });

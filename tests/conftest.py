@@ -30,6 +30,13 @@ def no_real_offline_model(tmp_path, monkeypatch):
     monkeypatch.setattr(offline_model, "CHOICE", tmp_path / "offline_model.json")
 
 
+@pytest.fixture(autouse=True)
+def no_real_projects(tmp_path, monkeypatch):
+    """No test reads or writes the list of projects of this computer."""
+    from thesis_studio import projects
+    monkeypatch.setattr(projects, "FILE", tmp_path / "projects.json")
+
+
 @pytest.fixture
 def me() -> Actor:
     return ME

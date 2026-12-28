@@ -85,7 +85,7 @@ export interface FindingsRow {
   for_model: boolean;
 }
 export interface OfflineModel {
-  supported: boolean; choice: "download" | "manual" | null; error: string | null;
+  supported: boolean; choice: "download" | "manual" | "claude" | null; error: string | null;
   state: "ready" | "downloading" | "absent"; done: number; total: number;
 }
 export interface FoundPaper {

@@ -29,7 +29,7 @@ from .common import RuleViolation
 
 log = logging.getLogger("thesis_studio")
 ROOT = config.OFFLINE_MODEL_DIR
-CHOICE = config.DATA_DIR / "offline_model.json"     # not a setting: a database with any setting counts as set up
+CHOICE = config.ROOT_DIR / "offline_model.json"     # one answer for all projects; not a setting: any setting marks a database as set up
 
 # shortcut: the processor-only Windows build, add the others (and graphics cards) once they can be tested
 RUNNER = {"name": "llama-b13735-bin-win-cpu-x64.zip", "size": 27_794_999,
@@ -96,8 +96,8 @@ def status() -> dict:
 
 
 def act(action: str) -> dict:
-    if action == "manual":
-        _choose("manual")
+    if action in ("manual", "claude"):             # how the student chose to work; neither downloads anything
+        _choose(action)
     elif action == "download":
         if not supported():
             raise RuleViolation("The offline model needs 64-bit Windows for now. The rest of the app works without it.")

@@ -173,7 +173,8 @@ add one.
 
 ### The offline model (optional)
 
-On the first start the app asks whether to download a small offline model (1.6 GB) or to use the app manually. The model
+On the first start the app asks how you want to work: with Claude (it connects the Claude desktop app in one click), or
+with a small offline model (a 1.6 GB download). You can also say "Not now" and use the app by hand. The model
 fills blanks in the findings table: it reads an abstract on your computer and names the sentences that hold the aim, method
 and findings, so the table always quotes the abstract. In our small test (48 English abstracts, 144 boxes) the word rules
 alone got 98 boxes right, 12 wrong and left 34 blank; with the model it was 121, 18 and 5. Check what it picks.
@@ -195,7 +196,8 @@ works, and takes about 10 to 15 seconds a paper on an ordinary laptop. You can a
 ## Connect Claude Desktop (MCP)
 
 Prevalens includes an MCP server, so a chat in [Claude Desktop](https://claude.ai/download) can read and write
-the same database. With the app installed, run once:
+the same database. Press **Connect Claude Desktop** in Settings (or choose Claude in the first-start question), then quit
+Claude completely and open it again. The button runs this script, which you can also run yourself:
 
 ```bash
 .venv\Scripts\python.exe register_mcp.py      # Windows
@@ -293,6 +295,11 @@ A fresh install keeps everything in your user-data folder, never inside the app'
 | Windows | `%APPDATA%\Prevalens` |
 | macOS | `~/Library/Application Support/Prevalens` |
 | Linux | `$XDG_DATA_HOME/Prevalens` (usually `~/.local/share/Prevalens`) |
+
+**Several projects.** Settings > Projects starts another project and opens it; the app restarts to switch. Each project has
+its own database, backups, settings and subject. The first project stays in the folder above; each later one is in
+`projects/<name>/` inside it, and `projects.json` lists them. Claude works on the project that was open when Claude started,
+and the daily backup task covers the open project (every project is also backed up when it is opened).
 
 Inside it: `thesis_studio.db` (the database), `backups/`, `exports/`, `papers/` (attached PDFs), `logs/` and
 `cache/` (literature searches, safe to delete).

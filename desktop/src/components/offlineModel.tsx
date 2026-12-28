@@ -14,30 +14,54 @@ const useModelAction = (done?: string) => useAction((action: string) => api.post
 
 const percent = (m: OfflineModel) => Math.floor((100 * m.done) / m.total);
 
-/** The first start: download the offline model, or work without it. Closing it asks again on the next start. */
+const connectClaude = () => api.post<{ message: string }>("/api/claude", {});
+const CLAUDE = ["You need the Claude desktop app, installed and opened once.", "What Claude reads from the app is sent to Anthropic.",
+  "After connecting, quit Claude completely and open it again."];
+
+/** The first start: work with Claude, or with the offline model. Closing it asks again on the next start. */
 export function FirstChoice() {
   const { data } = useOfflineModel();
   const [later, setLater] = useState(false);
   const download = useModelAction("Downloading. You can carry on; Settings shows how far it is.");
-  const manual = useModelAction();
-  if (!data || later || !data.supported || data.choice || data.state !== "absent") return null;
-  const busy = download.busy || manual.busy;
+  const choose = useModelAction();
+  const claude = useAction((_: void) => connectClaude(), (r) => r.message);
+  if (!data || later || data.choice || data.state !== "absent") return null;
+  const busy = download.busy || choose.busy || claude.busy;
   return (
     <Modal title="How do you want to use the app?" subtitle="You can change this later in Settings." onClose={() => setLater(true)}>
       <div className="stack">
-        <button className="card choice" disabled={busy} onClick={() => download.run("download").catch(() => {})}>
-          <strong>Download the offline model (1.6 GB)</strong>
-          {["Fills the aim, method and findings of more of your papers.", "Answers your questions about any page (Ask AI in the menu).",
-            "Runs on this computer. Your papers are not sent anywhere.", "Needs about 3 GB of free memory while it works.",
-            "It can be wrong. Check what it gives you."].map((x) => <span className="small muted" key={x}>• {x}</span>)}
+        <button className="card choice" disabled={busy} onClick={() => claude.run().then(() => choose.run("claude")).catch(() => {})}>
+          <strong>Use it with Claude</strong>
+          {["Connects the Claude desktop app to this app in one click.", "Claude searches papers, suggests scores and explains. The app checks what it does.",
+            ...CLAUDE].map((x) => <span className="small muted" key={x}>• {x}</span>)}
         </button>
-        <button className="card choice" disabled={busy} onClick={() => manual.run("manual").catch(() => {})}>
-          <strong>Use the app manually</strong>
-          {["No download.", "Everything else works the same.", "Simple word rules fill what they can, and you write the rest."]
-            .map((x) => <span className="small muted" key={x}>• {x}</span>)}
-        </button>
+        {data.supported && (
+          <button className="card choice" disabled={busy} onClick={() => download.run("download").catch(() => {})}>
+            <strong>Use the offline model (1.6 GB download)</strong>
+            {["Fills the aim, method and findings of more of your papers.", "Answers your questions about any page (Ask AI in the menu).",
+              "Runs on this computer. Your papers are not sent anywhere.", "Needs about 3 GB of free memory while it works.",
+              "It can be wrong. Check what it gives you."].map((x) => <span className="small muted" key={x}>• {x}</span>)}
+          </button>
+        )}
+        <div><button className="link-btn small" disabled={busy} onClick={() => choose.run("manual").catch(() => {})}>Not now. I will use the app by hand.</button></div>
       </div>
     </Modal>
+  );
+}
+
+/** Connect the Claude desktop app later, or again after the app's folder moved. */
+export function ClaudeSettings() {
+  const claude = useAction((_: void) => connectClaude(), (r) => r.message);
+  return (
+    <Section title="Claude Desktop">
+      <div className="card stack">
+        <ul className="help-list small muted">
+          <li>Optional. Connects the Claude desktop app to this app, so Claude can search papers and suggest scores.</li>
+          {CLAUDE.map((x) => <li key={x}>{x}</li>)}
+        </ul>
+        <div><button className="btn" disabled={claude.busy} onClick={() => claude.run().catch(() => {})}>Connect Claude Desktop</button></div>
+      </div>
+    </Section>
   );
 }
 

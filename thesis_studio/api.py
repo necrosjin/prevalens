@@ -18,7 +18,7 @@ from typing import Any, Callable
 from flask import Flask, Response, g, jsonify, request, send_from_directory
 from pydantic import ValidationError
 
-from . import __version__
+from . import __version__, claude_link, projects
 from .dataio import decision_page, routine
 from .dataio.backup import backup_database
 from .dataio.export import export_csv, export_json
@@ -222,6 +222,25 @@ def create_app(db_path: str | Path, *, token: str, thesis_dir: str | Path, backu
     @route("/api/offline-model", methods=["POST"])
     def offline_action():
         return jsonify(offline_model.act(body().get("action") or ""))
+
+    @route("/api/projects")
+    def list_projects():
+        return jsonify(projects.listing())
+
+    @route("/api/projects", methods=["POST"])
+    def change_projects():
+        b = body()
+        if b.get("action") == "create":
+            return jsonify(projects.create(b.get("name")))
+        if b.get("action") == "rename":
+            return jsonify(projects.rename(b.get("id"), b.get("name")))
+        if b.get("action") == "open":
+            return jsonify(projects.open_next(b.get("id")))
+        raise RuleViolation("Unknown action.")
+
+    @route("/api/claude", methods=["POST"])
+    def connect_claude():
+        return jsonify(message=claude_link.connect())
 
     @route("/api/offline-model/explain", methods=["POST"])
     def explain_page():

@@ -883,6 +883,8 @@
     "what": "Your profile, the scoring rules, and how the app looks.",
     "can": [
       "Profile: your details, your field and your supervisor.",
+      "Claude Desktop: connect the Claude desktop app in one click.",
+      "Projects: keep several projects, each with its own subject.",
       "Weights: how much each criterion counts.",
       "Budget and cost bands.",
       "Criteria and rubrics: what each score means.",
@@ -920,6 +922,42 @@
         "ask": [
           "What is the profile used for?",
           "Can Claude change my profile?"
+        ]
+      },
+      "Projects": {
+        "what": "Several projects on this computer, each with its own subject.",
+        "can": [
+          "Start another project with New project.",
+          "Open a project. The app restarts and shows that project.",
+          "Give a project a better name with Rename."
+        ],
+        "know": [
+          "Each project has its own topics, papers, settings and backups.",
+          "A new project starts empty, with its own setup, so it can have another subject.",
+          "Nothing moves or is deleted when you open another project.",
+          "Claude works on the project that was open when Claude started."
+        ],
+        "ask": [
+          "How do I start a second project?",
+          "Do projects share papers?",
+          "What happens to my first project?"
+        ]
+      },
+      "Claude Desktop": {
+        "what": "Connect the Claude desktop app to this app in one click.",
+        "can": [
+          "Press Connect Claude Desktop.",
+          "Then quit Claude completely and open it again."
+        ],
+        "know": [
+          "You need the Claude desktop app, installed and opened once.",
+          "Claude can search papers and suggest scores. The app checks what it does.",
+          "What Claude reads from the app is sent to Anthropic.",
+          "It is optional. The app works without Claude."
+        ],
+        "ask": [
+          "How do I connect Claude?",
+          "Is my work sent anywhere when I use Claude?"
         ]
       },
       "Weights": {

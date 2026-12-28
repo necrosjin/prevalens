@@ -27,8 +27,21 @@ function userDataDir() {
   if (process.platform === "darwin") return path.join(os.homedir(), "Library", "Application Support", DATA_FOLDER);
   return path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"), DATA_FOLDER);
 }
-const LEGACY = !process.env.THESIS_STUDIO_DATA && fs.existsSync(path.join(STUDIO_DIR, "data", "thesis_studio.db"));
-const DATA_DIR = process.env.THESIS_STUDIO_DATA || (LEGACY ? path.join(STUDIO_DIR, "data") : userDataDir());
+const LEGACY_INSTALL = !process.env.THESIS_STUDIO_DATA && fs.existsSync(path.join(STUDIO_DIR, "data", "thesis_studio.db"));
+// Where the first project and the list of projects are kept; every later project has its own folder in projects/.
+const ROOT_DIR = process.env.THESIS_STUDIO_DATA || (LEGACY_INSTALL ? path.join(STUDIO_DIR, "data") : userDataDir());
+// The project that is open: the same rule as _open_project in thesis_studio/config.py.
+function openProject() {
+  if (process.env.THESIS_STUDIO_DB) return "";
+  try {
+    const data = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "projects.json"), "utf8"));
+    const id = data.open || "";
+    return /^[a-z0-9-]{1,40}$/.test(id) && data.projects.some((p) => p.id === id) ? id : "";
+  } catch { return ""; }
+}
+const PROJECT = openProject();
+const LEGACY = LEGACY_INSTALL && !PROJECT;
+const DATA_DIR = PROJECT ? path.join(ROOT_DIR, "projects", PROJECT) : ROOT_DIR;
 const LOG_DIR = path.join(DATA_DIR, "logs");
 // Attached PDFs: stored relative to LIBRARY_DIR, copied into PAPERS_DIR.
 const LIBRARY_DIR = LEGACY ? path.resolve(STUDIO_DIR, "..") : DATA_DIR;
@@ -170,6 +183,9 @@ ipcMain.handle("studio:open-path", async (_event, target) => {
   }
   return shell.openPath(path.resolve(target));
 });
+
+// Another project was chosen: start again, so the backend and this window read the new project's folders.
+ipcMain.handle("studio:restart", () => { app.relaunch(); app.quit(); });
 
 ipcMain.handle("studio:open-external", async (_event, url) => {
   if (typeof url === "string" && /^https:\/\//.test(url)) await shell.openExternal(url);

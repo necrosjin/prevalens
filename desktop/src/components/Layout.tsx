@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
 import { BrandMark, Icon } from "./Icon";
 import { PageHelp } from "./helper";
+import { useProjects } from "./projects";
 import { QuickSearch } from "./QuickSearch";
 import { useData, useLiveUpdates } from "../lib/hooks";
 import type { SetupInfo, Status } from "../api/types";
@@ -37,6 +38,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const { data: setup } = useData<SetupInfo>(["setup"], "/api/setup");
   const p = useProfile();
   const [collapsed, toggle] = useCollapsed();
+  const { data: projects } = useProjects();
+  const project = projects && projects.projects.length > 1 ? projects.projects.find((x) => x.open)?.name : null;   // shown once there are several
   const groups: { label?: string; items: Item[] }[] = [
     { items: [{ to: "/", label: "Overview", icon: "overview" }] },
     { label: "Research", items: [
@@ -70,7 +73,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <BrandMark />
           <div className="nav-text">
             <div className="brand-name">{APP_NAME}</div>
-            <div className="brand-sub">{[p?.studies, p?.university].filter(Boolean).join(" · ") || "Thesis topic studio"}</div>
+            <div className="brand-sub">{project ?? ([p?.studies, p?.university].filter(Boolean).join(" · ") || "Thesis topic studio")}</div>
           </div>
         </div>
         <QuickSearch />

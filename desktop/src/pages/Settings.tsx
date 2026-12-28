@@ -7,7 +7,8 @@ import { COLOURS, MENUS, applyLook, useAction, useData } from "../lib/hooks";
 import { currency, date, pkr } from "../lib/format";
 import { useProfile } from "../lib/profile";
 import { CostBandsEditor, RankingSettingsEditor } from "../components/settingsExtra";
-import { OfflineModelSettings } from "../components/offlineModel";
+import { ClaudeSettings, OfflineModelSettings } from "../components/offlineModel";
+import { ProjectsSettings } from "../components/projects";
 import { ProfileSettings } from "../components/profileSettings";
 
 export function SettingsPage() {
@@ -17,6 +18,7 @@ export function SettingsPage() {
   if (error || !data) return <div className="page"><ErrorBox error={error} /></div>;
   const parts: [string, string, ReactNode][] = [
     ["profile", "Profile", <ProfileSettings />],
+    ["projects", "Projects", <ProjectsSettings />],
     ["weights", "Weights", <Weights s={data} />],
     plain ? ["budget", "Budget", <Budget s={data} />]
       : ["budget", "Budget and topic rules", <div className="grid grid-2"><Budget s={data} /><Rules s={data} /></div>],
@@ -24,6 +26,7 @@ export function SettingsPage() {
     ["gate", "Feasibility gate", <Gates s={data} />],
     ["bands", "Cost bands", <CostBandsEditor s={data} />],
     ["ranking", "Ranking settings", <RankingSettingsEditor s={data} />],
+    ["claude", "Claude Desktop", <ClaudeSettings />],
     ["model", "Offline model", <OfflineModelSettings />],
     ["appearance", "Appearance and OpenAlex", <div className="grid grid-2"><Appearance s={data} /><OpenAlex s={data} /></div>],
   ];

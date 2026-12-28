@@ -7,6 +7,7 @@ interface StudioBridge {
   version: string;
   openPath: (target: string) => Promise<string>;
   openExternal: (url: string) => Promise<void>;
+  restart?: () => Promise<void>;
   pickPdf?: (suggestedName: string) => Promise<{ relative: string; copied: boolean } | null>;
 }
 
