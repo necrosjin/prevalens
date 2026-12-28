@@ -178,9 +178,11 @@ fills blanks in the findings table: it reads an abstract on your computer and na
 and findings, so the table always quotes the abstract. In our small test (48 English abstracts, 144 boxes) the word rules
 alone got 98 boxes right, 12 wrong and left 34 blank; with the model it was 121, 18 and 5. Check what it picks.
 
-The model also answers questions about the page you are on: press **Help** in the menu, or **F1**. Help shows what the page is
-for, with or without the model. The model reads only that text, never your work. In our test it answered 39 of 40 questions
-from the text. Of 95 questions that no help text answers, such as "Can I undo this?", it said so 92 times. Check what it says.
+The model also answers questions about the page you are on. Press **Ask AI** in the menu (the button says **Help** without
+the model), or **How this page works** under a page title. You get what the page is for in short points, questions you can
+ask with one click, and a box for your own question. The model reads only that help, never your work. In our test it
+answered 39 of 40 questions from a help text. Of 95 questions that no help answers, such as "Can I undo this?", it said so
+90 times, and the other 5 answers were taken from the help. Check what it says.
 
 It needs 64-bit Windows, about 2.1 GB of disk space for the download and 3 GB of free memory while it
 works, and takes about 10 to 15 seconds a paper on an ordinary laptop. You can add or remove it in **Settings > Offline model**. The model is
@@ -251,7 +253,7 @@ end or **Ctrl+B**, and remembers your choice.
 | **Supervisor** | Meeting notes and your supervisor's publications |
 | **Decisions** | Your decision log: what was settled, when and why, searchable. Record and correct decisions here; Claude records them too (`add_decision`) and reads them (`list_decisions`) before suggesting something already settled |
 | **Settings** | Profile, weights (proposal or approved), budget and cost bands, criteria and rubrics, feasibility checks, ranking settings, contact email, offline model, theme colour and menu position |
-| Anywhere | **Help** in the menu or **F1**: what the page is for, and with the offline model a question box. **Ctrl+K**: a code (T-004, P-0012, GI-I) jumps straight there; words search topics, papers and cells |
+| Anywhere | **Ask AI** (or **Help**) in the menu: what the page is for in short points, and with the offline model answers to your questions. Long notes fold to three lines with **Show more**. **Ctrl+K**: a code (T-004, P-0012, GI-I) jumps straight there; words search topics, papers and cells |
 
 ## How the ranking works
 

@@ -35,7 +35,7 @@ export function EvidenceMapPage() {
   return (
     <div className="page">
       <PageHeader kicker="Research" title="Evidence map"
-        subtitle="Extracted studies counted in a grid. Empty cells are candidate gaps: no study in your library covers that combination." />
+         />
 
       <div className="paper-filters card">
         <div className="row wrap" style={{ gap: 10, alignItems: "center" }}>

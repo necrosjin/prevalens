@@ -69,7 +69,7 @@ export function ComparePage() {
   return (
     <div className="page">
       <PageHeader kicker="Topics · Compare" title="Why this topic?"
-        subtitle="Up to three topics side by side. For every score: the reason, the papers behind it, and who gave it."
+
         actions={<div className="cmp-export">
           <button className="btn btn-primary" disabled={!d?.topics.length || exporting} onClick={() => void exportPage()}>
             <Icon name="external" size={15} />Export for supervisor</button>

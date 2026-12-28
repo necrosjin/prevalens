@@ -1,17 +1,35 @@
-import { cloneElement, isValidElement, useEffect, useId, useRef, type ReactElement, type ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useLocation } from "react-router-dom";
+import { helpFor, isDetail, OPEN_HELP } from "../lib/help";
 import { Icon } from "./Icon";
 
 export function PageHeader({ kicker, title, subtitle, actions }: { kicker?: ReactNode; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
+  const { pathname } = useLocation();
+  const intro = subtitle ?? (isDetail(pathname) ? null : helpFor(pathname).what);     // one line; the rest is in Help
   return (
     <header className="page-header">
       <div>
         {kicker && <div className="kicker">{kicker}</div>}
         <h1 className="title">{title}</h1>
-        {subtitle && <p className="subtitle">{subtitle}</p>}
+        {intro && <p className="subtitle">{intro}</p>}
+        <button className="link-btn small" onClick={() => window.dispatchEvent(new Event(OPEN_HELP))}>How this page works</button>
       </div>
       {actions && <div className="row" style={{ justifyContent: "flex-end", flex: "none" }}>{actions}</div>}
     </header>
+  );
+}
+
+/** Long text folds to a few lines with "Show more", so a page is not a wall of text. Short text is shown as it is. */
+export function Long({ text, className = "" }: { text: string | null | undefined; className?: string }) {
+  const [open, setOpen] = useState(false);
+  if (!text) return null;
+  if (text.length < 320) return <div className={className}>{text}</div>;
+  return (
+    <div className={className}>
+      <div className={open ? "" : "clamp-3"}>{text}</div>
+      <button className="link-btn small" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Show less" : "Show more"}</button>
+    </div>
   );
 }
 

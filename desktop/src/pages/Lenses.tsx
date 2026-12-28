@@ -77,7 +77,7 @@ export function LensesPage() {
   return (
     <div className="page lenses-page">
       <PageHeader kicker="Research" title="Topic lenses"
-        subtitle="Seven more ways into a topic besides the topic map. Check each item as you would a cell. A topic can be built on any promising item, and the strongest often combine a cause, a group and a method."
+
         actions={<>
           <button className="btn" onClick={() => setModal("source")}><Icon name="plus" size={15} />Add a source</button>
           {lens && <button className="btn btn-primary" onClick={() => setModal("add")}><Icon name="plus" size={15} />Add item</button>}

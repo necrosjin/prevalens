@@ -44,7 +44,7 @@ export function TopicsPage() {
   return (
     <div className="page">
       <PageHeader kicker="Topics" title="Candidate topics"
-        subtitle={`Each topic ${plain ? "" : "is built on a promising map cell or topic-lens item, "}must pass the feasibility gate${plain ? "" : ","} and is scored on the weighted criteria. Highest weighted score first; unscored topics last.`}
+
         actions={<button className="btn btn-primary" onClick={() => setAdding(true)}><Icon name="plus" size={15} />New topic</button>} />
 
       {reviewTopics.length > 0 && (

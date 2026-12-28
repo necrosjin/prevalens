@@ -23,7 +23,7 @@ export function DataPage() {
   return (
     <div className="page">
       <PageHeader kicker="Studio · Data and backups" title="Your data, safe and portable"
-        subtitle="Everything lives in one database file. It is backed up automatically each day (the last 14 are kept) and before any upgrade." />
+         />
       <div className="grid grid-3">
         <Tile title="Back up now" text="A full copy of the database, kept until you delete it." icon="data"
           action={<button className="btn btn-primary" disabled={backup.busy} onClick={() => backup.run(undefined).catch(() => {})}>Back up</button>} />

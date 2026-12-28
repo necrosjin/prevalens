@@ -59,7 +59,7 @@ export function PapersPage() {
   return (
     <div className="page">
       <PageHeader kicker="Research · Papers" title="Library"
-        subtitle={`Every paper the research is built on, de-duplicated by DOI${plain ? "" : " and PMID"}. Search covers titles, abstracts, findings, authors and journals.`}
+
         actions={<>
           <ExportReferencesButtons tag={tag || undefined} />
           <button className="btn" onClick={() => setImporting(true)}>Import</button>

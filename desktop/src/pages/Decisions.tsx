@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import type { Decision } from "../api/types";
-import { Empty, ErrorBox, Field, Loading, Modal, PageHeader } from "../components/ui";
+import { Empty, ErrorBox, Field, Loading, Long, Modal, PageHeader } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { date } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
@@ -19,7 +19,7 @@ export function DecisionsPage() {
   return (
     <div className="page">
       <PageHeader kicker="Records · Decisions" title="What has been decided"
-        subtitle="The decision log you can show your supervisor: what was settled, when, and why. Claude records decisions here too, and reads them before suggesting something already settled."
+
         actions={<button className="btn btn-primary" onClick={() => setAdding(true)}><Icon name="plus" size={15} />Record decision</button>} />
       {all.length > 0 && (
         <div className="toolbar">
@@ -39,8 +39,8 @@ export function DecisionsPage() {
                 <tr key={d.id}>
                   <td className="nowrap" style={{ width: 120 }}>{date(d.decided_on)}<div className="mono muted">{d.code}</div></td>
                   <td>
-                    <div>{d.decision}</div>
-                    {d.rationale && <div className="small muted" style={{ marginTop: 4 }}>{d.rationale}</div>}
+                    <Long text={d.decision} />
+                    {d.rationale && <div style={{ marginTop: 4 }}><Long className="small muted" text={d.rationale} /></div>}
                     {d.topic && <Link className="small mono" to={`/topics/${d.topic}`}>{d.topic}</Link>}
                   </td>
                   <td style={{ width: 60 }}><button className="btn btn-sm btn-ghost" onClick={() => setEditing(d)} title="Correct this decision">

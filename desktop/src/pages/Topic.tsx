@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { Change, CostItem, Criterion, GateCheckResult, GateResult, ScoreConfidence, ScoreRow, SettingsResponse, Status, TopicCard, TopicStatus } from "../api/types";
 import { ConfidenceBadge, GapMetricsCard, NoveltyCheckCard } from "../components/gaps";
-import { Badge, Dots, Empty, ErrorBox, Field, Loading, Meter, Modal, Section, Tabs } from "../components/ui";
+import { Badge, Dots, Empty, ErrorBox, Field, Loading, Long, Meter, Modal, Section, Tabs } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { EvidenceList, LinkEvidenceModal } from "../components/evidence";
 import { LogSearchModal } from "../components/papers";
@@ -171,11 +171,11 @@ function Overview({ t }: { t: TopicCard }) {
         )}
         {(t.objectives || t.methods_summary) && (
           <div className="card stack">
-            {t.objectives && <div><h3 className="card-title">Objectives</h3><div className="prose reading">{t.objectives}</div></div>}
-            {t.methods_summary && <div><h3 className="card-title">Methods</h3><div className="prose reading">{t.methods_summary}</div></div>}
+            {t.objectives && <div><h3 className="card-title">Objectives</h3><Long className="prose reading" text={t.objectives} /></div>}
+            {t.methods_summary && <div><h3 className="card-title">Methods</h3><Long className="prose reading" text={t.methods_summary} /></div>}
           </div>
         )}
-        {t.notes && <div className="card"><h3 className="card-title">Notes</h3><div className="prose reading small">{t.notes}</div></div>}
+        {t.notes && <div className="card"><h3 className="card-title">Notes</h3><Long className="prose reading small" text={t.notes} /></div>}
       </div>
       <div className="stack">
         <div className="card stack">
@@ -265,7 +265,7 @@ function ScoreLine({ c, share, conf, onEdit, onReview }: {
           </> : <span className="muted small">—</span>}
         </td>
         <td style={{ minWidth: 340 }}>
-          {c.justification ? <div className="small">{c.justification}</div> : <span className="muted small">—</span>}
+          {c.justification ? <Long className="small" text={c.justification} /> : <span className="muted small">—</span>}
           {c.evidence.length > 0 && <div className="row wrap" style={{ gap: 6, marginTop: 4 }}>
             {c.evidence.map((p) => <Link key={p} to={`/papers/${p}`} className="mono small">{p}</Link>)}
             {c.rubric_anchor !== null && <span className="small muted">rubric step {c.rubric_anchor}</span>}
@@ -365,7 +365,7 @@ function GateTab({ t }: { t: TopicCard }) {
                   {c.result === "fail" && (c.key === "timeline" ? " To change it, press Edit and plan a shorter topic, or move your finish date in Settings." : " To change it, lower the cost on the Cost tab, or change the budget in Settings.")}</div>}</td>
                 <td className="nowrap" style={{ width: 120 }}>{c.result ? <Badge tone={GATE_RESULT[c.result].tone} dot>{GATE_RESULT[c.result].label}</Badge> : <Badge>Not assessed</Badge>}</td>
                 <td>
-                  <div className="small">{c.justification ?? <span className="muted">—</span>}</div>
+                  {c.justification ? <Long className="small" text={c.justification} /> : <span className="muted small">—</span>}
                   {c.evidence && <div className="small muted" style={{ marginTop: 4 }}>{c.evidence}</div>}
                 </td>
                 <td style={{ width: 90, textAlign: "right" }}>

@@ -6,7 +6,6 @@ import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHeader } from "../co
 import { Icon } from "../components/Icon";
 import { currency, pkr, splitCodes } from "../lib/format";
 import { useAction, useData } from "../lib/hooks";
-import { useProfile } from "../lib/profile";
 
 const STATUS_TONE: Record<string, string> = {
   watching: "", preparing: "tone-warn", submitted: "tone-accent", secured: "tone-ok", unsuccessful: "tone-bad", closed: "",
@@ -28,7 +27,6 @@ function order(a: Opportunity, b: Opportunity): number {
 }
 
 export function OpportunitiesPage() {
-  const plain = useProfile()?.plain;
   const [archived, setArchived] = useState(false);
   const [kind, setKind] = useState("");
   const [status, setStatus] = useState("");
@@ -42,7 +40,7 @@ export function OpportunitiesPage() {
   return (
     <div className="page">
       <PageHeader kicker="Topics · Opportunities" title="Funding, calls and deadlines"
-        subtitle={`Grants, scholarships, conferences, calls for papers${plain ? " and training" : ", training and lab access"} that could support a topic. Link each one to the topics it fits. Funding you mark secured raises that topic's budget ceiling; deadlines in the next two months show on the Overview.`}
+
         actions={<button className="btn btn-primary" onClick={() => setEditing("new")}><Icon name="plus" size={15} />Add opportunity</button>} />
       {isLoading ? <Loading /> : error ? <ErrorBox error={error} /> : !items.length ? (
         <Empty title="No opportunities yet" action={<button className="btn" onClick={() => setEditing("new")}>Add the first one</button>}>

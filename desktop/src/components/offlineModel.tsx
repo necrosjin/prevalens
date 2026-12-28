@@ -27,12 +27,14 @@ export function FirstChoice() {
       <div className="stack">
         <button className="card choice" disabled={busy} onClick={() => download.run("download").catch(() => {})}>
           <strong>Download the offline model (1.6 GB)</strong>
-          <span className="small muted">A small language model that finds the aim, method and findings in more of your papers' abstracts, and answers questions
-            about the page you are on (Help, or F1). It runs on this computer, so your papers are not sent anywhere. It needs about 3 GB of free memory while it works, and it can pick a wrong sentence.</span>
+          {["Fills the aim, method and findings of more of your papers.", "Answers your questions about any page (Ask AI in the menu).",
+            "Runs on this computer. Your papers are not sent anywhere.", "Needs about 3 GB of free memory while it works.",
+            "It can be wrong. Check what it gives you."].map((x) => <span className="small muted" key={x}>• {x}</span>)}
         </button>
         <button className="card choice" disabled={busy} onClick={() => manual.run("manual").catch(() => {})}>
           <strong>Use the app manually</strong>
-          <span className="small muted">No download. Everything else works the same: simple word rules fill what they can, and you write the rest.</span>
+          {["No download.", "Everything else works the same.", "Simple word rules fill what they can, and you write the rest."]
+            .map((x) => <span className="small muted" key={x}>• {x}</span>)}
         </button>
       </div>
     </Modal>
@@ -48,10 +50,14 @@ export function OfflineModelSettings() {
   return (
     <Section title="Offline model">
       <div className="card stack">
-        <p className="small muted" style={{ margin: 0 }}>Optional. MiniCPM5-2B, a small language model that runs on this computer. It fills blanks in the findings
-          table with sentences from the abstract, and answers questions in Help (F1). It is downloaded from Hugging Face, and the program that runs it (llama.cpp) from GitHub.</p>
+        <ul className="help-list small muted">
+          <li>Optional. MiniCPM5-2B, a small language model that runs on this computer.</li>
+          <li>It fills blanks in the findings table with sentences from the abstract.</li>
+          <li>It answers questions about any page (Ask AI in the menu).</li>
+          <li>It is downloaded from Hugging Face, and the program that runs it (llama.cpp) from GitHub.</li>
+        </ul>
         {!m.supported ? <div>It needs 64-bit Windows for now. The rest of the app works without it.</div>
-          : m.state === "ready" ? <div className="row between wrap"><span>Downloaded and ready. Use it from any findings table, or from Help on any page.</span>
+          : m.state === "ready" ? <div className="row between wrap"><span>Downloaded and ready. Use it from any findings table, or from Ask AI in the menu.</span>
             <button className="btn btn-sm" disabled={act.busy} onClick={() => setRemoving(true)}>Remove</button></div>
           : m.state === "downloading" ? <div className="stack">
             <progress value={m.done} max={m.total} aria-label="Download of the offline model" style={{ width: "100%" }} />

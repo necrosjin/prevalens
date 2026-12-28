@@ -19,7 +19,7 @@ export function SupervisorPage() {
   return (
     <div className="page">
       <PageHeader kicker="Records · Supervisor" title={profile?.supervisor || "Your supervisor"}
-        subtitle={`${[profile?.department, profile?.university].filter(Boolean).join(", ")}${profile?.department || profile?.university ? ". " : ""}Meeting notes, and your supervisor's publications for judging supervisor fit.${profile?.supervisor ? "" : " Add the name in Settings > Profile."}`} />
+         />
       <div className="split">
         <Section title="Meetings" aside={`${meetings.data?.length ?? 0}`}
           actions={<button className="btn btn-sm btn-primary" onClick={() => setModal("meeting")}><Icon name="plus" size={14} />Add meeting notes</button>}>

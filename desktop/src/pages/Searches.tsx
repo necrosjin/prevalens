@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { SearchRow } from "../api/types";
-import { Badge, ConnectClaude, Empty, ErrorBox, Loading, PageHeader } from "../components/ui";
+import { Badge, ConnectClaude, Empty, ErrorBox, Loading, Long, PageHeader } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { LogSearchModal } from "../components/papers";
 import { date } from "../lib/format";
@@ -26,7 +26,7 @@ export function SearchesPage() {
   return (
     <div className="page">
       <PageHeader kicker="Research · Search log" title="Every search, on the record"
-        subtitle={data?.length ? `${data.length} searches logged: tool, query, filters, hits and what each search was for.` : "Tool, query, filters, hits and what each search was for."}
+
         actions={<button className="btn btn-primary" onClick={() => setAdding(true)}><Icon name="plus" size={15} />Log search</button>} />
       {isLoading ? <Loading /> : error ? <ErrorBox error={error} /> : !data?.length ? (
         <Empty title="No searches logged yet" action={<button className="btn" onClick={() => setAdding(true)}>Log the first search</button>}>
@@ -83,7 +83,7 @@ function SearchList({ rows }: { rows: SearchRow[] }) {
             {s.papers_linked > 0 && <span><strong>{s.papers_linked}</strong> <span className="muted">papers linked</span></span>}
             {s.purpose && <span className="ink-2">For: {s.purpose}</span>}
           </div>
-          {s.notes && <div className="small ink-2">{s.notes}</div>}
+          <Long className="small ink-2" text={s.notes} />
         </div>
       ))}
     </div>

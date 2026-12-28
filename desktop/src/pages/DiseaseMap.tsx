@@ -5,7 +5,6 @@ import { ErrorBox, Loading, PageHeader } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { CELL_STATUS } from "../lib/format";
 import { useData } from "../lib/hooks";
-import { countryName, useProfile } from "../lib/profile";
 
 const ORDER: CellStatus[] = ["verified", "promising", "dropped", "to_verify"];
 const SEG: Record<CellStatus, string> = { verified: "verified", promising: "promising", dropped: "dropped", to_verify: "to-verify" };
@@ -13,7 +12,6 @@ const SEG: Record<CellStatus, string> = { verified: "verified", promising: "prom
 export function DiseaseMap() {
   const { data, isLoading, error } = useData<Framework>(["framework"], "/api/framework");
   const nav = useNavigate();
-  const p = useProfile();
   const [only, setOnly] = useState<CellStatus | "">("");
   const [text, setText] = useState("");
   if (isLoading) return <div className="page"><Loading /></div>;
@@ -30,7 +28,7 @@ export function DiseaseMap() {
   return (
     <div className="page map-page">
       <PageHeader kicker={`Research · ${fw.map.name}${fw.map.label ? ` · ${fw.map.label}` : ""}`} title={(fw.map.title ?? "Topic map").replace(" x ", " × ")}
-        subtitle={`${fw.map.intro ?? ""} Check each cell for importance in ${countryName(p)}, research volume, sample or data sources and test costs, then mark it verified, promising or dropped. A topic needs a promising cell here or a promising item in Topic lenses.`.trim()} />
+        subtitle={fw.map.intro} />
 
       <div className="lens-overview card">
         <div className="lens-overview-text">

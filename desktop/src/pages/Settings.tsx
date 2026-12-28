@@ -31,7 +31,7 @@ export function SettingsPage() {
   return (
     <div className="page settings-page">
       <PageHeader kicker="Studio · Settings" title="The rules topics are judged by"
-        subtitle="Only you can change these. Claude can read them but never edit them, so it cannot move the goalposts it is scored against." />
+         />
       <div className="settings-layout">
         <nav className="settings-nav" aria-label="Settings sections">
           {parts.map(([id, label]) => <button key={id} onClick={() => go(id)}>{label}</button>)}
