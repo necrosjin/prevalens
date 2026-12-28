@@ -139,6 +139,28 @@ export function Field({ label, hint, children, full = false }: { label: ReactNod
   );
 }
 
+/** A text box that offers a suggestion while it is empty: Tab or the button takes it, and typing replaces it. For any field. */
+export function Suggested({ value, onChange, suggestion, from = "the abstract", rows = 4, id, ...rest }: {
+  value: string; onChange: (v: string) => void; suggestion?: string | null; from?: string; rows?: number; id?: string; "aria-describedby"?: string;
+}) {
+  const hint = useId();
+  const offer = !value && suggestion ? suggestion : null;
+  return (
+    <>
+      <textarea id={id} rows={rows} value={value} placeholder={offer ?? undefined}
+        aria-describedby={[rest["aria-describedby"], offer && hint].filter(Boolean).join(" ") || undefined}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => { if (offer && e.key === "Tab" && !e.shiftKey) { e.preventDefault(); onChange(offer); } }} />
+      {offer && (
+        <div id={hint} className="tiny muted row between">
+          <span>Suggested from {from}, word for word. Press Tab to use it, or type your own.</span>
+          <button type="button" className="link-btn" onClick={() => onChange(offer)}>Use it</button>
+        </div>
+      )}
+    </>
+  );
+}
+
 export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { id: T; label: ReactNode; count?: number }[] }) {
   const { pathname } = useLocation();
   const label = tabs.find((t) => t.id === value)?.label;

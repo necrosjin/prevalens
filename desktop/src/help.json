@@ -162,7 +162,7 @@
     "what": "Your library: every paper your research is built on.",
     "can": [
       "Search titles, abstracts, findings, authors and journals.",
-      "Add a paper by hand with Add paper.",
+      "Add a paper with Add paper: paste its DOI and press Fill from DOI, or type the details.",
       "Import a BibTeX, RIS or PubMed file, for example from Zotero.",
       "Export your library as BibTeX or RIS.",
       "Tab Staged, not read yet: search results you have not read.",
@@ -176,7 +176,9 @@
     "know": [
       "The same paper is not added twice. It is matched by its DOI.",
       "In the Findings table, text taken from an abstract is marked.",
-      "The offline model can fill blanks in the Findings table."
+      "The offline model can fill blanks in the Findings table.",
+      "Fill from DOI gets the details and the abstract from OpenAlex, and a link to a free copy when one exists.",
+      "When you edit a paper, an empty box may show a suggestion from the abstract. Press Tab to use it."
     ],
     "ask": [
       "How do I bring my Zotero papers in?",
@@ -253,7 +255,8 @@
     ],
     "know": [
       "A stated gap is a research gap that the paper's own authors name.",
-      "For the science fields there are also study details and a quality appraisal."
+      "For the science fields there are also study details and a quality appraisal.",
+      "An empty box may show a suggestion taken word for word from the abstract. Press Tab to use it, or type your own."
     ],
     "ask": [
       "What can I record about a paper?",
@@ -413,7 +416,7 @@
     "title": "A topic",
     "what": "One topic in full. Each tab is one part of the work.",
     "can": [
-      "Find papers: search the databases you tick, then tick the results that fit.",
+      "Find papers: search the databases you tick, then tick the results that fit. Its Google Scholar button opens the search in your browser.",
       "Tab Scores: score seven criteria, each with a written reason.",
       "Tab Gate: settle the feasibility checks.",
       "Tab Cost: enter a cost breakdown. The app compares it with your budget.",
@@ -433,7 +436,8 @@
       "A score from Claude is marked Unreviewed until you accept or reject it.",
       "Only you can score your interest.",
       "In a check, unknown is never a pass.",
-      "For the science fields there are two more tabs: Question & design and Sample size."
+      "For the science fields there are two more tabs: Question & design and Sample size.",
+      "The app cannot read Google Scholar. It writes the search in your search log, and you add the papers you find by their DOI."
     ],
     "ask": [
       "What should I do first on a topic?",

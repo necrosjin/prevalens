@@ -48,6 +48,28 @@ def test_ticked_papers_are_added_once_and_linked(client, topic):  # noqa: F811
     assert [bool(r["in_library"]) for r in again] == [True, True, False]
 
 
+def test_a_doi_fills_the_add_form_with_details_abstract_and_free_copy(client, monkeypatch):  # noqa: F811
+    from thesis_studio.services import literature as service
+
+    class OpenAlex:
+        found = [{"id": "https://openalex.org/W1", "doi": "https://doi.org/10.1000/abc", "title": "Night work and vitamin D",
+                  "publication_year": 2021, "authorships": [{"author": {"display_name": "Amna Khan"}}], "type": "article", "ids": {},
+                  "primary_location": {"source": {"display_name": "Journal of Tests"}}, "abstract_inverted_index": {"Short": [0], "text.": [1]},
+                  "open_access": {"oa_url": "https://example.org/free.pdf"}}]
+
+        def get_json(self, source, url, params, **kw):
+            assert params["filter"] == "doi:10.1000/abc", "the DOI is cleaned before it is sent"
+            return {"results": self.found}
+
+    monkeypatch.setattr(service, "_http", lambda http=None: OpenAlex())
+    r = client.post("/api/papers/lookup", json={"doi": " https://doi.org/10.1000/ABC "}).get_json()
+    assert (r["title"], r["year"], r["journal"], r["abstract"], r["url"], r["free"]) == (
+        "Night work and vitamin D", 2021, "Journal of Tests", "Short text.", "https://example.org/free.pdf", True)
+    assert client.post("/api/papers/lookup", json={"doi": "not a doi"}).status_code == 422
+    OpenAlex.found = []
+    assert client.post("/api/papers/lookup", json={"doi": "10.1000/abc"}).status_code == 404
+
+
 def test_nothing_is_added_for_a_wrong_topic_or_an_empty_choice(client, topic):  # noqa: F811
     before = len(client.get("/api/papers").get_json())
     assert client.post("/api/topics/T-999/found-papers", json={"records": [A]}).status_code == 404

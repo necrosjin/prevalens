@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api } from "../api/client";
+import { api, openExternal } from "../api/client";
 import type { FoundPaper, FoundPapers } from "../api/types";
 import { Badge, Empty, ErrorBox, Loading, Modal } from "./ui";
 import { Icon } from "./Icon";
@@ -32,6 +32,14 @@ export function FindPapers({ code, linked }: { code: string; linked: string[] })
   const add = useAction((records: FoundPaper[]) => api.post<{ linked: string[]; problems: { title?: string; message?: string }[] }>(`/api/topics/${code}/found-papers`, { records }),
     (r) => (r.linked.length ? `Added ${r.linked.length} ${r.linked.length === 1 ? "paper" : "papers"} to ${code}` : null));
 
+  // Google Scholar lets no program search it: the search opens in the browser, and only the search itself is logged.
+  const scholar = useAction((q: string) => api.post("/api/searches", { tool: "Google Scholar", query: q, topic: code,
+    purpose: "Opened in Google Scholar from the app. The results were read in the browser." }),
+    "Written in your search log. Add a paper you find there with Add paper and its DOI.");
+  const openScholar = () => {
+    openExternal(`https://scholar.google.com/scholar?q=${encodeURIComponent(query.trim())}`);
+    scholar.run(query.trim()).catch(() => {});
+  };
   const run = () => search.run({ query: query.trim() || null, sources: chosen })
     .then((r) => { setFound(r); setQuery(r.query); setTicked(new Set()); setProblems([]); }, () => {});
   const start = () => { setOpen(true); if (!found && chosen.length) void run(); };
@@ -60,6 +68,8 @@ export function FindPapers({ code, linked }: { code: string; linked: string[] })
             <div className="row">
               <input type="search" aria-label="Search words" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Made from the topic's title" />
               <button className="btn" disabled={!chosen.length || search.busy}>Search</button>
+              <button type="button" className="btn btn-ghost" disabled={!query.trim() || scholar.busy}
+                title="Opens Google Scholar in your browser and writes the search in your search log" onClick={openScholar}>Google Scholar</button>
             </div>
             <div className="row wrap" role="group" aria-label="Sources" style={{ gap: 16 }}>
               {offered.map(([k, label]) => (

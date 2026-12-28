@@ -243,6 +243,34 @@ def crossref(http: Http, query: str, *, limit: int, years, home=None, region=Non
 OPENALEX = "https://api.openalex.org/works"
 
 
+def _openalex_record(r: dict) -> dict:
+    ids = r.get("ids") or {}
+    pmid = (ids.get("pmid") or "").rsplit("/", 1)[-1] or None
+    src = ((r.get("primary_location") or {}).get("source") or {})
+    return {
+        "title": _title(r.get("title")), "doi": _doi(r.get("doi")), "pmid": pmid if pmid and pmid.isdigit() else None,
+        "openalex_id": (r.get("id") or "").rsplit("/", 1)[-1] or None,
+        "authors": _authors([(a.get("author") or {}).get("display_name") for a in r.get("authorships", [])]),
+        "year": r.get("publication_year"), "journal": src.get("display_name"),
+        "abstract": _abstract(r.get("abstract_inverted_index")),
+        "evidence_type": "preprint" if r.get("type") == "preprint" else ("review" if r.get("type") == "review" else "primary"),
+        "url": r.get("doi") or r.get("id"),
+    }
+
+
+def by_doi(http: Http, doi: str, email: str | None = None) -> dict | None:
+    """One paper from OpenAlex by its DOI: its details, its abstract, and a link to a free copy when one exists."""
+    params = {"filter": f"doi:{doi}", "per_page": 1,
+              "select": "id,doi,title,publication_year,authorships,primary_location,type,ids,abstract_inverted_index,open_access"}
+    if email:
+        params["mailto"] = email
+    results = http.get_json("OpenAlex", OPENALEX, params).get("results") or []
+    if not results:
+        return None
+    free = (results[0].get("open_access") or {}).get("oa_url")
+    return {**_openalex_record(results[0]), **({"url": free} if free else {}), "free": bool(free)}
+
+
 def openalex(http: Http, query: str, *, limit: int, years, home_code: str | None = None,
              region_codes: list[str] | None = None, email: str | None = None, **_) -> SourceResult:
     from ..gapmetrics.openalex import clean_query
@@ -256,18 +284,7 @@ def openalex(http: Http, query: str, *, limit: int, years, home_code: str | None
     data = http.get_json("OpenAlex", OPENALEX, params)
     res = SourceResult("openalex", total=int((data.get("meta") or {}).get("count") or 0))
     for r in data.get("results", []) if limit else []:
-        ids = r.get("ids") or {}
-        pmid = (ids.get("pmid") or "").rsplit("/", 1)[-1] or None
-        src = ((r.get("primary_location") or {}).get("source") or {})
-        res.records.append({
-            "title": _title(r.get("title")), "doi": _doi(r.get("doi")), "pmid": pmid if pmid and pmid.isdigit() else None,
-            "openalex_id": (r.get("id") or "").rsplit("/", 1)[-1] or None,
-            "authors": _authors([(a.get("author") or {}).get("display_name") for a in r.get("authorships", [])]),
-            "year": r.get("publication_year"), "journal": src.get("display_name"),
-            "abstract": _abstract(r.get("abstract_inverted_index")),
-            "evidence_type": "preprint" if r.get("type") == "preprint" else ("review" if r.get("type") == "review" else "primary"),
-            "url": r.get("doi") or r.get("id"),
-        })
+        res.records.append(_openalex_record(r))
     for attr, codes in (("home_total", [home_code] if home_code else None), ("region_total", region_codes)):
         if codes:
             p = {"filter": ",".join(base + [f"authorships.countries:{'|'.join(codes)}"]), "per_page": 1, "select": "id"}

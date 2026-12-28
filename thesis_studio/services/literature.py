@@ -41,6 +41,23 @@ def _http(http: Http | None) -> Http:
     return http or Http(default_cache_dir())
 
 
+def lookup_doi(conn: sqlite3.Connection, doi: str, http: Http | None = None) -> dict:
+    """A paper's details by its DOI, to fill the "Add a paper" form. Nothing is saved here."""
+    from ..config import contact_email
+    from ..literature.http import SourceError
+    from ..literature.sources import _doi, by_doi
+    plain = _doi(doi)
+    if not plain:
+        raise RuleViolation("This does not look like a DOI. A DOI starts with 10. and has a slash, like 10.1000/abc123.")
+    try:
+        found = by_doi(_http(http), plain, contact_email((get_setting(conn, "openalex") or {}).get("email")))
+    except SourceError as e:
+        raise RuleViolation(f"{e} Fill in the details by hand, or try again later.") from None
+    if not found:
+        raise NotFound("OpenAlex has no paper with this DOI. Fill in the details by hand.")
+    return found
+
+
 def _home(conn: sqlite3.Connection) -> dict:
     p = get_profile(conn)
     if not p.get("country"):

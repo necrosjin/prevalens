@@ -10,8 +10,10 @@ import { useProfile } from "../lib/profile";
 const EMPTY = {
   title: "", doi: "", pmid: "", authors: "", year: "", journal: "", country: "", study_design: "", sample_size: "",
   host_species: "", key_findings: "", stated_gaps: "", evidence_type: "primary" as EvidenceType, source_tool: "",
-  url: "", tags: "",
+  url: "", tags: "", abstract: "",
 };
+type Found = { title: string | null; doi: string | null; authors: string | null; year: number | null; journal: string | null;
+  abstract: string | null; evidence_type: EvidenceType; url: string | null; free: boolean };
 
 export function AddPaperModal({ onClose, presetTags = "" }: { onClose: () => void; presetTags?: string }) {
   const plain = useProfile()?.plain;
@@ -21,6 +23,11 @@ export function AddPaperModal({ onClose, presetTags = "" }: { onClose: () => voi
   const toast = useToast();
   const add = useAction((b: object) => api.post<AddPaperResult>("/api/papers", b));
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const lookup = useAction((doi: string) => api.post<Found>("/api/papers/lookup", { doi }),
+    (r) => (r.free ? "Filled in. A free copy exists: its link is in the URL box." : "Filled in. Check the details before you add the paper."));
+  const fill = () => lookup.run(f.doi).then((r) => setF((old) => ({ ...old, title: r.title ?? old.title, doi: r.doi ?? old.doi,
+    authors: r.authors ?? old.authors, year: r.year ? String(r.year) : old.year, journal: r.journal ?? old.journal,
+    abstract: r.abstract ?? "", evidence_type: r.evidence_type, url: r.url ?? old.url, source_tool: old.source_tool || "OpenAlex" }))).catch(() => {});
 
   const submit = async (force = false) => {
     const payload = {
@@ -28,7 +35,7 @@ export function AddPaperModal({ onClose, presetTags = "" }: { onClose: () => voi
       year: f.year ? Number(f.year) : null, journal: f.journal || null, country: f.country || null,
       study_design: f.study_design || null, sample_size: f.sample_size || null, host_species: f.host_species || null,
       key_findings: f.key_findings || null, evidence_type: f.evidence_type, source_tool: f.source_tool || null,
-      url: f.url || null, tags: f.tags.split(",").map((t) => t.trim()).filter(Boolean),
+      url: f.url || null, abstract: f.abstract || null, tags: f.tags.split(",").map((t) => t.trim()).filter(Boolean),
       stated_gaps: f.stated_gaps.split("\n").map((t) => t.trim()).filter(Boolean), force_new: force,
     };
     try {
@@ -53,7 +60,12 @@ export function AddPaperModal({ onClose, presetTags = "" }: { onClose: () => voi
       )}
       <div className="form-grid">
         <Field label="Title" full><input type="text" value={f.title} onChange={set("title")} /></Field>
-        <Field label="DOI" hint="Any form: 10.xxxx/..., doi.org link"><input type="text" value={f.doi} onChange={set("doi")} /></Field>
+        <Field label="DOI" hint={f.abstract ? "The abstract was found too, and is saved with the paper." : "Paste a DOI and press Fill from DOI. Any form: 10.xxxx/..., doi.org link"}>
+          <div className="row">
+            <input type="text" style={{ flex: 1 }} value={f.doi} onChange={set("doi")} />
+            <button type="button" className="btn btn-sm" disabled={!f.doi.trim() || lookup.busy} onClick={fill}>{lookup.busy ? "Looking…" : "Fill from DOI"}</button>
+          </div>
+        </Field>
         {!plain && <Field label="PMID"><input type="text" value={f.pmid} onChange={set("pmid")} /></Field>}
         <Field label="Authors" full><input type="text" value={f.authors} onChange={set("authors")} placeholder="Surname A, Surname B" /></Field>
         <Field label="Year"><input type="number" value={f.year} onChange={set("year")} /></Field>

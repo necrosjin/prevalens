@@ -13,14 +13,27 @@ export function SetupPage({ info }: { info: SetupInfo | undefined }) {
   return <SetupForm info={info} />;
 }
 
-const DEGREES = ["Bachelor's", "Master's", "PhD"];          // Settings also lists the names used before
+const DEGREES = ["Bachelor's", "Master's", "PhD"];
+// Subjects with no topic map or method check of their own: the student writes each topic in their own words.
+const SUBJECTS = ["Agriculture", "Anthropology", "Architecture", "Art and design", "Business and management", "Chemistry", "Civil engineering",
+  "Communication and media", "Computer science", "Economics", "Education", "Electrical engineering", "English language and literature",
+  "Environmental science", "Finance and accounting", "Geography", "History", "International relations", "Islamic studies", "Law", "Linguistics",
+  "Mathematics", "Mathematics education", "Mechanical engineering", "Medicine (clinical)", "Nursing", "Pharmacy", "Philosophy", "Physics",
+  "Political science", "Psychology", "Public administration", "Social work", "Sociology", "Statistics", "Urdu language and literature"];          // Settings also lists the names used before
 
 function SetupForm({ info }: { info: SetupInfo }) {
   const [f, setF] = useState({ field_pack: "", programme: "", degree: "", country: "", finish_by: "", skills: "" });
   const [unsure, setUnsure] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const pack = info.packs.find((p) => p.key === f.field_pack);
-  const other = pack?.map_title === null;                   // a subject with no topic map: the student names it
+  const other = pack?.map_title === null;                   // a subject with no topic map: picked from the list, or named
+  const general = info.packs.find((p) => p.map_title === null);
+  const [subject, setSubject] = useState("");               // the list's value: a field's key, "subject:<name>" or "other"
+  const choose = (v: string) => {
+    setSubject(v);
+    const named = v.startsWith("subject:");
+    setF({ ...f, field_pack: named || v === "other" ? general?.key ?? "" : v, programme: named ? v.slice(8) : "" });
+  };
   const save = useAction((b: object) => api.post("/api/setup", b), `${APP_NAME} is set up`);
   const missing = [(!pack || (other && !f.programme.trim())) && "your subject", !f.degree && "your degree", !f.country && "your country"]
     .filter(Boolean);
@@ -45,16 +58,21 @@ function SetupForm({ info }: { info: SetupInfo }) {
 
         <form className="setup-card card" onSubmit={submit}>
           <Question n={1} title="What is your subject?">
-            <div className="setup-choices">
-              {info.packs.map((p) => (
-                <label key={p.key} className="check panel">
-                  <input type="radio" name="subject" value={p.key} checked={f.field_pack === p.key} onChange={set("field_pack")} />
-                  <span><span className="strong">{p.label}</span><span className="tiny muted">{p.covers}</span></span>
-                </label>
-              ))}
-            </div>
-            {other && <Field label="Which subject?" hint={pack?.intro}>
-              <input type="text" value={f.programme} onChange={set("programme")} placeholder="For example History" /></Field>}
+            <select aria-label="Your subject" value={subject} onChange={(e) => choose(e.target.value)}>
+              <option value="">Choose your subject…</option>
+              <optgroup label="With a topic map and a method check">
+                {info.packs.filter((p) => p.map_title !== null).map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+              </optgroup>
+              {general && (
+                <optgroup label="Other subjects">
+                  {SUBJECTS.map((x) => <option key={x} value={`subject:${x}`}>{x}</option>)}
+                  <option value="other">Another subject (type its name)</option>
+                </optgroup>
+              )}
+            </select>
+            {pack && <p className="small muted" style={{ margin: "8px 0 0" }}>{other ? pack.intro : pack.covers}</p>}
+            {subject === "other" && <Field label="Which subject?">
+              <input type="text" value={f.programme} onChange={set("programme")} placeholder="For example Development studies" /></Field>}
           </Question>
 
           <Question n={2} title="Which degree is the thesis for?">

@@ -68,3 +68,17 @@ def test_missing_abstracts_are_matched_strictly_and_a_failing_source_is_named(em
     assert out == {"found": 2, "not_found": 1, "later": 0, "failed": ["Europe PMC: timed out"]}
     assert asked == codes[:3], "a paper that has an abstract is not looked up"
     assert [get_paper_row(conn, c)["abstract"] for c in codes] == ["By DOI.", "By title.", None, "Mine."]
+
+
+def test_a_paper_offers_its_own_sentences_for_its_boxes(client):  # noqa: F811
+    text = ("Typhoid is common in the city. This study aims to measure typhoid in sewage. We collected 40 samples from drains. "
+            "The results show that 12 samples were positive. Little is known about the role of drains in the suburbs. "
+            "Further research should follow the catchments over a year.")
+    code = client.post("/api/papers", json={"title": "Typhoid in sewage: a test paper", "abstract": text}).get_json()["code"]
+    offer = client.get(f"/api/papers/{code}/suggestions").get_json()
+    assert offer["aim"] == "This study aims to measure typhoid in sewage."
+    assert offer["key_findings"] == "The results show that 12 samples were positive."
+    assert offer["gaps"] == ["Little is known about the role of drains in the suburbs.", "Further research should follow the catchments over a year."]
+    assert all(part in text for part in [offer["aim"], offer["method"], offer["key_findings"], *offer["gaps"]]), "only the paper's own words"
+    bare = client.post("/api/papers", json={"title": "A paper with no abstract at all"}).get_json()["code"]
+    assert client.get(f"/api/papers/{bare}/suggestions").get_json() == {"aim": None, "method": None, "key_findings": None, "gaps": []}

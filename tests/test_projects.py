@@ -9,6 +9,7 @@ from thesis_studio import claude_link, config, projects
 
 def test_projects_are_listed_made_renamed_and_opened(client, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.setattr(config, "ROOT_DIR", tmp_path)
+    monkeypatch.setattr(config, "PROJECT", "")           # whatever project is open on this computer
     change = lambda **b: client.post("/api/projects", json=b)  # noqa: E731
     assert client.get("/api/projects").get_json() == {"open": "", "next": "", "projects": [{"id": "", "name": "First project", "open": True}]}
     made = change(action="create", name="  Maths   education ").get_json()

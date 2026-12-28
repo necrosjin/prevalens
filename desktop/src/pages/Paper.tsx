@@ -4,7 +4,10 @@ import type { GapType } from "../api/types";
 import { Link, useParams } from "react-router-dom";
 import { api, openExternal, openPath } from "../api/client";
 import type { EvidenceType, PaperDetail, Paths } from "../api/types";
-import { Badge, Empty, ErrorBox, Field, KeyValues, Loading, Modal, PageHeader, Section } from "../components/ui";
+import { Badge, Empty, ErrorBox, Field, KeyValues, Loading, Modal, PageHeader, Section, Suggested } from "../components/ui";
+
+interface Offer { aim: string | null; method: string | null; key_findings: string | null; gaps: string[] }
+const useOffer = (code: string) => useData<Offer>(["suggestions", code], `/api/papers/${code}/suggestions`).data;
 import { Icon } from "../components/Icon";
 import { LinkEvidenceModal } from "../components/evidence";
 import { PaperExtraction } from "../components/extraction";
@@ -131,6 +134,7 @@ export function PaperPage() {
 }
 
 function EditPaper({ p, onClose }: { p: PaperDetail; onClose: () => void }) {
+  const offer = useOffer(p.code);
   const plain = useProfile()?.plain;
   const fields = (["title", "authors", "journal", "country", "study_design", "sample_size", "host_species", "source_tool", "url", "pdf_path", "citation_key"] as const)
     .filter((k) => !plain || (k !== "sample_size" && k !== "host_species"));
@@ -167,7 +171,7 @@ function EditPaper({ p, onClose }: { p: PaperDetail; onClose: () => void }) {
           </select>
         </Field>
         <Field label="Tags" full><input type="text" value={f.tags} onChange={(e) => setF({ ...f, tags: e.target.value })} /></Field>
-        <Field label="Key findings" full><textarea value={f.key_findings} onChange={(e) => setF({ ...f, key_findings: e.target.value })} /></Field>
+        <Field label="Key findings" full><Suggested value={f.key_findings} onChange={(v) => setF({ ...f, key_findings: v })} suggestion={offer?.key_findings} /></Field>
         <Field label="Abstract" full><textarea value={f.abstract} onChange={(e) => setF({ ...f, abstract: e.target.value })} /></Field>
       </div>
     </Modal>
@@ -175,6 +179,8 @@ function EditPaper({ p, onClose }: { p: PaperDetail; onClose: () => void }) {
 }
 
 function AddGap({ code, onClose }: { code: string; onClose: () => void }) {
+  const gaps = useOffer(code)?.gaps ?? [];
+  const [n, setN] = useState(0);                                     // which of the abstract's gap sentences is offered
   const [text, setText] = useState("");
   const [gapType, setGapType] = useState("");
   const plain = useProfile()?.plain;
@@ -187,8 +193,10 @@ function AddGap({ code, onClose }: { code: string; onClose: () => void }) {
         <button className="btn btn-primary" disabled={!text.trim() || save.busy} onClick={() => save.run({ text, quote: quote || null, gap_type: gapType || null }).then(onClose, () => {})}>Save</button>
       </>}>
       <div className="stack">
-        <Field label="The gap, in your words"><textarea value={text} onChange={(e) => setText(e.target.value)} /></Field>
-        <Field label="The paper's own words" hint={`Optional quote, useful in the ${plain ? "proposal" : "synopsis"}.`}><textarea value={quote} onChange={(e) => setQuote(e.target.value)} /></Field>
+        <Field label="The gap, in your words"><Suggested value={text} onChange={setText} suggestion={gaps[n]} /></Field>
+        {gaps.length > 1 && <div><button type="button" className="link-btn small" onClick={() => setN((n + 1) % gaps.length)}>
+          Show another suggestion ({n + 1} of {gaps.length})</button></div>}
+        <Field label="The paper's own words" hint={`Optional quote, useful in the ${plain ? "proposal" : "synopsis"}.`}><Suggested value={quote} onChange={setQuote} suggestion={gaps[n]} rows={3} /></Field>
         <Field label="Type of gap" hint={gapType ? gapMeaning(gapType as GapType, plain) : "Optional; Miles (2017) names seven types"}>
           <select value={gapType} onChange={(e) => setGapType(e.target.value)}>
             <option value="">Not sure yet</option>

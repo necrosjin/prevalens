@@ -121,6 +121,26 @@ def findings_table(conn: sqlite3.Connection, topic: str | None = None) -> list[d
     return rows
 
 
+# Words with which authors name what is not known yet. In a small test they found 13 of 18 such sentences, with 5 wrong.
+_GAP = re.compile(r"further (?:research|stud|work|investigation|trial)|future (?:research|stud|work|investigation|trial)|remains? (?:unclear|unknown|"
+                  r"to be|poorly|largely|uncertain)|little is known|yet to be|not (?:yet |been |well |fully )*(?:studied|investigated|explored|known|"
+                  r"clear|understood|established|evaluated|assessed)|\bno (?:previous |prior |published )?(?:study|studies|data|report)|lack of "
+                  r"(?:data|studies|evidence|information|research)|(?:limited|scarce|sparse|few) (?:data|evidence|information|studies|research|reports)|"
+                  r"\bgaps?\b|poorly understood|warrant|(?:is|are) (?:still |urgently )?(?:needed|required)|should be (?:investigated|explored|studied|"
+                  r"evaluated|addressed)|to our knowledge|first (?:study|report)", re.I)
+
+
+def suggestions(conn: sqlite3.Connection, code: str) -> dict:
+    """What a paper's abstract offers for its boxes, word for word. Nothing is invented, and nothing is saved here."""
+    paper = get_paper_row(conn, code)
+    text = plain_abstract(paper["abstract"]) or ""
+    quoted = split_abstract(paper["abstract"])
+    by_model = _picks(conn).get((paper["id"], _hash(text))) or {}
+    out = {part: quoted[part] or " ".join(by_model.get(part, [])) or None for part in PARTS}
+    return {"aim": out["aim"], "method": out["method"], "key_findings": out["findings"],
+            "gaps": [s for s in _SENTENCE.split(text) if s and _GAP.search(s)][:5]}
+
+
 def _same(paper: dict, rec: dict) -> bool:
     for key in ("doi", "pmid"):
         if paper[key] and rec.get(key):

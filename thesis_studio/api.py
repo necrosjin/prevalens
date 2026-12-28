@@ -251,6 +251,14 @@ def create_app(db_path: str | Path, *, token: str, thesis_dir: str | Path, backu
     def get_missing_abstracts():
         return jsonify(findings.get_abstracts(db(), me(), body().get("codes")))
 
+    @route("/api/papers/<code>/suggestions")
+    def paper_suggestions(code: str):
+        return jsonify(findings.suggestions(db(), code))
+
+    @route("/api/papers/lookup", methods=["POST"])
+    def lookup_paper():
+        return jsonify(literature.lookup_doi(db(), body().get("doi") or ""))
+
     @route("/api/papers", methods=["POST"])
     def add_paper():
         b = without(body(), "reason")

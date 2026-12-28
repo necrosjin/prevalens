@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, qs } from "../api/client";
 import type { FindingsRow } from "../api/types";
-import { Empty, ErrorBox, Field, Loading, Modal } from "./ui";
+import { Empty, ErrorBox, Field, Loading, Modal, Suggested } from "./ui";
 import { Icon } from "./Icon";
 import { useOfflineModel } from "./offlineModel";
 import { useAction, useData } from "../lib/hooks";
@@ -82,12 +82,14 @@ export function FindingsTable({ topic }: { topic?: string }) {
 }
 
 function EditFindings({ row, onClose }: { row: FindingsRow; onClose: () => void }) {
-  const [f, setF] = useState({ aim: row.aim ?? "", method: row.method ?? "", findings: row.findings ?? "" });
+  // A box starts with your own saved words. The abstract's sentences are only offered: Tab takes one.
+  const own = (k: "aim" | "method" | "findings") => (row[`${k}_from`] === "saved" ? row[k] ?? "" : "");
+  const [f, setF] = useState({ aim: own("aim"), method: own("method"), findings: own("findings") });
   const save = useAction((b: object) => api.patch(`/api/papers/${row.code}`, b), `Saved ${row.code}`);
   // Only what the student changed is saved, so the abstract's sentences never turn into notes by accident.
-  const changed = Object.fromEntries(PARTS.filter(([k]) => f[k] !== (row[k] ?? "")).map(([k]) => [k === "findings" ? "key_findings" : k, f[k].trim() || null]));
+  const changed = Object.fromEntries(PARTS.filter(([k]) => f[k] !== own(k)).map(([k]) => [k === "findings" ? "key_findings" : k, f[k].trim() || null]));
   return (
-    <Modal wide title={row.title} subtitle="Write it in your own words. A box you do not change is not saved as yours." onClose={onClose}
+    <Modal wide title={row.title} subtitle="Write it in your own words, or press Tab to take the suggestion. An empty box is not saved." onClose={onClose}
       actions={<>
         <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
         <button className="btn btn-primary" disabled={!Object.keys(changed).length || save.busy} onClick={() => save.run(changed).then(onClose, () => {})}>Save</button>
@@ -95,7 +97,7 @@ function EditFindings({ row, onClose }: { row: FindingsRow; onClose: () => void 
       <div className="stack">
         {PARTS.map(([k, label]) => (
           <Field key={k} label={label} hint={FROM[row[`${k}_from`] ?? "saved"] || undefined}>
-            <textarea rows={4} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+            <Suggested value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} suggestion={row[`${k}_from`] === "saved" ? null : row[k]} />
           </Field>
         ))}
         {row.abstract && <details className="small"><summary className="muted">Abstract</summary><p>{row.abstract}</p></details>}
