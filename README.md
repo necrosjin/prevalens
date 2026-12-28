@@ -181,9 +181,10 @@ alone got 98 boxes right, 12 wrong and left 34 blank; with the model it was 121,
 The model also answers questions about the page you are on. Press **Ask AI** in the menu (the button says **Help** without
 the model), or **How this page works** under a page title. Tabs have **How this tab works**, and sections a small **?**: each
 has its own help and questions. You get what the page is for in short points, questions you can
-ask with one click, and a box for your own question. The model reads only that help, never your work. In our test it
+ask with one click, and a box for your own question. The model reads that help and the page on your screen; nothing leaves your computer. In our test it
 answered 39 of 40 questions from a help text. Of 95 questions that no help answers, such as "Can I undo this?", it said so
-90 times, and the other 5 answers were taken from the help. Check what it says.
+90 times, and the other 5 answers were taken from the help. Asked 33 questions about what was on real pages, it gave 30 good
+answers and 3 with a wrong number, so check numbers on the page itself.
 
 It needs 64-bit Windows, about 2.1 GB of disk space for the download and 3 GB of free memory while it
 works, and takes about 10 to 15 seconds a paper on an ordinary laptop. You can add or remove it in **Settings > Offline model**. The model is

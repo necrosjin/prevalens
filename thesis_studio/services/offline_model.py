@@ -275,17 +275,32 @@ _SHOWN = [{"role": "user", "content": _NOTES + "Can I undo a change to a note?"}
           {"role": "assistant", "content": '{"in_help": true, "answer": "Use New note."}'}]
 
 
-def explain(page: str, text: str, question: str) -> str:
-    """A short answer to a question about one page. The model sees that page's help text and nothing of the student's work."""
+MAX_SCREEN = 2500
+_SEES = (" You also get the text that is on the student's screen now. Use it for questions about the student's own work, and say "
+         "only what it shows.")
+_NOTES_SEEN = (_NOTES[:-len("\n\nQuestion: ")] + "\nOn the screen now: Notes. 3 notes. Lab visit, 12 May. Budget talk, 20 May. "
+               "Ethics form, 2 June. New note\n\nQuestion: ")
+_SHOWN_SEEN = [{"role": "user", "content": _NOTES_SEEN + "How many notes do I have?"},
+               {"role": "assistant", "content": '{"in_help": true, "answer": "Three: Lab visit, Budget talk and Ethics form."}'},
+               {"role": "user", "content": _NOTES_SEEN + "Which note is the most important?"},
+               {"role": "assistant", "content": '{"in_help": false, "answer": "That is for you to judge. The screen shows three notes: '
+                                                'Lab visit, Budget talk and Ethics form."}'},
+               {"role": "user", "content": _NOTES_SEEN + "When is my exam?"},
+               {"role": "assistant", "content": '{"in_help": false, "answer": "The help and the screen do not say."}'}]
+
+
+def explain(page: str, text: str, question: str, screen: str | None = None) -> str:
+    """A short answer to a question about one page, from that page's help text and, when given, the text on the screen."""
     if not ready():
         raise RuleViolation("The offline model is not downloaded. You can get it in Settings.")
-    page, text, question = (" ".join(str(x or "").split()) for x in (page, text, question))
+    page, text, question, screen = (" ".join(str(x or "").split()) for x in (page, text, question, screen))
     if not question or not text:
         raise RuleViolation("Write a question first.")
     if len(question) > MAX_QUESTION:
         raise RuleViolation(f"Keep the question under {MAX_QUESTION} characters.")
-    ask = {"messages": [{"role": "system", "content": _HELPER}, *_SHOWN,
-                        {"role": "user", "content": f"Page: {page[:80]}\nHelp text: {text[:MAX_HELP]}\n\nQuestion: {question}"}],
+    seen = f"\nOn the screen now: {screen[:MAX_SCREEN]}" if screen else ""
+    ask = {"messages": [{"role": "system", "content": _HELPER + (_SEES if seen else "")}, *_SHOWN, *(_SHOWN_SEEN if seen else []),
+                        {"role": "user", "content": f"Page: {page[:80]}\nHelp text: {text[:MAX_HELP]}{seen}\n\nQuestion: {question}"}],
            "temperature": 0, "max_tokens": 200, "chat_template_kwargs": {"enable_thinking": False},
            "response_format": {"type": "json_schema", "json_schema": {"name": "reply", "schema": _REPLY, "strict": True}}}
     return _answer(ask, _said)

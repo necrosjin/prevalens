@@ -1044,7 +1044,7 @@
         "know": [
           "It fills blanks in the findings table.",
           "It answers your questions in this help.",
-          "It reads only a page's help or a paper's abstract. It sends nothing anywhere: it works on this computer.",
+          "It reads a page's help, the page on your screen, or a paper's abstract. It sends nothing anywhere: it works on this computer.",
           "It can be wrong. Check what it gives you.",
           "It needs 64-bit Windows and about 3 GB of free memory."
         ],

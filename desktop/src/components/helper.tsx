@@ -7,10 +7,21 @@ import { Icon } from "./Icon";
 import { useOfflineModel } from "./offlineModel";
 import { Modal } from "./ui";
 
-/** What the offline model reads to answer a question: this help and nothing of the student's work. */
+/** The help as plain text for the offline model, which also gets the text on the screen. */
 const asText = (h: HelpPart) => [h.what, h.can.length && `You can: ${h.can.join(" ")}`,
   h.steps?.length && `First steps: ${h.steps.map((s, i) => `${i + 1}. ${s}`).join(" ")}`,
   h.know.length && `Good to know: ${h.know.join(" ")}`].filter(Boolean).join(" ");
+
+/** The text on the screen for a question: the open tab's or the section's own part of the page, else the whole page. */
+function screenText(part: string) {
+  const main = document.querySelector<HTMLElement>("main");
+  if (!main) return "";
+  const head = [...main.querySelectorAll(".section-title")].find((h) => h.firstChild?.textContent === part);
+  let text = (head?.closest<HTMLElement>("section") ?? main).innerText;
+  const bar = main.querySelector<HTMLElement>(".tabs")?.innerText;
+  if (!head && part && bar && text.includes(bar)) text = text.slice(text.indexOf(bar) + bar.length);       // only what is under the tab bar
+  return text.replace(/\s+/g, " ").trim();
+}
 
 /** Help for the page, tab or section you are on, one click away in the menu. With the offline model it also answers questions. */
 export function PageHelp() {
@@ -55,7 +66,7 @@ function HelpPanel({ part, onPart, onClose }: { part: string; onPart: (part: str
     if (!q.trim() || busy) return;
     setBusy(true);
     try {
-      const r = await api.post<{ answer: string }>("/api/offline-model/explain", { page: title, text: asText(help), question: q.trim() });
+      const r = await api.post<{ answer: string }>("/api/offline-model/explain", { page: title, text: asText(help), question: q.trim(), screen: screenText(part) });
       setReply({ question: q.trim(), answer: r.answer });
     } catch (err) {
       toast((err as Error).message, "error");
@@ -79,12 +90,12 @@ function HelpPanel({ part, onPart, onClose }: { part: string; onPart: (part: str
               <button className="btn btn-primary" disabled={busy || !question.trim()}>{busy ? "Reading…" : "Ask"}</button>
             </div>
             <div aria-live="polite">
-              {busy && !reply && <div className="small muted">Reading the help…</div>}
+              {busy && !reply && <div className="small muted">Reading the help and this page…</div>}
               {reply && (
                 <div className="card stack tight">
                   <div className="small muted">{reply.question}</div>
                   <div>{reply.answer}</div>
-                  <div className="tiny muted">From the offline model, which reads only the help below, not your work. It can be wrong.</div>
+                  <div className="tiny muted">From the offline model. It read the help below and this page. It can be wrong: check numbers on the page itself.</div>
                 </div>
               )}
             </div>

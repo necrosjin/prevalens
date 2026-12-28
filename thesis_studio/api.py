@@ -226,7 +226,7 @@ def create_app(db_path: str | Path, *, token: str, thesis_dir: str | Path, backu
     @route("/api/offline-model/explain", methods=["POST"])
     def explain_page():
         b = body()
-        return jsonify(answer=offline_model.explain(b.get("page"), b.get("text"), b.get("question")))
+        return jsonify(answer=offline_model.explain(b.get("page"), b.get("text"), b.get("question"), b.get("screen")))
 
     @route("/api/findings-table/abstracts", methods=["POST"])
     def get_missing_abstracts():
